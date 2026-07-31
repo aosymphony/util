@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# ao-make-policy — write a minimal valid ProtectionPolicy yaml.
+#
+# The smallest document `prot_lib_core::ProtectionPolicy` accepts: one
+# filesystem source and one seal layer. Every field is derived from the policy
+# id, so two policies never collide in the same store.
+#
+# Was `make_policy` in ao-prot's test head — a shell function, so no workflow
+# step could produce a policy to operate on.
+#
+# usage: ao-make-policy <path> <policy-id>
+set -euo pipefail
+
+if [ $# -ne 2 ] || [ -z "${1:-}" ] || [ -z "${2:-}" ]; then
+  echo "usage: ao-make-policy <path> <policy-id>" >&2
+  exit 2
+fi
+path="$1"; id="$2"
+
+mkdir -p "$(dirname "$path")"
+cat > "$path" <<POLICY
+policy_id: $id
+name: "Test protection — $id"
+package_id: protect-$id
+storage_prefix: "protect/$id/"
+sources:
+  - filesystem_id: fs-$id
+    fs_locator: fs-$id
+    source_root: /srv/$id
+retention_days: 30
+layers:
+  - kind: oais_seal
+    signer_id: ao-protect-signer
+    algorithm: ed25519
+POLICY

@@ -1,0 +1,34 @@
+# ao-util — shared shell commands
+
+Small shell utilities that are **commands**, not shell functions, so the same
+piece of behaviour can be used from three places that could not share it
+before:
+
+* a **workflow step** (`command: ao-make-source "${SOURCE}"`),
+* a **shell script** in any repo,
+* an operator's terminal.
+
+## Why commands and not a sourced library
+
+The fleet already had these as functions in per-repo test heads
+(`make_source`, `make_chain`, …). A function is invisible outside the shell
+that sourced it, so a workflow step could not call one — and scenarios ended
+up inlining the same `mkdir`/`printf` sequence, which is the duplication the
+single-source rule exists to prevent. An executable on PATH is callable from
+anywhere, including a `managed:` step that receives only PATH.
+
+## Contract
+
+Every script here:
+
+* is executable, `set -euo pipefail`, and takes its inputs as **arguments**,
+  never from ambient shell state;
+* prints a one-line usage and exits 2 when called wrongly, so a workflow step
+  fails with a readable reason rather than a silent no-op;
+* is idempotent where it sensibly can be, so a retried step is safe.
+
+## Using them
+
+Put `ao-util/bin` on PATH. The scenario sandbox
+(`ao-test/sh/lib.sh`) does this automatically, alongside the built `aoctl-*`
+plugins.
