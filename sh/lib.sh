@@ -26,11 +26,25 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 #   family  — the repo directory is ao-<family>;
 #   the bin — <repo>/target/debug/aoctl-<family>, built from cli/ if absent.
 # A head that still sets these first wins (ao-prot keeps its head for now).
+#
+# BASH_SOURCE is bash's call stack of source FILES: from in here,
+# BASH_SOURCE[0] is this lib and BASH_SOURCE[1] is the file that sourced
+# it — the case script (correct even while sourced, unlike $0). Named
+# ONCE for every case:
+#   _script_path — the case script, as invoked
+#   _script_dir  — its directory, absolutized (the sandbox cds away)
+#   _script_name — the scenario name (the file name minus .sh)
+#   _wf_dir      — the scenario workflows beside it (_script_dir/wf)
+#   _yaml_path   — THE scenario workflow: _wf_dir/_script_name.yaml
+# (With a family head in between, these describe the HEAD — converted
+# launchers source this core directly, so they describe the launcher.)
+_script_path="${BASH_SOURCE[1]:?lib.sh must be sourced by a case script}"
+_script_dir="$(cd "$(dirname "$_script_path")" && pwd)"
+_script_name="$(basename "$_script_path" .sh)"
+_wf_dir="$_script_dir/wf"
+_yaml_path="$_wf_dir/$_script_name.yaml"
 _fleet="${_fleet:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
-if [ -z "${_repo:-}" ]; then
-  _case="${BASH_SOURCE[1]:?lib.sh must be sourced by a case script}"
-  _repo="$(cd "$(dirname "$_case")/../.." && pwd)"
-fi
+_repo="${_repo:-$(cd "$_script_dir/../.." && pwd)}"
 AO_TEST_FAMILY="${AO_TEST_FAMILY:-${_repo##*/ao-}}"
 if [ -z "${AO_TEST_BIN:-}" ]; then
   AO_TEST_BIN="${CARGO_TARGET_DIR:-$_repo/target}/debug/aoctl-$AO_TEST_FAMILY"
