@@ -10,7 +10,7 @@
 #
 # Cases are SELF-CONTAINED: a parameter block (the card's variables),
 # command lines in operator syntax `aoctl <family> <verb> …`, plain
-# outcome checks; AO_WF_RUNNER defined explicitly in every case.
+# outcome checks; AO_WF defined explicitly in every case.
 # Exit 0 = pass, non-zero = fail, 77 = skip.
 
 set -euo pipefail
