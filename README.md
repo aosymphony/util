@@ -39,5 +39,5 @@ Every script here:
 ## Using them
 
 Put `ao-util/bin` on PATH. The scenario sandbox
-(`ao-test/sh/lib.sh`) does this automatically, alongside the built `aoctl-*`
+(`ao-util/sh/lib.sh`) does this automatically, alongside the built `aoctl-*`
 plugins.

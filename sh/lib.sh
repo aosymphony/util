@@ -1,0 +1,120 @@
+# Shared shell-test library — the fleet core, sourced by each case
+# DIRECTLY: `. "${AO_TEST_LIB:-$_script_dir/../../../ao-util/sh/lib.sh}"`.
+# It lives in ao-util because it is UTILITY plumbing (sandbox, PATH,
+# helpers) usable by any scenario in any repo, not test-substrate logic;
+# the table-driven runner stays in ao-test.
+# No per-repo head is needed — family, repo, fleet root and the plugin
+# under test are inferred below (a repo that still has a lib.sh head
+# setting them first wins; AO_TEST_PLUGINS remains the "name=relpath …"
+# escape hatch for a binary not named `aoctl-<family>`).
+#
+# Cases are SELF-CONTAINED: a parameter block (the card's variables),
+# command lines in operator syntax `aoctl <family> <verb> …`, plain
+# outcome checks; AO_WF_RUNNER defined explicitly in every case.
+# Exit 0 = pass, non-zero = fail, 77 = skip.
+
+set -euo pipefail
+
+skip() { echo "SKIP: $*" >&2; exit 77; }
+fail() { echo "FAIL: $*" >&2; exit 1; }
+
+# ── Self-inference: no per-repo family head needed ───────────────────
+# A case sources this core DIRECTLY (via AO_TEST_LIB or the fleet-relative
+# path). Everything the old per-repo lib.sh head declared is derivable:
+#   _fleet  — this file lives at <fleet>/ao-util/sh/lib.sh;
+#   _repo   — the sourcing case lives at <repo>/tests/cli/<case>.sh;
+#   family  — the repo directory is ao-<family>;
+#   the bin — <repo>/target/debug/aoctl-<family>, built from cli/ if absent.
+# A head that still sets these first wins (ao-prot keeps its head for now).
+_fleet="${_fleet:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
+if [ -z "${_repo:-}" ]; then
+  _case="${BASH_SOURCE[1]:?lib.sh must be sourced by a case script}"
+  _repo="$(cd "$(dirname "$_case")/../.." && pwd)"
+fi
+AO_TEST_FAMILY="${AO_TEST_FAMILY:-${_repo##*/ao-}}"
+if [ -z "${AO_TEST_BIN:-}" ]; then
+  AO_TEST_BIN="${CARGO_TARGET_DIR:-$_repo/target}/debug/aoctl-$AO_TEST_FAMILY"
+  [ -x "$AO_TEST_BIN" ] || (cd "$_repo" && cargo build -q --manifest-path cli/Cargo.toml)
+fi
+export AO_TEST_FAMILY AO_TEST_BIN
+
+# ── Sandbox ──────────────────────────────────────────────────────────
+if [ -z "${CASE_TMP:-}" ]; then
+  CASE_TMP="$(mktemp -d)"
+  trap 'rm -rf "$CASE_TMP"' EXIT
+fi
+cd "$CASE_TMP"
+
+# ── The operator environment: the REAL `aoctl` dispatcher on PATH ────
+# aoctl resolves `aoctl <fam> …` by exec'ing `aoctl-<fam>` from PATH.
+# Managed (systemd-run) card steps receive ONLY PATH — name-on-PATH is
+# the one resolution that always travels.
+_bin="$CASE_TMP/bin"
+mkdir -p "$_bin"
+
+_aoctl="$_fleet/ao-aoctl/target/debug/aoctl"
+[ -x "$_aoctl" ] || skip "ao-aoctl dispatcher not built"
+ln -sf "$_aoctl" "$_bin/aoctl"
+
+[ -x "$AO_TEST_BIN" ] || skip "aoctl-$AO_TEST_FAMILY not built"
+ln -sf "$AO_TEST_BIN" "$_bin/aoctl-$AO_TEST_FAMILY"
+
+# Every sibling plugin the fleet has built, DISCOVERED — not enumerated.
+# A hand-kept list meant that adding a plugin (or a scenario reaching for one
+# that was always there) required editing this file, and a name missing from
+# it failed as "plugin not found" at step N rather than as a clear skip.
+# Discovery also keeps the sandbox honest: what a scenario can invoke is
+# exactly what the checkout has built.
+for _p in "$_fleet"/*/target/debug/aoctl-*; do
+  case "$_p" in *.d) continue ;; esac
+  [ -f "$_p" ] && [ -x "$_p" ] || continue
+  ln -sf "$_p" "$_bin/$(basename "$_p")"
+done
+
+# Shared shell COMMANDS (ao-util/bin). A workflow step cannot call a shell
+# function, so behaviour every scenario needs — fixture builders and the like
+# — lives there as executables and is linked here by name, exactly as the
+# plugins are.
+if [ -d "$_fleet/ao-util/bin" ]; then
+  for _u in "$_fleet"/ao-util/bin/*; do
+    [ -f "$_u" ] && [ -x "$_u" ] && ln -sf "$_u" "$_bin/$(basename "$_u")"
+  done
+fi
+
+# Legacy escape hatch: an explicit "name=relpath" pair still wins, for a
+# binary whose file name is not `aoctl-<family>`.
+for _pair in ${AO_TEST_PLUGINS:-}; do
+  _name="${_pair%%=*}"
+  _rel="${_pair#*=}"
+  [ -x "$_fleet/$_rel" ] && ln -sf "$_fleet/$_rel" "$_bin/$_name" || true
+done
+
+export PATH="$_bin:$PATH"
+
+# Cases declare the sibling plugins their scenario invokes:
+#   require_plugins wfty frze snap disc emit
+require_plugins() {
+  local p
+  for p in "$@"; do
+    [ -x "$_bin/aoctl-$p" ] || skip "sibling plugin aoctl-$p not built"
+  done
+}
+
+# ── A small deterministic source tree ────────────────────────────────
+# make_source is now the COMMAND `ao-make-source` (ao-util/bin), linked onto
+# the case PATH above. A function could not be called from a workflow step, so
+# every scenario workflow inlined the same mkdir/printf. This shim keeps the
+# old name working for scripts that still call it directly.
+make_source() { ao-make-source "$@"; }
+
+# ── JSON field access (stdlib python — no jq dependency) ─────────────
+json_get() { # $1 = json file or '-', $2 = dotted path (a.b.0.c)
+  python3 - "$1" "$2" <<'PY'
+import json, sys
+src = sys.stdin.read() if sys.argv[1] == '-' else open(sys.argv[1]).read()
+v = json.loads(src)
+for part in sys.argv[2].split('.'):
+    v = v[int(part)] if isinstance(v, list) else v[part]
+print(v if not isinstance(v, (dict, list)) else json.dumps(v))
+PY
+}
