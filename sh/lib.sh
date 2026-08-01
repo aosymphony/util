@@ -1,5 +1,5 @@
 # Shared shell-test library — the fleet core, sourced by each case
-# DIRECTLY: `. "${AO_TEST_LIB:-$_script_dir/../../../ao-util/sh/lib.sh}"`.
+# DIRECTLY: `. "${AO_UTIL_LIB:-$_script_dir/../../../ao-util/sh/lib.sh}"`.
 # It lives in ao-util because it is UTILITY plumbing (sandbox, PATH,
 # helpers) usable by any scenario in any repo, not test-substrate logic;
 # the table-driven runner stays in ao-test.
@@ -19,7 +19,7 @@ skip() { echo "SKIP: $*" >&2; exit 77; }
 fail() { echo "FAIL: $*" >&2; exit 1; }
 
 # ── Self-inference: no per-repo family head needed ───────────────────
-# A case sources this core DIRECTLY (via AO_TEST_LIB or the fleet-relative
+# A case sources this core DIRECTLY (via AO_UTIL_LIB or the fleet-relative
 # path). Everything the old per-repo lib.sh head declared is derivable:
 #   _fleet  — this file lives at <fleet>/ao-util/sh/lib.sh;
 #   _repo   — the sourcing case lives at <repo>/tests/cli/<case>.sh;
