@@ -1,0 +1,18 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH gen-man 1  "gen-man " 
+.SH NAME
+gen\-man \- Write the roff man pages for this CLI to a directory
+.SH SYNOPSIS
+\fBgen\-man\fR [\fB\-\-out\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+Write the roff man pages for this CLI to a directory.
+.PP
+The fleet template gate reads flags out of these pages to check that a workflow step names flags the command actually has. Without them an `aoctl util assert` step is waved through unchecked — which is how a typo\*(Aqd flag reaches a scenario and fails at step N instead of at the gate.
+.SH OPTIONS
+.TP
+\fB\-\-out\fR \fI<OUT>\fR [default: man]
+Output directory for the generated `*.1` roff pages
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)

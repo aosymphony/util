@@ -1,0 +1,28 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH aoctl-util 1  "aoctl-util 1.0.0" 
+.SH NAME
+aoctl\-util \- AO Platform — utility commands
+.SH SYNOPSIS
+\fBaoctl\-util\fR [\fB\-h\fR|\fB\-\-help\fR] [\fB\-V\fR|\fB\-\-version\fR] <\fIsubcommands\fR>
+.SH DESCRIPTION
+AO Platform — utility commands
+.SH OPTIONS
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help
+.TP
+\fB\-V\fR, \fB\-\-version\fR
+Print version
+.SH SUBCOMMANDS
+.TP
+aoctl\-util\-gen\-man(1)
+Write the roff man pages for this CLI to a directory
+.TP
+aoctl\-util\-assert(1)
+Assert on a field of a JSON document
+.TP
+aoctl\-util\-help(1)
+Print this message or the help of the given subcommand(s)
+.SH VERSION
+v1.0.0

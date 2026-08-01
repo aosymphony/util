@@ -1,12 +1,21 @@
-# ao-util — shared shell commands
+# ao-util — shared utility commands
 
-Small shell utilities that are **commands**, not shell functions, so the same
-piece of behaviour can be used from three places that could not share it
-before:
+Utilities that are **commands**, so the same piece of behaviour can be used
+from three places that could not share it before:
 
 * a **workflow step** (`command: ao-make-source "${SOURCE}"`),
 * a **shell script** in any repo,
 * an operator's terminal.
+
+Two forms live here:
+
+* **`bin/`** — dependency-free shell commands (`ao-make-source`,
+  `ao-keygen`, …), callable by NAME on PATH;
+* **`aoctl-util`** — the family's Rust CLI (`aoctl util <verb>`), for
+  utility verbs that need more than shell: today `assert` (field
+  assertions on a JSON document). Utility verbs are not test-only — an
+  assertion is as at home in a verify step or any workflow as in a
+  scenario.
 
 ## Why commands and not a sourced library
 

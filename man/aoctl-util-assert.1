@@ -1,0 +1,52 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH assert 1  "assert " 
+.SH NAME
+assert \- Assert on a field of a JSON document
+.SH SYNOPSIS
+\fBassert\fR <\fB\-\-file\fR> [\fB\-\-path\fR] [\fB\-\-eq\fR] [\fB\-\-ne\fR] [\fB\-\-ge\fR] [\fB\-\-le\fR] [\fB\-\-contains\fR] [\fB\-\-len\fR] [\fB\-\-exists\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+Assert on a field of a JSON document.
+.PP
+`\-\-path` is dotted, with integers indexing arrays: `targets.0`, `per_package.2.package_id`. Exactly one comparison must be given.
+.SH OPTIONS
+.TP
+\fB\-\-file\fR \fI<FILE>\fR
+JSON file to read, or `\-` for stdin
+.TP
+\fB\-\-path\fR \fI<PATH>\fR [default: ]
+Dotted path to the field. Empty selects the whole document
+.TP
+\fB\-\-eq\fR \fI<EQ>\fR
+The field must equal this, compared as text so `\-\-eq true` and `\-\-eq 3` read naturally against JSON bools and numbers
+.TP
+\fB\-\-ne\fR \fI<NE>\fR
+The field must NOT equal this
+.TP
+\fB\-\-ge\fR \fI<GE>\fR
+Numeric: the field must be >= this
+.TP
+\fB\-\-le\fR \fI<LE>\fR
+Numeric: the field must be <= this
+.TP
+\fB\-\-contains\fR \fI<CONTAINS>\fR
+The field\*(Aqs text must contain this substring
+.TP
+\fB\-\-len\fR \fI<LEN>\fR
+The field must be an array or object of exactly this length
+.TP
+\fB\-\-exists\fR [\fI<EXISTS>\fR]
+The field must be present (`true`) or absent (`false`)
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+true
+.IP \(bu 2
+false
+.RE
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)

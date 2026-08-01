@@ -1,0 +1,39 @@
+#!/bin/sh
+# ao-fake-snap — snapshot-provider stand-in for snap-diff scenarios:
+# snapshots by COPYING, and `snapdiff` compares the pair GENUINELY
+# (existence + cmp), so the capability regime is exercised without a real
+# ZFS/btrfs/array. Point INPK_SNAP_BIN at this command; the snapshot store
+# comes from AO_FAKE_SNAP_STORE (a directory; a `map` file records
+# name → dir, append-ordered so line N is the Nth snapshot).
+S="${AO_FAKE_SNAP_STORE:?ao-fake-snap: set AO_FAKE_SNAP_STORE}"
+case "$1" in
+create)
+  prov="$2"; shift 2
+  while [ $# -gt 0 ]; do case "$1" in --source) src="$2"; shift 2;; -o) out="$2"; shift 2;; *) shift;; esac; done
+  n=$(date +%s%N)
+  snap="$S/snap-$n"
+  name="fake@$n"
+  cp -r "$src" "$snap"
+  printf '{"provider":"fake","snapshot_id":"%s","path":"%s"}' "$name" "$snap" > "$out"
+  echo "$name $snap" >> "$S/map"
+  ;;
+supports-snapdiff)
+  [ "$2" = "fake" ] && exit 0 || exit 1
+  ;;
+snapdiff)
+  prov="$2"; shift 2
+  while [ $# -gt 0 ]; do case "$1" in --prev) prevn="$2"; shift 2;; --curr) currn="$2"; shift 2;; *) shift;; esac; done
+  prev=$(grep "^$prevn " "$S/map" | tail -1 | cut -d' ' -f2)
+  curr=$(grep "^$currn " "$S/map" | tail -1 | cut -d' ' -f2)
+  [ -d "$prev" ] && [ -d "$curr" ] || { echo "unknown snapshot name" >&2; exit 1; }
+  ( cd "$prev" && find . -type f | sed 's|^\./||' ; cd "$curr" && find . -type f | sed 's|^\./||' ) | sort | uniq | while read -r p; do
+    if [ ! -f "$prev/$p" ] || [ ! -f "$curr/$p" ]; then echo "$p"; elif ! cmp -s "$prev/$p" "$curr/$p"; then echo "$p"; fi
+  done
+  ;;
+release)
+  shift
+  while [ $# -gt 0 ]; do case "$1" in --source) srcref="$2"; shift 2;; *) shift;; esac; done
+  d=$(grep "^$srcref " "$S/map" | tail -1 | cut -d' ' -f2)
+  [ -n "$d" ] && rm -rf "$d"
+  ;;
+esac
