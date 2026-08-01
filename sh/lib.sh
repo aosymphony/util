@@ -73,13 +73,13 @@ ln -sf "$_aoctl" "$_bin/aoctl"
 [ -x "$AO_TEST_BIN" ] || skip "aoctl-$AO_TEST_FAMILY not built"
 ln -sf "$AO_TEST_BIN" "$_bin/aoctl-$AO_TEST_FAMILY"
 
-# Every sibling plugin the fleet has built, DISCOVERED — not enumerated.
-# A hand-kept list meant that adding a plugin (or a scenario reaching for one
-# that was always there) required editing this file, and a name missing from
-# it failed as "plugin not found" at step N rather than as a clear skip.
-# Discovery also keeps the sandbox honest: what a scenario can invoke is
-# exactly what the checkout has built.
-for _p in "$_fleet"/*/target/debug/aoctl-*; do
+# Every sibling executable the fleet has built, DISCOVERED — not
+# enumerated: the aoctl-* plugins AND the plain ao-* binaries (ao-wlty,
+# …), all callable by NAME, which is the one resolution that travels
+# into managed steps. A hand-kept list meant that adding a binary
+# required editing this file; discovery keeps the sandbox honest — what
+# a scenario can invoke is exactly what the checkout has built.
+for _p in "$_fleet"/*/target/debug/aoctl-* "$_fleet"/*/target/debug/ao-*; do
   case "$_p" in *.d) continue ;; esac
   [ -f "$_p" ] && [ -x "$_p" ] || continue
   ln -sf "$_p" "$_bin/$(basename "$_p")"
