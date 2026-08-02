@@ -1,0 +1,43 @@
+# AO-WFEN workflow — scenario: fixtures
+#
+# THE WHOLE SCENARIO (doctrine: ao-inpk wf/pack-verify-unpack.yaml).
+# The shared fixture builders in ao-util/bin — commands, not shell
+# functions, because a workflow step can only call an executable:
+# ao-make-source must be DETERMINISTIC (every suite's diffs depend on
+# it), ao-keygen delegates through the real `aoctl` dispatcher and
+# writes a key, ao-make-policy writes the pinned protection-policy
+# document.
+name: fixtures
+description: |-
+  Scenario: the shared fixture builders — deterministic source tree,
+  keygen via the dispatcher, policy document (product: util,
+  category: scenario). Subject and assertions are steps.
+runner: shell
+params:
+  WORK: {required: true}
+variables:
+  WORK: ''        # where fixtures are built. Required.
+tasks:
+- name: make-source-deterministic
+  # Two builds are byte-identical — diff-based scenarios rely on it.
+  command: >-
+    ao-make-source "${WORK}"/s1 && ao-make-source "${WORK}"/s2
+    && test -f "${WORK}"/s1/etc/a.conf && test -f "${WORK}"/s1/readme.txt
+    && diff -r "${WORK}"/s1 "${WORK}"/s2
+  timeout_secs: 300
+- name: keygen-writes-a-key
+  command: >-
+    ao-keygen --algorithm ed25519 --out "${WORK}"/meta.key
+    && test -s "${WORK}"/meta.key
+  timeout_secs: 300
+- name: make-policy-pins-the-document
+  command: >-
+    ao-make-policy "${WORK}"/policy.yaml 3-2-1-1-0
+    && grep -q "policy_id: 3-2-1-1-0" "${WORK}"/policy.yaml
+    && grep -q "package_id: protect-3-2-1-1-0" "${WORK}"/policy.yaml
+  timeout_secs: 300
+edges:
+- from: make-source-deterministic
+  to: keygen-writes-a-key
+- from: keygen-writes-a-key
+  to: make-policy-pins-the-document

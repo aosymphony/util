@@ -1,0 +1,7 @@
+# util CLI scenarios — the scenario is DEFINED here (name + tier +
+# script), not in the filename. One sandbox per row; reported by NAME.
+# Columns:  NAME  TIER  SCRIPT [ARGS…]     (# comments, blank lines ok)
+# TIER ∈ single | journey | subcommand
+#
+assert                    single       assert.sh
+fixtures                  single       fixtures.sh
