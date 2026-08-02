@@ -22,7 +22,7 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 # A case sources this core DIRECTLY (via AO_UTIL_LIB or the fleet-relative
 # path). Everything the old per-repo lib.sh head declared is derivable:
 #   _fleet  — this file lives at <fleet>/ao-util/sh/lib.sh;
-#   _repo   — the sourcing case lives at <repo>/test/cli/<case>.sh;
+#   _repo   — the sourcing case lives at <repo>/tests/cli/<case>.sh;
 #   family  — the repo directory is ao-<family>;
 #   the bin — <repo>/target/debug/aoctl-<family>, built from cli/ if absent.
 # A head that still sets these first wins (ao-prot keeps its head for now).
