@@ -1,15 +1,3 @@
-[package]
-name = "ao-util-cli"
-version = "1.0.0"
-edition = "2021"
-description = "AO Platform — utility commands (aoctl util)"
-license = "Apache-2.0"
-
-[[bin]]
-name = "aoctl-util"
-path = "src/main.rs"
-
-[dependencies]
-clap = { version = "4", features = ["derive"] }
-clap_mangen = "0.2"
-serde_json = "1"
+[workspace]
+resolver = "2"
+members = ["lib"]

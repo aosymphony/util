@@ -67,6 +67,9 @@ _bin="$CASE_TMP/bin"
 mkdir -p "$_bin"
 
 _aoctl="$_fleet/ao-aoctl/target/debug/aoctl"
+# Under a gate run everything is built into the SHARED target dir
+# (CARGO_TARGET_DIR) — repo-local target/ trees may be stale or wiped.
+[ -x "$_aoctl" ] || _aoctl="${CARGO_TARGET_DIR:-/nonexistent}/debug/aoctl"
 [ -x "$_aoctl" ] || skip "ao-aoctl dispatcher not built"
 ln -sf "$_aoctl" "$_bin/aoctl"
 
@@ -79,7 +82,10 @@ ln -sf "$AO_TEST_BIN" "$_bin/aoctl-$AO_TEST_FAMILY"
 # into managed steps. A hand-kept list meant that adding a binary
 # required editing this file; discovery keeps the sandbox honest — what
 # a scenario can invoke is exactly what the checkout has built.
-for _p in "$_fleet"/*/target/debug/aoctl-* "$_fleet"/*/target/debug/ao-*; do
+# The shared gate target (when set) is globbed LAST so its just-built
+# binaries win over any stale repo-local ones via ln -sf.
+for _p in "$_fleet"/*/target/debug/aoctl-* "$_fleet"/*/target/debug/ao-* \
+          ${CARGO_TARGET_DIR:+"$CARGO_TARGET_DIR"/debug/aoctl-* "$CARGO_TARGET_DIR"/debug/ao-*}; do
   case "$_p" in *.d) continue ;; esac
   [ -f "$_p" ] && [ -x "$_p" ] || continue
   ln -sf "$_p" "$_bin/$(basename "$_p")"
