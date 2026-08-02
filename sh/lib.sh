@@ -48,7 +48,18 @@ _repo="${_repo:-$(cd "$_script_dir/../.." && pwd)}"
 AO_TEST_FAMILY="${AO_TEST_FAMILY:-${_repo##*/ao-}}"
 if [ -z "${AO_TEST_BIN:-}" ]; then
   AO_TEST_BIN="${CARGO_TARGET_DIR:-$_repo/target}/debug/aoctl-$AO_TEST_FAMILY"
-  [ -x "$AO_TEST_BIN" ] || (cd "$_repo" && cargo build -q --manifest-path cli/Cargo.toml)
+  # `cargo build` (not test) — only build UPLIFTS the bin to debug/;
+  # a package without integration tests never materializes it under
+  # `cargo test`, which is exactly the state a gate run arrives in.
+  # Manifest ladder: cli/ package, lib/ package (ao-util), repo root.
+  if [ ! -x "$AO_TEST_BIN" ]; then
+    for _m in cli/Cargo.toml lib/Cargo.toml Cargo.toml; do
+      if [ -f "$_repo/$_m" ]; then
+        (cd "$_repo" && cargo build -q --manifest-path "$_m")
+        break
+      fi
+    done
+  fi
 fi
 export AO_TEST_FAMILY AO_TEST_BIN
 
