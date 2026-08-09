@@ -202,7 +202,7 @@ fn gen_man(out: &std::path::Path) -> Result<(), String> {
 }
 
 fn main() {
-    let cli = Cli::parse();
+    let cli = command_spec::clap_bridge::parse_nested_help::<Cli>();
     let args = match &cli.command {
         Cmd::GenMan { out } => {
             if let Err(e) = gen_man(out) {

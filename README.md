@@ -43,3 +43,23 @@ Every script here:
 Put `ao-util/bin` on PATH. The scenario sandbox
 (`ao-util/sh/lib.sh`) does this automatically, alongside the built `aoctl-*`
 plugins.
+
+## Dependencies / Dependents
+
+This repo (the `util` family) sits in two dependency graphs. Edge
+convention in both: an edge points dependency → dependent, so
+dependencies are in-neighbours and dependents out-neighbours.
+
+**The Rust graph** — repos (families) importing each other's crates by
+git tag:
+
+- **rust-dependencies:** `ao-clap` (`command-spec`, the shared
+  router/spec layer) — the one crate `aoctl-util` needs; the `bin/`
+  commands are dependency-free shell.
+- **rust-dependents:** none — no downstream repo (family) imports a
+  `util` crate; consumers call the commands on PATH instead.
+
+Not part of the workflow graph — no cards here and no `aoctl util`
+edges in the wf specs. The `bin/` commands do appear inside other
+repos' workflow steps by NAME (`ao-make-source …`), but those are
+PATH utility calls, not family-verb edges in the graph.
