@@ -43,22 +43,41 @@ _script_dir="$(cd "$(dirname "$_script_path")" && pwd)"
 _script_name="$(basename "$_script_path" .sh)"
 _wf_dir="$_script_dir/wf"
 _yaml_path="$_wf_dir/$_script_name.yaml"
-_fleet="${_fleet:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
+# TWO LAYOUTS, one library — this file's own location decides:
+#   CHECKOUT   <fleet>/ao-util/sh/lib.sh — binaries come from the
+#              repos' target/ trees, built on miss;
+#   INSTALLED  <AO_HOME>/util/sh/lib.sh (install-sh.sh; the launchers'
+#              fallback is bound there by install-tests.sh) — every
+#              runnable lives on the dispatch plane <AO_HOME>/bin,
+#              nothing is ever built. _repo then names the FAMILY
+#              SUBTREE (<AO_HOME>/<family>), which mirrors the repo for
+#              everything a scenario references (tests/ specs/ scripts/).
+_lib_home="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+case "$_lib_home" in
+  */ao-util) _installed=0 ;;
+  *)         _installed=1; _ao_home="$(cd "$_lib_home/.." && pwd)" ;;
+esac
+_fleet="${_fleet:-$(cd "$_lib_home/.." && pwd)}"
 _repo="${_repo:-$(cd "$_script_dir/../.." && pwd)}"
-AO_TEST_FAMILY="${AO_TEST_FAMILY:-${_repo##*/ao-}}"
-if [ -z "${AO_TEST_BIN:-}" ]; then
-  AO_TEST_BIN="${CARGO_TARGET_DIR:-$_repo/target}/debug/aoctl-$AO_TEST_FAMILY"
-  # `cargo build` (not test) — only build UPLIFTS the bin to debug/;
-  # a package without integration tests never materializes it under
-  # `cargo test`, which is exactly the state a gate run arrives in.
-  # Manifest ladder: cli/ package, lib/ package (ao-util), repo root.
-  if [ ! -x "$AO_TEST_BIN" ]; then
-    for _m in cli/Cargo.toml lib/Cargo.toml Cargo.toml; do
-      if [ -f "$_repo/$_m" ]; then
-        (cd "$_repo" && cargo build -q --manifest-path "$_m")
-        break
-      fi
-    done
+if [ "$_installed" = 1 ]; then
+  AO_TEST_FAMILY="${AO_TEST_FAMILY:-$(basename "$_repo")}"
+  AO_TEST_BIN="${AO_TEST_BIN:-$_ao_home/bin/aoctl-$AO_TEST_FAMILY}"
+else
+  AO_TEST_FAMILY="${AO_TEST_FAMILY:-${_repo##*/ao-}}"
+  if [ -z "${AO_TEST_BIN:-}" ]; then
+    AO_TEST_BIN="${CARGO_TARGET_DIR:-$_repo/target}/debug/aoctl-$AO_TEST_FAMILY"
+    # `cargo build` (not test) — only build UPLIFTS the bin to debug/;
+    # a package without integration tests never materializes it under
+    # `cargo test`, which is exactly the state a gate run arrives in.
+    # Manifest ladder: cli/ package, lib/ package (ao-util), repo root.
+    if [ ! -x "$AO_TEST_BIN" ]; then
+      for _m in cli/Cargo.toml lib/Cargo.toml Cargo.toml; do
+        if [ -f "$_repo/$_m" ]; then
+          (cd "$_repo" && cargo build -q --manifest-path "$_m")
+          break
+        fi
+      done
+    fi
   fi
 fi
 export AO_TEST_FAMILY AO_TEST_BIN
@@ -77,11 +96,16 @@ cd "$CASE_TMP"
 _bin="$CASE_TMP/bin"
 mkdir -p "$_bin"
 
-_aoctl="$_fleet/ao-aoctl/target/debug/aoctl"
-# Under a gate run everything is built into the SHARED target dir
-# (CARGO_TARGET_DIR) — repo-local target/ trees may be stale or wiped.
-[ -x "$_aoctl" ] || _aoctl="${CARGO_TARGET_DIR:-/nonexistent}/debug/aoctl"
-[ -x "$_aoctl" ] || skip "ao-aoctl dispatcher not built"
+if [ "$_installed" = 1 ]; then
+  _aoctl="$_ao_home/bin/aoctl"
+  [ -x "$_aoctl" ] || skip "aoctl dispatcher not installed"
+else
+  _aoctl="$_fleet/ao-aoctl/target/debug/aoctl"
+  # Under a gate run everything is built into the SHARED target dir
+  # (CARGO_TARGET_DIR) — repo-local target/ trees may be stale or wiped.
+  [ -x "$_aoctl" ] || _aoctl="${CARGO_TARGET_DIR:-/nonexistent}/debug/aoctl"
+  [ -x "$_aoctl" ] || skip "ao-aoctl dispatcher not built"
+fi
 ln -sf "$_aoctl" "$_bin/aoctl"
 
 [ -x "$AO_TEST_BIN" ] || skip "aoctl-$AO_TEST_FAMILY not built"
@@ -95,8 +119,16 @@ ln -sf "$AO_TEST_BIN" "$_bin/aoctl-$AO_TEST_FAMILY"
 # a scenario can invoke is exactly what the checkout has built.
 # The shared gate target (when set) is globbed LAST so its just-built
 # binaries win over any stale repo-local ones via ln -sf.
-for _p in "$_fleet"/*/target/debug/aoctl-* "$_fleet"/*/target/debug/ao-* \
-          ${CARGO_TARGET_DIR:+"$CARGO_TARGET_DIR"/debug/aoctl-* "$CARGO_TARGET_DIR"/debug/ao-*}; do
+# INSTALLED, the dispatch plane <AO_HOME>/bin IS that discovery — the
+# plugins, the plain ao-* binaries AND ao-util's shell commands are all
+# linked there by their installs; one glob covers everything.
+if [ "$_installed" = 1 ]; then
+  _plugin_globs=("$_ao_home"/bin/aoctl-* "$_ao_home"/bin/ao-*)
+else
+  _plugin_globs=("$_fleet"/*/target/debug/aoctl-* "$_fleet"/*/target/debug/ao-*
+                 ${CARGO_TARGET_DIR:+"$CARGO_TARGET_DIR"/debug/aoctl-* "$CARGO_TARGET_DIR"/debug/ao-*})
+fi
+for _p in "${_plugin_globs[@]}"; do
   case "$_p" in *.d) continue ;; esac
   [ -f "$_p" ] && [ -x "$_p" ] || continue
   ln -sf "$_p" "$_bin/$(basename "$_p")"
@@ -105,8 +137,8 @@ done
 # Shared shell COMMANDS (ao-util/bin). A workflow step cannot call a shell
 # function, so behaviour every scenario needs — fixture builders and the like
 # — lives there as executables and is linked here by name, exactly as the
-# plugins are.
-if [ -d "$_fleet/ao-util/bin" ]; then
+# plugins are. (Installed, they are on the dispatch plane — covered above.)
+if [ "$_installed" = 0 ] && [ -d "$_fleet/ao-util/bin" ]; then
   for _u in "$_fleet"/ao-util/bin/*; do
     [ -f "$_u" ] && [ -x "$_u" ] && ln -sf "$_u" "$_bin/$(basename "$_u")"
   done
