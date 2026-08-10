@@ -163,6 +163,20 @@ require_plugins() {
   done
 }
 
+# Cases declare the plain COMMANDS their scenario invokes by name — a
+# sibling binary that is not an `aoctl-<family>` plugin (ao-wlty, …) or
+# a shell command the fixture needs:
+#   require_commands ao-wlty
+# Same contract as require_plugins: absent = SKIP (77), never a failure.
+# An installed estate is a legitimate subset — a family that carries
+# only ONE scenario's dependency should not turn the whole suite red.
+require_commands() {
+  local c
+  for c in "$@"; do
+    command -v "$c" >/dev/null 2>&1 || skip "command $c not available"
+  done
+}
+
 # ── A small deterministic source tree ────────────────────────────────
 # make_source is now the COMMAND `ao-make-source` (ao-util/bin), linked onto
 # the case PATH above. A function could not be called from a workflow step, so
