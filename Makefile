@@ -1,8 +1,9 @@
 # ao-util — developer entry points. See ../ao/LAYOUT-conventions.md.
 # The four test kinds are separately callable; `make tests` runs them all.
 # DEPLOY is the verb; host/docker/… are its methods.
-.PHONY: help build tests unit-tests integration-tests doc-tests cli-tests \
-catalog gui-tests deploy undeploy examples fmt clippy
+.PHONY: help build tests unit-tests integration-tests doc-tests \
+mutation-tests cli-tests catalog gui-tests deploy undeploy examples fmt \
+        clippy
 
 help:              ## list the targets
 	@grep -hE '^[a-z][a-z0-9-]*:.*##' $(MAKEFILE_LIST) \
@@ -14,13 +15,16 @@ build:             ## cargo build the workspace
 tests: unit-tests integration-tests doc-tests cli-tests gui-tests  ## every suite
 
 unit-tests:        ## the #[cfg(test)] modules inside the crates
-	cargo test --workspace --lib --bins
+	bash tests/rust.sh unit
 
 integration-tests: ## tests/*.rs — each its own crate, public API only
-	cargo test --workspace --test '*'
+	bash tests/rust.sh integration
 
 doc-tests:         ## the examples in the doc comments
-	cargo test --workspace --doc
+	bash tests/rust.sh doc
+
+mutation-tests:    ## does a test actually ASSERT? (cargo-mutants; slow)
+	bash tests/mutants.sh
 
 cli-tests:         ## the shell scenario suite (tests/cli/scenarios.tab)
 	bash tests/cli/run-all.sh
