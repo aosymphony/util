@@ -1,5 +1,5 @@
 # Shared shell-test library — the fleet core, sourced by each case
-# DIRECTLY: `. "${AO_UTIL_LIB:-$_script_dir/../../../ao-util/sh/lib.sh}"`.
+# DIRECTLY: `. "${AO_UTIL_LIB:-$_script_dir/../../../ao-util/scripts/lib.sh}"`.
 # It lives in ao-util because it is UTILITY plumbing (sandbox, PATH,
 # helpers) usable by any scenario in any repo, not test-substrate logic;
 # the table-driven runner stays in ao-test.
@@ -21,7 +21,7 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 # ── Self-inference: no per-repo family head needed ───────────────────
 # A case sources this core DIRECTLY (via AO_UTIL_LIB or the fleet-relative
 # path). Everything the old per-repo lib.sh head declared is derivable:
-#   _fleet  — this file lives at <fleet>/ao-util/sh/lib.sh;
+#   _fleet  — this file lives at <fleet>/ao-util/scripts/lib.sh;
 #   _repo   — the sourcing case lives at <repo>/tests/cli/<case>.sh;
 #   family  — the repo directory is ao-<family>;
 #   the bin — <repo>/target/debug/aoctl-<family>, built from cli/ if absent.
@@ -44,7 +44,7 @@ _script_name="$(basename "$_script_path" .sh)"
 _wf_dir="$_script_dir/wf"
 _yaml_path="$_wf_dir/$_script_name.yaml"
 # TWO LAYOUTS, one library — this file's own location decides:
-#   CHECKOUT   <fleet>/ao-util/sh/lib.sh — binaries come from the
+#   CHECKOUT   <fleet>/ao-util/scripts/lib.sh — binaries come from the
 #              repos' target/ trees, built on miss;
 #   INSTALLED  <AO_HOME>/util/sh/lib.sh (install-sh.sh; the launchers'
 #              fallback is bound there by install-tests.sh) — every
