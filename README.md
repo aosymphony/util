@@ -17,7 +17,7 @@ Two forms live here:
   assertion is as at home in a verify step or any workflow as in a
   scenario.
 
-> **Tooling** (shared shell utilities) · surfaces: **scripts** (`sh/lib.sh`)
+> **Tooling** (shared shell utilities) · surfaces: **scripts** (`scripts/lib.sh`)
 
 ## Why commands and not a sourced library
 
@@ -41,7 +41,7 @@ Every script here:
 ## Using them
 
 Put `ao-util/bin` on PATH. The scenario sandbox
-(`ao-util/sh/lib.sh`) does this automatically, alongside the built `aoctl-*`
+(`ao-util/scripts/lib.sh`) does this automatically, alongside the built `aoctl-*`
 plugins.
 
 ## Dependencies / Dependents
