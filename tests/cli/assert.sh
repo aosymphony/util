@@ -3,7 +3,7 @@
 # assertions are all steps there). ao-util tests ITSELF here — the
 # same lib.sh sandbox every other suite uses links this repo's own
 # aoctl-util and bin/ commands onto the case PATH.
-. "${AO_UTIL_LIB:-$(dirname "${BASH_SOURCE[0]}")/../../../ao-util/sh/lib.sh}"
+. "${AO_UTIL_LIB:-$(dirname "${BASH_SOURCE[0]}")/../../../ao-util/scripts/lib.sh}"
 
 export WORK="${WORK:-$CASE_TMP/work}"       # built fixtures
 export SCRATCH="${SCRATCH:-$CASE_TMP}"      # crafted docs, captured errors
