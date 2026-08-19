@@ -37,13 +37,13 @@ gui-tests:         ## the GUI suite (specs/test/gui/run-all.sh)
 	bash scripts/test.sh gui
 
 deploy:            ## deploy by the host method, into $$AO_HOME (default /usr/local)
-	./scripts/deploy.sh install
+	./scripts/deploy.sh install host
 
 undeploy:          ## remove the host deployment
-	./scripts/deploy.sh uninstall
+	./scripts/deploy.sh uninstall host
 
 verify:            ## check the host install: present, current, unmodified
-	./scripts/deploy.sh verify
+	./scripts/deploy.sh verify host
 
 examples:          ## run the shipped examples as smoke tests
 	bash examples/run-all.sh

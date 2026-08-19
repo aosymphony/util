@@ -4,7 +4,7 @@
 # whole family bin subtree (which held the scripts).
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
-root="$(cd "$here/../.." && pwd)"
+root="$(cd "$here/../../.." && pwd)"
 PREFIX="${PREFIX:-${AO_HOME:-/usr/local}}"
 cd "$root"
 for f in bin/*; do
@@ -14,4 +14,4 @@ for f in bin/*; do
         rm -f "$link"
     fi
 done
-exec "${AO_SCRIPTS:-$here/../../../ao/deploy/host}/uninstall-bin.sh" "$root"
+exec "${AO_SCRIPTS:-$here/../../../../ao/deploy/host}/uninstall-bin.sh" "$root"

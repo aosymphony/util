@@ -5,8 +5,8 @@
 # name — installed beside it so an install host can replicate testing.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
-root="$(cd "$here/../.." && pwd)"
-"${AO_SCRIPTS:-$here/../../../ao/deploy/host}/install-bin.sh" "$root"
+root="$(cd "$here/../../.." && pwd)"
+"${AO_SCRIPTS:-$here/../../../../ao/deploy/host}/install-bin.sh" "$root"
 PREFIX="${PREFIX:-${AO_HOME:-/usr/local}}"
 cd "$root"
 for f in bin/*; do
