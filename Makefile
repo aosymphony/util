@@ -27,13 +27,13 @@ doc-tests:         ## the examples in the doc comments
 mutation-tests:    ## does a test actually ASSERT? (cargo-mutants; slow)
 	bash scripts/test.sh mutants
 
-cli-tests:         ## the shell scenario suite (tests/cli/scenarios.tab)
+cli-tests:         ## the shell scenario suite (specs/test/cli/scenarios.tab)
 	bash scripts/test.sh cli
 
 catalog:           ## what is testable here, and what tests it
 	bash scripts/test.sh catalog
 
-gui-tests:         ## the GUI suite (tests/gui/run-all.sh)
+gui-tests:         ## the GUI suite (specs/test/gui/run-all.sh)
 	bash scripts/test.sh gui
 
 deploy:            ## deploy by the host method, into $$AO_HOME (default /usr/local)
