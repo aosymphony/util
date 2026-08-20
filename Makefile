@@ -13,7 +13,7 @@ build:             ## cargo build the workspace
 	cargo build --workspace
 
 docs:         ## build the API docs into target/doc
-	./scripts/gen-docs.sh
+	./scripts/generate.sh docs
 
 tests:             ## the five TEST suites; catalog + mutants are opt-in
 	bash scripts/test.sh --skip mutants --skip catalog
