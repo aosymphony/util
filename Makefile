@@ -3,7 +3,7 @@
 # DEPLOY is the verb; host/docker/… are its methods.
 .PHONY: help build tests unit-tests integration-tests doc-tests \
 mutation-tests cli-tests catalog gui-tests deploy undeploy examples fmt \
-        clippy
+        clippy docs
 
 help:              ## list the targets
 	@grep -hE '^[a-z][a-z0-9-]*:.*##' $(MAKEFILE_LIST) \
@@ -11,6 +11,9 @@ help:              ## list the targets
 
 build:             ## cargo build the workspace
 	cargo build --workspace
+
+docs:         ## build the API docs into target/doc
+	./scripts/gen-docs.sh
 
 tests:             ## the five TEST suites; catalog + mutants are opt-in
 	bash scripts/test.sh --skip mutants --skip catalog
