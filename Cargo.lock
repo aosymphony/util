@@ -127,7 +127,7 @@ checksum = "1d07550c9036bf2ae0c684c4297d503f838287c83c53686d05370d0e139ae570"
 [[package]]
 name = "command-spec"
 version = "1.0.0"
-source = "git+https://github.com/bs2910/ao-clap.git?tag=v1.0.33#7eba2f5dfab8a5b419ccbc3c7ebbd259a0fbcbb3"
+source = "git+https://github.com/bs2910/ao-clap.git?tag=v1.0.34#79caf5b35343a20e78ee81e226f61aa33426878a"
 dependencies = [
  "anyhow",
  "clap",
