@@ -49,7 +49,7 @@ verify:            ## check the host install: present, current, unmodified
 	./scripts/deploy.sh verify host
 
 examples:          ## run the shipped examples as smoke tests
-	bash examples/run-all.sh
+	bash scripts/example.sh
 
 fmt:
 	cargo fmt --all
