@@ -13,8 +13,6 @@ description: |-
   paths, comparisons, stdin, and the failure shape (product: util,
   category: scenario). Fixture, subject and assertions are all steps.
 runner: shell
-parameters:
-  SCRATCH: {required: true}
 variables:
   SCRATCH: ''     # the crafted document + captured errors. Required.
 sandbox:

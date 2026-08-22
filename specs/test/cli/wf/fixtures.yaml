@@ -13,8 +13,6 @@ description: |-
   keygen via the dispatcher, policy document (product: util,
   category: scenario). Subject and assertions are steps.
 runner: shell
-parameters:
-  WORK: {required: true}
 variables:
   WORK: ''        # where fixtures are built. Required.
 sandbox:
