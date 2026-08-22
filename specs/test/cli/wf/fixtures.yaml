@@ -17,6 +17,9 @@ parameters:
   WORK: {required: true}
 variables:
   WORK: ''        # where fixtures are built. Required.
+sandbox:
+  dirs: ['$WORK']
+tier: single
 tasks:
 - name: make-source-deterministic
   # Two builds are byte-identical — diff-based scenarios rely on it.

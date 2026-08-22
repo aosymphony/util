@@ -17,6 +17,9 @@ parameters:
   SCRATCH: {required: true}
 variables:
   SCRATCH: ''     # the crafted document + captured errors. Required.
+sandbox:
+  dirs: ['$WORK']
+tier: single
 tasks:
 - name: fixture-document
   command: >-
