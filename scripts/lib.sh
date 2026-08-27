@@ -2,7 +2,7 @@
 # DIRECTLY: `. "${AO_UTIL_LIB:-$_script_dir/../../../ao-util/scripts/lib.sh}"`.
 # It lives in ao-util because it is UTILITY plumbing (sandbox, PATH,
 # helpers) usable by any scenario in any repo, not test-substrate logic;
-# the table-driven runner stays in ao-test.
+# the table-driven runner lives in ao/scripts/run.
 # No per-repo head is needed — family, repo, fleet root and the plugin
 # under test are inferred below (a repo that still has a lib.sh head
 # setting them first wins; AO_TEST_PLUGINS remains the "name=relpath …"
