@@ -1,4 +1,4 @@
-# AO-WFEN workflow — scenario: assert
+# AO workflow — scenario: assert
 #
 # THE WHOLE SCENARIO (doctrine: ao-inpk wf/pack-verify-unpack.yaml).
 # `aoctl util assert` is the assertion vocabulary every OTHER

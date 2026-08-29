@@ -1,4 +1,4 @@
-# AO-WFEN workflow — scenario: fixtures
+# AO workflow — scenario: fixtures
 #
 # THE WHOLE SCENARIO (doctrine: ao-inpk wf/pack-verify-unpack.yaml).
 # The shared fixture builders in ao-util/bin — commands, not shell
