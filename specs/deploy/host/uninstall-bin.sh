@@ -14,4 +14,4 @@ for f in bin/*; do
         rm -f "$link"
     fi
 done
-exec "${AO_SCRIPTS:-$here/../../../../ao/deploy/host}/uninstall-bin.sh" "$root"
+exec "${AO_SCRIPTS:-$here/../../../../ao-ao/deploy/host}/uninstall-bin.sh" "$root"
