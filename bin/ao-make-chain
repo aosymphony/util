@@ -17,10 +17,10 @@ if [ $# -lt 2 ] || [ -z "${1:-}" ] || [ -z "${2:-}" ]; then
 fi
 src="$1"; chain="$2"; work="${3:-${chain}.work}"
 
-command -v aoctl-inpk > /dev/null 2>&1 || command -v aoctl > /dev/null 2>&1 || {
-  echo "ao-make-chain: no aoctl on PATH — cannot build a chain" >&2
+command -v aoex-inpk > /dev/null 2>&1 || command -v aoex > /dev/null 2>&1 || {
+  echo "ao-make-chain: no aoex on PATH — cannot build a chain" >&2
   exit 2
 }
 ao-make-source "$src"
-aoctl inpk pack --impl compiled --source "$src" --target "$chain" \
+aoex inpk pack --impl compiled --source "$src" --target "$chain" \
   --work "$work" --inline > /dev/null

@@ -11,7 +11,7 @@ Two forms live here:
 
 * **`bin/`** — dependency-free shell commands (`ao-make-source`,
   `ao-keygen`, …), callable by NAME on PATH;
-* **`aoctl-util`** — the family's Rust CLI (`aoctl util <verb>`), for
+* **`aoex-util`** — the family's Rust CLI (`aoex util <verb>`), for
   utility verbs that need more than shell: today `assert` (field
   assertions on a JSON document). Utility verbs are not test-only — an
   assertion is as at home in a verify step or any workflow as in a
@@ -41,7 +41,7 @@ Every script here:
 ## Using them
 
 Put `ao-util/bin` on PATH. The scenario sandbox
-(`ao-util/scripts/lib.sh`) does this automatically, alongside the built `aoctl-*`
+(`ao-util/scripts/lib.sh`) does this automatically, alongside the built `aoex-*`
 plugins.
 
 ## Dependencies / Dependents
@@ -54,12 +54,12 @@ dependencies are in-neighbours and dependents out-neighbours.
 git tag:
 
 - **rust-dependencies:** `ao-clap` (`command-spec`, the shared
-  router/spec layer) — the one crate `aoctl-util` needs; the `bin/`
+  router/spec layer) — the one crate `aoex-util` needs; the `bin/`
   commands are dependency-free shell.
 - **rust-dependents:** none — no downstream repo (family) imports a
   `util` crate; consumers call the commands on PATH instead.
 
-Not part of the workflow graph — no cards here and no `aoctl util`
+Not part of the workflow graph — no cards here and no `aoex util`
 edges in the wf specs. The `bin/` commands do appear inside other
 repos' workflow steps by NAME (`ao-make-source …`), but those are
 PATH utility calls, not family-verb edges in the graph.

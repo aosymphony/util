@@ -6,10 +6,10 @@
 # No per-repo head is needed — family, repo, fleet root and the plugin
 # under test are inferred below (a repo that still has a lib.sh head
 # setting them first wins; AO_TEST_PLUGINS remains the "name=relpath …"
-# escape hatch for a binary not named `aoctl-<family>`).
+# escape hatch for a binary not named `aoex-<family>`).
 #
 # Cases are SELF-CONTAINED: a parameter block (the card's variables),
-# command lines in operator syntax `aoctl <family> <verb> …`, plain
+# command lines in operator syntax `aoex <family> <verb> …`, plain
 # outcome checks; AO_WF defined explicitly in every case.
 # Exit 0 = pass, non-zero = fail, 77 = skip.
 
@@ -24,7 +24,7 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 #   _fleet  — this file lives at <fleet>/ao-util/scripts/lib.sh;
 #   _repo   — the sourcing case lives at <repo>/tests/cli/<case>.sh;
 #   family  — the repo directory is ao-<family>;
-#   the bin — <repo>/target/debug/aoctl-<family>, built from cli/ if absent.
+#   the bin — <repo>/target/debug/aoex-<family>, built from cli/ if absent.
 # A head that still sets these first wins (ao-prot keeps its head for now).
 #
 # BASH_SOURCE is bash's call stack of source FILES: from in here,
@@ -61,11 +61,11 @@ _fleet="${_fleet:-$(cd "$_lib_home/.." && pwd)}"
 _repo="${_repo:-$(cd "$_script_dir/../.." && pwd)}"
 if [ "$_installed" = 1 ]; then
   AO_TEST_FAMILY="${AO_TEST_FAMILY:-$(basename "$_repo")}"
-  AO_TEST_BIN="${AO_TEST_BIN:-$_ao_home/bin/aoctl-$AO_TEST_FAMILY}"
+  AO_TEST_BIN="${AO_TEST_BIN:-$_ao_home/bin/aoex-$AO_TEST_FAMILY}"
 else
   AO_TEST_FAMILY="${AO_TEST_FAMILY:-${_repo##*/ao-}}"
   if [ -z "${AO_TEST_BIN:-}" ]; then
-    AO_TEST_BIN="${CARGO_TARGET_DIR:-$_repo/target}/debug/aoctl-$AO_TEST_FAMILY"
+    AO_TEST_BIN="${CARGO_TARGET_DIR:-$_repo/target}/debug/aoex-$AO_TEST_FAMILY"
     # `cargo build` (not test) — only build UPLIFTS the bin to debug/;
     # a package without integration tests never materializes it under
     # `cargo test`, which is exactly the state a gate run arrives in.
@@ -89,30 +89,30 @@ if [ -z "${CASE_TMP:-}" ]; then
 fi
 cd "$CASE_TMP"
 
-# ── The operator environment: the REAL `aoctl` dispatcher on PATH ────
-# aoctl resolves `aoctl <fam> …` by exec'ing `aoctl-<fam>` from PATH.
+# ── The operator environment: the REAL `aoex` dispatcher on PATH ────
+# aoex resolves `aoex <fam> …` by exec'ing `aoex-<fam>` from PATH.
 # Managed (systemd-run) card steps receive ONLY PATH — name-on-PATH is
 # the one resolution that always travels.
 _bin="$CASE_TMP/bin"
 mkdir -p "$_bin"
 
 if [ "$_installed" = 1 ]; then
-  _aoctl="$_ao_home/bin/aoctl"
-  [ -x "$_aoctl" ] || skip "aoctl dispatcher not installed"
+  _aoex="$_ao_home/bin/aoex"
+  [ -x "$_aoex" ] || skip "aoex dispatcher not installed"
 else
-  _aoctl="$_fleet/ao-aoctl/target/debug/aoctl"
+  _aoex="$_fleet/ao-aoex/target/debug/aoex"
   # Under a gate run everything is built into the SHARED target dir
   # (CARGO_TARGET_DIR) — repo-local target/ trees may be stale or wiped.
-  [ -x "$_aoctl" ] || _aoctl="${CARGO_TARGET_DIR:-/nonexistent}/debug/aoctl"
-  [ -x "$_aoctl" ] || skip "ao-aoctl dispatcher not built"
+  [ -x "$_aoex" ] || _aoex="${CARGO_TARGET_DIR:-/nonexistent}/debug/aoex"
+  [ -x "$_aoex" ] || skip "ao-aoex dispatcher not built"
 fi
-ln -sf "$_aoctl" "$_bin/aoctl"
+ln -sf "$_aoex" "$_bin/aoex"
 
-[ -x "$AO_TEST_BIN" ] || skip "aoctl-$AO_TEST_FAMILY not built"
-ln -sf "$AO_TEST_BIN" "$_bin/aoctl-$AO_TEST_FAMILY"
+[ -x "$AO_TEST_BIN" ] || skip "aoex-$AO_TEST_FAMILY not built"
+ln -sf "$AO_TEST_BIN" "$_bin/aoex-$AO_TEST_FAMILY"
 
 # Every sibling executable the fleet has built, DISCOVERED — not
-# enumerated: the aoctl-* plugins AND the plain ao-* binaries (ao-wlty,
+# enumerated: the aoex-* plugins AND the plain ao-* binaries (ao-wlty,
 # …), all callable by NAME, which is the one resolution that travels
 # into managed steps. A hand-kept list meant that adding a binary
 # required editing this file; discovery keeps the sandbox honest — what
@@ -123,10 +123,10 @@ ln -sf "$AO_TEST_BIN" "$_bin/aoctl-$AO_TEST_FAMILY"
 # plugins, the plain ao-* binaries AND ao-util's shell commands are all
 # linked there by their installs; one glob covers everything.
 if [ "$_installed" = 1 ]; then
-  _plugin_globs=("$_ao_home"/bin/aoctl-* "$_ao_home"/bin/ao-*)
+  _plugin_globs=("$_ao_home"/bin/aoex-* "$_ao_home"/bin/ao-*)
 else
-  _plugin_globs=("$_fleet"/*/target/debug/aoctl-* "$_fleet"/*/target/debug/ao-*
-                 ${CARGO_TARGET_DIR:+"$CARGO_TARGET_DIR"/debug/aoctl-* "$CARGO_TARGET_DIR"/debug/ao-*})
+  _plugin_globs=("$_fleet"/*/target/debug/aoex-* "$_fleet"/*/target/debug/ao-*
+                 ${CARGO_TARGET_DIR:+"$CARGO_TARGET_DIR"/debug/aoex-* "$CARGO_TARGET_DIR"/debug/ao-*})
 fi
 for _p in "${_plugin_globs[@]}"; do
   case "$_p" in *.d) continue ;; esac
@@ -145,7 +145,7 @@ if [ "$_installed" = 0 ] && [ -d "$_fleet/ao-util/bin" ]; then
 fi
 
 # Legacy escape hatch: an explicit "name=relpath" pair still wins, for a
-# binary whose file name is not `aoctl-<family>`.
+# binary whose file name is not `aoex-<family>`.
 for _pair in ${AO_TEST_PLUGINS:-}; do
   _name="${_pair%%=*}"
   _rel="${_pair#*=}"
@@ -159,12 +159,12 @@ export PATH="$_bin:$PATH"
 require_plugins() {
   local p
   for p in "$@"; do
-    [ -x "$_bin/aoctl-$p" ] || skip "sibling plugin aoctl-$p not built"
+    [ -x "$_bin/aoex-$p" ] || skip "sibling plugin aoex-$p not built"
   done
 }
 
 # Cases declare the plain COMMANDS their scenario invokes by name — a
-# sibling binary that is not an `aoctl-<family>` plugin (ao-wlty, …) or
+# sibling binary that is not an `aoex-<family>` plugin (ao-wlty, …) or
 # a shell command the fixture needs:
 #   require_commands ao-wlty
 # Same contract as require_plugins: absent = SKIP (77), never a failure.

@@ -4,7 +4,7 @@
 # The shared fixture builders in ao-util/bin — commands, not shell
 # functions, because a workflow step can only call an executable:
 # ao-make-source must be DETERMINISTIC (every suite's diffs depend on
-# it), ao-keygen delegates through the real `aoctl` dispatcher and
+# it), ao-keygen delegates through the real `aoex` dispatcher and
 # writes a key, ao-make-policy writes the pinned protection-policy
 # document.
 name: fixtures

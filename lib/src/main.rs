@@ -1,4 +1,4 @@
-//! `aoctl util` — the fleet's utility commands.
+//! `aoex util` — the fleet's utility commands.
 //!
 //! Utility verbs are not test-only: an assertion on a JSON report is just
 //! as at home in a verify step or any workflow as in a scenario — a step
@@ -15,10 +15,10 @@
 //! than in the one scenario that happened to assert them.
 //!
 //! ```text
-//! aoctl util assert --file report.json --path package_id      --eq pkg-000001
-//! aoctl util assert --file report.json --path orphans_deleted --ge 2
-//! aoctl util assert --file report.json --path targets.0       --contains worm
-//! aoctl util assert --file -           --path warnings        --len 0
+//! aoex util assert --file report.json --path package_id      --eq pkg-000001
+//! aoex util assert --file report.json --path orphans_deleted --ge 2
+//! aoex util assert --file report.json --path targets.0       --contains worm
+//! aoex util assert --file -           --path warnings        --len 0
 //! ```
 //!
 //! Exit 0 when the claim holds, 1 when it does not — and the failure names
@@ -31,7 +31,7 @@ use clap::{Parser, Subcommand};
 use serde_json::Value;
 
 #[derive(Parser)]
-#[command(name = "aoctl-util", version, about = "AO Platform — utility commands")]
+#[command(name = "aoex-util", version, about = "AO Platform — utility commands")]
 struct Cli {
     #[command(subcommand)]
     command: Cmd,
@@ -43,7 +43,7 @@ enum Cmd {
     ///
     /// The fleet template gate reads flags out of these pages to check that a
     /// workflow step names flags the command actually has. Without them an
-    /// `aoctl util assert` step is waved through unchecked — which is how a
+    /// `aoex util assert` step is waved through unchecked — which is how a
     /// typo'd flag reaches a scenario and fails at step N instead of at the
     /// gate.
     GenMan {
@@ -194,9 +194,9 @@ fn gen_man(out: &std::path::Path) -> Result<(), String> {
         std::fs::write(out.join(format!("{name}.1")), buf)
             .map_err(|e| format!("write {name}.1: {e}"))
     };
-    write("aoctl-util", &cmd)?;
+    write("aoex-util", &cmd)?;
     for sub in cmd.get_subcommands() {
-        write(&format!("aoctl-util-{}", sub.get_name()), sub)?;
+        write(&format!("aoex-util-{}", sub.get_name()), sub)?;
     }
     Ok(())
 }

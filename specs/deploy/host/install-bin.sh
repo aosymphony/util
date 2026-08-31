@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# util's binary surface is BOTH the cargo CLI (aoctl-util, via the shared
+# util's binary surface is BOTH the cargo CLI (aoex-util, via the shared
 # driver) AND the dependency-free shell commands in bin/ (ao-make-*,
 # ao-fake-*, ao-keygen) that the fleet's CLI scenario suites exec by
 # name — installed beside it so an install host can replicate testing.

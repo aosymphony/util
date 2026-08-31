@@ -1,7 +1,7 @@
 # AO workflow — scenario: assert
 #
 # THE WHOLE SCENARIO (doctrine: ao-inpk wf/pack-verify-unpack.yaml).
-# `aoctl util assert` is the assertion vocabulary every OTHER
+# `aoex util assert` is the assertion vocabulary every OTHER
 # scenario in the fleet leans on — so its own contract gets pinned
 # here: dotted paths with array indices, text-compared equality that
 # reads naturally against JSON bools and numbers, numeric ge/le,
@@ -26,22 +26,22 @@ tasks:
   timeout_secs: 300
 - name: paths-and-comparisons
   command: >-
-    aoctl util assert --file "${SCRATCH}"/d.json --path a.b.1.n --eq 7
-    && aoctl util assert --file "${SCRATCH}"/d.json --path ok --eq true
-    && aoctl util assert --file "${SCRATCH}"/d.json --path a.b.0.n --ge 2
-    && aoctl util assert --file "${SCRATCH}"/d.json --path a.b.0.n --le 3
-    && aoctl util assert --file "${SCRATCH}"/d.json --path msg --contains 'lo wo'
-    && aoctl util assert --file "${SCRATCH}"/d.json --path msg --ne hello
+    aoex util assert --file "${SCRATCH}"/d.json --path a.b.1.n --eq 7
+    && aoex util assert --file "${SCRATCH}"/d.json --path ok --eq true
+    && aoex util assert --file "${SCRATCH}"/d.json --path a.b.0.n --ge 2
+    && aoex util assert --file "${SCRATCH}"/d.json --path a.b.0.n --le 3
+    && aoex util assert --file "${SCRATCH}"/d.json --path msg --contains 'lo wo'
+    && aoex util assert --file "${SCRATCH}"/d.json --path msg --ne hello
   timeout_secs: 300
 - name: stdin-dash
   command: >-
-    cat "${SCRATCH}"/d.json | aoctl util assert --file - --path a.b.1.n --eq 7
+    cat "${SCRATCH}"/d.json | aoex util assert --file - --path a.b.1.n --eq 7
   timeout_secs: 300
 - name: failure-names-path-and-values
   # rc 1, and the message carries path + expected + found — what a
   # scenario author debugging a red step actually needs.
   command: >-
-    rc=0; aoctl util assert --file "${SCRATCH}"/d.json --path a.b.1.n --eq 8
+    rc=0; aoex util assert --file "${SCRATCH}"/d.json --path a.b.1.n --eq 8
     2> "${SCRATCH}"/err || rc=$?;
     test "$rc" -eq 1
     && grep -q 'assert failed: a.b.1.n: expected `8`, found `7`' "${SCRATCH}"/err

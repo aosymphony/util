@@ -4,7 +4,7 @@
 # The fleet's UTILITY spelling for key generation: scenarios and workflow
 # steps need key files as fixture/parameter material and should not care
 # which product implements the crypto. The implementation lives with inpk's
-# sign/seal (`aoctl inpk keygen` — the key format is that family's sign
+# sign/seal (`aoex inpk keygen` — the key format is that family's sign
 # contract); if signing ever splits into its own product, only this wrapper
 # repoints and every caller keeps working.
 #
@@ -15,4 +15,4 @@ if [ $# -lt 2 ]; then
   echo "usage: ao-keygen --algorithm <algo> --out <file>" >&2
   exit 2
 fi
-exec aoctl inpk keygen "$@"
+exec aoex inpk keygen "$@"

@@ -2,12 +2,12 @@
 name = "ao-util-cli"
 version = "1.0.0"
 edition = "2021"
-description = "AO Platform — utility commands (aoctl util)"
+description = "AO Platform — utility commands (aoex util)"
 license = "Apache-2.0"
 readme = "../README.md"
 
 [[bin]]
-name = "aoctl-util"
+name = "aoex-util"
 path = "src/main.rs"
 
 [dependencies]
