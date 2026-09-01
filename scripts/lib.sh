@@ -108,8 +108,19 @@ else
 fi
 ln -sf "$_aoex" "$_bin/aoex"
 
-[ -x "$AO_TEST_BIN" ] || skip "aoex-$AO_TEST_FAMILY not built"
-ln -sf "$AO_TEST_BIN" "$_bin/aoex-$AO_TEST_FAMILY"
+# A FAMILY THAT SHIPS NO EXECUTABLE has no plugin to link, and demanding
+# one skipped its every scenario: `ao` provides scripts — aoex.sh and its
+# verbs — so its suite exercises the driver, not a binary. The family
+# says so the way the install does, through CLI_CRATE in repo.conf: no
+# crate, no binary, nothing to wait for. A family that DOES ship one is
+# still skipped when it is not built, which is what this guard is for.
+_ships_bin=yes
+_conf="$_repo/specs/deploy/host/repo.conf"
+[ -f "$_conf" ] && ! grep -qE '^CLI_CRATE=' "$_conf" && _ships_bin=no
+if [ "$_ships_bin" = yes ]; then
+  [ -x "$AO_TEST_BIN" ] || skip "aoex-$AO_TEST_FAMILY not built"
+  ln -sf "$AO_TEST_BIN" "$_bin/aoex-$AO_TEST_FAMILY"
+fi
 
 # Every sibling executable the fleet has built, DISCOVERED — not
 # enumerated: the aoex-* plugins AND the plain ao-* binaries (ao-wlty,
