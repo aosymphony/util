@@ -1,0 +1,280 @@
+#!/usr/bin/env python3
+"""ao-make-testdata — a SOURCE TREE worth protecting.
+
+The big sibling of `ao-make-source`: where that writes the standard
+three-file fixture every pack scenario starts from, this writes a tree
+with enough shape and variety to SHOW something — and it lives in the
+same place, on PATH, callable by name from a workflow step, a script or
+a terminal, because test data is fleet plumbing rather than any one
+product's business.
+
+What it writes has SHAPE and VARIETY — several directories, some nested
+three deep, an empty directory, an empty file, a symlink, a file whose
+mode is not 644, and a spread of real formats: csv, tsv, txt, md, json,
+yaml, xlsx (a valid OOXML zip), pdf, png, tar.gz and a binary blob.
+That is what makes a browser, a metadata facet map or a restore diff
+show anything; a tree of three identical text files proves nothing
+about either.
+
+    usage: ao-make-testdata <dir> [--scale tiny|small|demo|big] [--seed N] [--clean]
+
+  tiny   ~25 files, a few KB     every shape, almost no content
+  small  ~25 files, ~0.3 MB      enough to browse, fast to pack
+  demo   ~40 files, ~3 MB        the default: every type, every shape
+  big    ~90 files, ~40 MB       volume — chunking, timings, progress
+
+Deterministic for a given scale and seed, so a scenario can pack the
+same tree twice and compare; `--clean` empties the directory first, so
+a re-run is a re-creation rather than an accumulation.
+"""
+import argparse
+import io
+import pathlib
+import random
+import sys
+import tarfile
+import zipfile
+
+# Words with a domain flavour: prose that reads like the thing being
+# protected, so a browse window shows text a reader can place.
+WORDS = (
+    "package chain container delta restore routing metadata parquet manifest "
+    "content blob discovery inventory quarterly revenue region customer "
+    "contract renewal forecast variance headcount pipeline retention policy "
+    "endpoint operator schedule"
+).split()
+
+# scale → how many, and how big. One dial per axis the shape has.
+SCALES = {
+    "tiny": dict(prose=400, rows=20, logs=2, loglines=20, png=1_000, blob=2_000, months=1),
+    "small": dict(prose=8_000, rows=300, logs=4, loglines=200, png=20_000, blob=60_000, months=2),
+    "demo": dict(prose=60_000, rows=4_000, logs=12, loglines=1_200, png=240_000, blob=1_200_000, months=3),
+    "big": dict(prose=400_000, rows=40_000, logs=40, loglines=8_000, png=2_000_000, blob=12_000_000, months=6),
+}
+
+
+def prose(rnd: random.Random, nbytes: int) -> str:
+    out, n = [], 0
+    while n < nbytes:
+        line = " ".join(rnd.choice(WORDS) for _ in range(rnd.randint(8, 16))) + ".\n"
+        out.append(line)
+        n += len(line)
+    return "".join(out)
+
+
+def csv(rnd: random.Random, rows: int, cols, header) -> str:
+    out = [",".join(header) + "\n"]
+    for i in range(rows):
+        out.append(",".join(str(c(i)) for c in cols) + "\n")
+    return "".join(out)
+
+
+def xlsx(sheet_rows) -> bytes:
+    """A real .xlsx — the minimum OOXML parts a spreadsheet reader needs."""
+
+    def cell(r, c, v):
+        ref = f"{chr(ord('A') + c)}{r + 1}"
+        if isinstance(v, (int, float)):
+            return f'<c r="{ref}"><v>{v}</v></c>'
+        return f'<c r="{ref}" t="inlineStr"><is><t>{v}</t></is></c>'
+
+    rows = "".join(
+        f'<row r="{i + 1}">' + "".join(cell(i, j, v) for j, v in enumerate(r)) + "</row>"
+        for i, r in enumerate(sheet_rows)
+    )
+    ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+    rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+    pkg = "http://schemas.openxmlformats.org/package/2006/relationships"
+    parts = {
+        "[Content_Types].xml": (
+            '<?xml version="1.0" encoding="UTF-8"?>'
+            '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+            '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+            '<Default Extension="xml" ContentType="application/xml"/>'
+            '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-'
+            'officedocument.spreadsheetml.sheet.main+xml"/>'
+            '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-'
+            'officedocument.spreadsheetml.worksheet+xml"/></Types>'
+        ),
+        "_rels/.rels": (
+            f'<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="{pkg}">'
+            f'<Relationship Id="rId1" Type="{rel}/officeDocument" Target="xl/workbook.xml"/>'
+            "</Relationships>"
+        ),
+        "xl/workbook.xml": (
+            f'<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="{ns}" xmlns:r="{rel}">'
+            '<sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets></workbook>'
+        ),
+        "xl/_rels/workbook.xml.rels": (
+            f'<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="{pkg}">'
+            f'<Relationship Id="rId1" Type="{rel}/worksheet" Target="worksheets/sheet1.xml"/>'
+            "</Relationships>"
+        ),
+        "xl/worksheets/sheet1.xml": (
+            f'<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="{ns}">'
+            f"<sheetData>{rows}</sheetData></worksheet>"
+        ),
+    }
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for name, data in parts.items():
+            z.writestr(name, data)
+    return buf.getvalue()
+
+
+def pdf(title: str, lines) -> bytes:
+    """A minimal but valid single-page PDF (no library, no font files)."""
+    text = "BT /F1 12 Tf 40 780 Td 14 TL\n" + "".join(
+        f'({l.replace("(", "").replace(")", "")}) Tj T*\n' for l in lines
+    ) + "ET"
+    objs = [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources "
+        "<< /Font << /F1 5 0 R >> >> /Contents 4 0 R >>",
+        f"<< /Length {len(text)} >>\nstream\n{text}\nendstream",
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ]
+    out = f"%PDF-1.4\n% {title}\n"
+    offsets = []
+    for i, o in enumerate(objs, 1):
+        offsets.append(len(out))
+        out += f"{i} 0 obj\n{o}\nendobj\n"
+    xref = len(out)
+    out += f"xref\n0 {len(objs) + 1}\n0000000000 65535 f \n"
+    out += "".join(f"{o:010d} 00000 n \n" for o in offsets)
+    out += f"trailer\n<< /Size {len(objs) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n"
+    return out.encode()
+
+
+def targz(members) -> bytes:
+    """A nested archive — something for an archive browser to open."""
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:gz") as t:
+        for name, data in members:
+            b = data.encode() if isinstance(data, str) else data
+            info = tarfile.TarInfo(name)
+            info.size = len(b)
+            info.mtime = 1788000000  # fixed: the tree is deterministic
+            t.addfile(info, io.BytesIO(b))
+    return buf.getvalue()
+
+
+def build(S: pathlib.Path, sc: dict, seed: int) -> None:
+    rnd = random.Random(seed)
+
+    def write(rel, data, mode=None):
+        p = S / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(data) if isinstance(data, str) else p.write_bytes(data)
+        if mode:
+            p.chmod(mode)
+
+    def blob(n):
+        return bytes(rnd.getrandbits(8) for _ in range(n))
+
+    write(
+        "inventory.csv",
+        csv(rnd, sc["rows"],
+            [lambda i: f"SKU-{i:05d}", lambda i: rnd.randint(0, 900),
+             lambda i: f"{rnd.uniform(1, 400):.2f}", lambda i: rnd.choice(("EU", "US", "APAC"))],
+            ["sku", "qty", "unit_price", "region"]),
+    )
+    for q in range(1, 5):
+        write(f"reports/q{q}.txt", f"Quarterly report Q{q}\n{'=' * 32}\n\n" + prose(rnd, sc["prose"]))
+    write("reports/annual.md", "# Annual report\n\n" + prose(rnd, sc["prose"] // 2))
+    write("reports/summary.xlsx", xlsx(
+        [["region", "q1", "q2", "q3", "q4"]]
+        + [[r, *[rnd.randint(10_000, 90_000) for _ in range(4)]] for r in ("EU", "US", "APAC", "LATAM")]))
+
+    for m in range(1, sc["months"] + 1):
+        mm = f"{m:02d}"
+        write(f"data/2026/{mm}/sales.csv",
+              csv(rnd, sc["rows"] // 2,
+                  [lambda i, mm=mm: f"2026-{mm}-{(i % 28) + 1:02d}",
+                   lambda i: f"CUST-{i % 700:04d}", lambda i: f"{rnd.uniform(50, 9000):.2f}"],
+                  ["day", "customer", "amount"]))
+        write(f"data/2026/{mm}/notes.md", f"# 2026-{mm}\n\n" + prose(rnd, sc["prose"] // 5))
+
+    write("finance/budget.xlsx", xlsx(
+        [["line", "plan", "actual"]]
+        + [[f"cost-centre-{i}", rnd.randint(50, 900) * 100, rnd.randint(50, 900) * 100]
+           for i in range(1, 25)]))
+    write("finance/ledger.tsv", "".join(
+        "\t".join((f"2026-{rnd.randint(1, 9):02d}-{rnd.randint(1, 28):02d}",
+                   f"ACC-{rnd.randint(1000, 9999)}", f"{rnd.uniform(-5000, 9000):.2f}",
+                   rnd.choice(WORDS))) + "\n"
+        for _ in range(sc["rows"])))
+
+    write("docs/manual/intro.md", "# Manual\n\n" + prose(rnd, sc["prose"] // 3))
+    write("docs/manual/chapter-01.md", "# Chapter 1 — directories\n\n" + prose(rnd, sc["prose"] // 2))
+    write("docs/manual/appendix/a1.md", "# Appendix A\n\n" + prose(rnd, sc["prose"] // 4))
+    write("docs/manual/images/logo.png", blob(sc["png"] // 3))
+    write("docs/manual/images/diagram.png", blob(sc["png"]))
+    write("docs/handbook.pdf", pdf("handbook", [
+        f"{i:>3}. " + " ".join(rnd.choice(WORDS) for _ in range(9)) for i in range(1, 40)]))
+
+    write("config/app.yaml", "listen: 127.0.0.1:7827\nengine: wfty\nretention:\n  days: 30\n"
+          + prose(rnd, sc["prose"] // 20))
+    write("config/app.json", "{\n" + ",\n".join(f'  "{w}_{i}": {i}' for i, w in enumerate(WORDS)) + "\n}\n")
+    # a mode that is NOT 644, so the POSIX facet has something to say
+    write("config/secrets.env", "TOKEN=not-a-real-secret\nENDPOINT=https://example.invalid\n", 0o600)
+
+    for i in range(1, sc["logs"] + 1):
+        write(f"logs/app-{i:02d}.log", "".join(
+            f"2026-09-02 06:{i:02d}:{s % 60:02d} INFO  {rnd.choice(WORDS)} "
+            f"id={rnd.randint(1000, 9999)}\n" for s in range(sc["loglines"])))
+    write("logs/rotated.log", "")  # an empty file
+
+    write("archive/backup-2026-08.tar.gz", targz([
+        ("backup/manifest.txt", "august backup\n" + prose(rnd, sc["prose"] // 10)),
+        ("backup/rows.csv", csv(rnd, 400, [lambda i: i, lambda i: rnd.randint(1, 99)], ["n", "v"])),
+        ("backup/notes.md", "# august\n\n" + prose(rnd, sc["prose"] // 8)),
+    ]))
+    write("media/clip.bin", blob(sc["blob"]))
+
+    (S / "empty").mkdir(parents=True, exist_ok=True)  # an empty directory
+    link = S / "docs" / "latest"
+    if not link.is_symlink():
+        link.symlink_to("manual/intro.md")  # the Link facet
+
+
+def summary(S: pathlib.Path) -> str:
+    files = [p for p in S.rglob("*") if p.is_file() and not p.is_symlink()]
+    dirs = [p for p in S.rglob("*") if p.is_dir()]
+    links = [p for p in S.rglob("*") if p.is_symlink()]
+    total = sum(p.stat().st_size for p in files)
+    kinds: dict = {}
+    for p in files:
+        kinds[p.suffix or "(none)"] = kinds.get(p.suffix or "(none)", 0) + 1
+    spread = " ".join(f"{k}×{n}" for k, n in sorted(kinds.items()))
+    return (f"{len(files)} file(s), {len(dirs)} dir(s), {len(links)} symlink(s), "
+            f"{total / 1e6:.1f} MB\n  {spread}")
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(
+        prog="ao-make-testdata",
+        usage="ao-make-testdata <dir> [--scale tiny|small|demo|big] [--seed N] [--clean]",
+        description="create a test source tree with shape and variety",
+    )
+    ap.add_argument("dir", help="where the tree is written")
+    ap.add_argument("--scale", default="demo", choices=sorted(SCALES),
+                    help="how much of it (default: demo)")
+    ap.add_argument("--seed", type=int, default=20260902,
+                    help="deterministic for a given scale + seed")
+    ap.add_argument("--clean", action="store_true", help="empty the directory first")
+    a = ap.parse_args()
+    S = pathlib.Path(a.dir)
+    if a.clean and S.exists():
+        import shutil
+
+        shutil.rmtree(S)
+    S.mkdir(parents=True, exist_ok=True)
+    build(S, SCALES[a.scale], a.seed)
+    print(f"{S}: {summary(S)}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

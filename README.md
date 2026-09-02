@@ -9,8 +9,8 @@ from three places that could not share it before:
 
 Two forms live here:
 
-* **`bin/`** — dependency-free shell commands (`ao-make-source`,
-  `ao-keygen`, …), callable by NAME on PATH;
+* **`bin/`** — dependency-free commands (`ao-make-source`,
+  `ao-make-testdata`, `ao-keygen`, …), callable by NAME on PATH;
 * **`aoex-util`** — the family's Rust CLI (`aoex util <verb>`), for
   utility verbs that need more than shell: today `assert` (field
   assertions on a JSON document). Utility verbs are not test-only — an
