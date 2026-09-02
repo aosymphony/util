@@ -275,9 +275,17 @@ def build(S: pathlib.Path, sc: dict, seed: int) -> None:
     write("media/clip.bin", blob(sc["blob"]))
 
     (S / "empty").mkdir(parents=True, exist_ok=True)  # an empty directory
+    # The Link facet — best-effort, like the xattrs below: an SMB share
+    # (no unix extensions) refuses a symlink with ENOTSUP, and a tree
+    # that simply has no symlink is what that filesystem really looks
+    # like. Failing the whole generation there would mean no test data
+    # on exactly the protocols worth testing.
     link = S / "docs" / "latest"
     if not link.is_symlink():
-        link.symlink_to("manual/intro.md")  # the Link facet
+        try:
+            link.symlink_to("manual/intro.md")
+        except OSError as e:
+            print(f"note: no symlink on this filesystem ({e.strerror})", file=sys.stderr)
 
     # EXTENDED ATTRIBUTES — the xattr facet, which is otherwise a column
     # no tree in the tests ever fills. Best-effort: a filesystem that
