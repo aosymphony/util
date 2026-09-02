@@ -29,6 +29,7 @@ a re-run is a re-creation rather than an accumulation.
 """
 import argparse
 import io
+import os
 import pathlib
 import random
 import sys
@@ -238,6 +239,22 @@ def build(S: pathlib.Path, sc: dict, seed: int) -> None:
     if not link.is_symlink():
         link.symlink_to("manual/intro.md")  # the Link facet
 
+    # EXTENDED ATTRIBUTES — the xattr facet, which is otherwise a column
+    # no tree in the tests ever fills. Best-effort: a filesystem that
+    # does not carry them (or a mount without user_xattr) simply has
+    # none, which is itself worth seeing in a facet map.
+    for rel, pairs in (
+        ("inventory.csv", {"user.comment": "the demo inventory", "user.owner-team": "finance"}),
+        ("docs/handbook.pdf", {"user.doc-id": "HB-2026-09", "user.review": "pending"}),
+        ("config/secrets.env", {"user.classification": "restricted"}),
+        ("media/clip.bin", {"user.origin": "generated", "user.codec": "none"}),
+    ):
+        for k, v in pairs.items():
+            try:
+                os.setxattr(S / rel, k, v.encode())
+            except OSError:
+                pass
+
 
 def summary(S: pathlib.Path) -> str:
     files = [p for p in S.rglob("*") if p.is_file() and not p.is_symlink()]
@@ -248,8 +265,16 @@ def summary(S: pathlib.Path) -> str:
     for p in files:
         kinds[p.suffix or "(none)"] = kinds.get(p.suffix or "(none)", 0) + 1
     spread = " ".join(f"{k}×{n}" for k, n in sorted(kinds.items()))
+    # only the ones this tool set: every file on an SELinux system
+    # carries `security.selinux`, which says nothing about the tree
+    xattrs = 0
+    for p in files:
+        try:
+            xattrs += 1 if any(k.startswith("user.") for k in os.listxattr(p)) else 0
+        except OSError:
+            pass
     return (f"{len(files)} file(s), {len(dirs)} dir(s), {len(links)} symlink(s), "
-            f"{total / 1e6:.1f} MB\n  {spread}")
+            f"{xattrs} with xattrs, {total / 1e6:.1f} MB\n  {spread}")
 
 
 def main() -> int:
