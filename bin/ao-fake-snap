@@ -2,7 +2,7 @@
 # ao-fake-snap — snapshot-provider stand-in for snap-diff scenarios:
 # snapshots by COPYING, and `snapdiff` compares the pair GENUINELY
 # (existence + cmp), so the capability regime is exercised without a real
-# ZFS/btrfs/array. Point PKIN_SNAP_BIN at this command; the snapshot store
+# ZFS/btrfs/array. Point PACM_SNAP_BIN at this command; the snapshot store
 # comes from AO_FAKE_SNAP_STORE (a directory; a `map` file records
 # name → dir, append-ordered so line N is the Nth snapshot).
 S="${AO_FAKE_SNAP_STORE:?ao-fake-snap: set AO_FAKE_SNAP_STORE}"
