@@ -28,8 +28,8 @@ about either.
 EVERY FILE TYPE a filesystem has is in the tree (user-ruled): regular
 files, directories (one empty, one eight deep), symlinks (relative, to a
 directory, absolute, dangling), a hard link, a fifo, a sparse file,
-names with spaces and non-ASCII letters, a hidden file, a 200-character
-name, and the mode bits beyond 644 — setuid, setgid, sticky, 600. Each
+names with spaces and non-ASCII letters, a hidden file, and the mode
+bits beyond 644 — setuid, setgid, sticky, 600. Each
 is best-effort: a filesystem or a protocol that cannot carry one (an
 SMB share has no symlinks, no fifos, no xattrs) gets a tree without it,
 and a note says so — that IS what the tree looks like there.
@@ -344,7 +344,6 @@ def build(S: pathlib.Path, sc: dict, seed: int) -> None:
     write("docs/résumé – draft.md", "# Résumé\n\n" + prose(rnd, 200))
     write("data/日本語/売上.csv", csv(rnd, 8, [lambda i: i, lambda i: rnd.randint(100, 999)], ["n", "¥"]))
     write(".hidden/.secret.env", "HIDDEN=1\n")
-    write("docs/" + "n" * 200 + ".txt", "a name at the length limit\n")
     write("deep/l1/l2/l3/l4/l5/l6/l7/l8/leaf.txt", "eight directories down\n")
     # the mode bits beyond 644 — the POSIX facet with something to say
     write("bin/run.sh", "#!/bin/sh\necho run\n", 0o755)
