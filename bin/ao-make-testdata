@@ -17,11 +17,29 @@ show anything; a tree of three identical text files proves nothing
 about either.
 
     usage: ao-make-testdata <dir> [--scale tiny|small|demo|big] [--seed N] [--clean]
+           ao-make-testdata <dir> --step N        apply edit step N to the tree
+           ao-make-testdata --steps               list the edit steps
 
-  tiny   ~25 files, a few KB     every shape, almost no content
-  small  ~25 files, ~0.3 MB      enough to browse, fast to pack
-  demo   ~40 files, ~3 MB        the default: every type, every shape
-  big    ~90 files, ~40 MB       volume — chunking, timings, progress
+  tiny   ~40 files, a few KB     every shape, almost no content
+  small  ~40 files, ~0.3 MB      enough to browse, fast to pack
+  demo   ~55 files, ~3 MB        the default: every type, every shape
+  big    ~105 files, ~40 MB      volume — chunking, timings, progress
+
+EVERY FILE TYPE a filesystem has is in the tree (user-ruled): regular
+files, directories (one empty, one eight deep), symlinks (relative, to a
+directory, absolute, dangling), a hard link, a fifo, a sparse file,
+names with spaces and non-ASCII letters, a hidden file, a 200-character
+name, and the mode bits beyond 644 — setuid, setgid, sticky, 600. Each
+is best-effort: a filesystem or a protocol that cannot carry one (an
+SMB share has no symlinks, no fifos, no xattrs) gets a tree without it,
+and a note says so — that IS what the tree looks like there.
+
+THE EDIT STEPS (`--step N`, N = 1…10) turn a tree into a CHAIN: each
+step is one kind of change a delta pack has to catch — content, a
+deletion, a move, a mode, a symlink target, an xattr, a hard link, new
+files, a touch (mtime only), a type change. A chain of N packages is
+the base tree plus steps 1…N-1, so every package count up to ten has
+its own distinct history, and the deep check knows what each step did.
 
 Deterministic for a given scale and seed, so a scenario can pack the
 same tree twice and compare; `--clean` empties the directory first, so
@@ -303,6 +321,132 @@ def build(S: pathlib.Path, sc: dict, seed: int) -> None:
             except OSError:
                 pass
 
+    # EVERY FILE TYPE (user-ruled): what a filesystem can hold, a pack
+    # has to carry or say it cannot. Best-effort, one note per kind.
+    attempt("hard link", lambda: os.link(S / "finance/ledger.tsv", S / "finance/ledger-hardlink.tsv"),
+            skip=(S / "finance/ledger-hardlink.tsv").exists())
+    attempt("symlink to a directory", lambda: (S / "docs/pictures").symlink_to("manual/images"),
+            skip=(S / "docs/pictures").is_symlink())
+    attempt("absolute symlink", lambda: (S / "docs/handbook-abs.pdf").symlink_to(
+        (S / "docs/handbook.pdf").resolve()), skip=(S / "docs/handbook-abs.pdf").is_symlink())
+    attempt("dangling symlink", lambda: (S / "docs/gone").symlink_to("manual/removed.md"),
+            skip=(S / "docs/gone").is_symlink())
+    attempt("fifo", lambda: os.mkfifo(S / "logs/events.fifo"), skip=(S / "logs/events.fifo").exists())
+
+    def sparse():
+        p = S / "media/sparse.img"
+        with open(p, "wb") as f:
+            f.seek(max(sc["blob"] * 4, 1 << 20) - 1)
+            f.write(b"\0")
+    attempt("sparse file", sparse)
+    # names a shell has to quote and a wire has to encode
+    write("reports/Umsatz Q3 – Süd.csv", csv(rnd, 12, [lambda i: f"R-{i}", lambda i: rnd.randint(1, 99)], ["r", "v"]))
+    write("docs/résumé – draft.md", "# Résumé\n\n" + prose(rnd, 200))
+    write("data/日本語/売上.csv", csv(rnd, 8, [lambda i: i, lambda i: rnd.randint(100, 999)], ["n", "¥"]))
+    write(".hidden/.secret.env", "HIDDEN=1\n")
+    write("docs/" + "n" * 200 + ".txt", "a name at the length limit\n")
+    write("deep/l1/l2/l3/l4/l5/l6/l7/l8/leaf.txt", "eight directories down\n")
+    # the mode bits beyond 644 — the POSIX facet with something to say
+    write("bin/run.sh", "#!/bin/sh\necho run\n", 0o755)
+    write("bin/setuid-tool", "#!/bin/sh\necho tool\n", 0o4755)
+    write("bin/setgid-tool", "#!/bin/sh\necho tool\n", 0o2755)
+    (S / "shared").mkdir(parents=True, exist_ok=True)
+    attempt("setgid directory", lambda: (S / "shared").chmod(0o2775))
+    (S / "tmp").mkdir(parents=True, exist_ok=True)
+    attempt("sticky directory", lambda: (S / "tmp").chmod(0o1777))
+    write("shared/team-notes.md", "# Team\n\n" + prose(rnd, 120))
+
+
+def attempt(what: str, fn, skip: bool = False) -> None:
+    """One kind of object, best-effort: a filesystem that refuses it gets
+    a note, not a failed generation — a tree with no symlink IS what an
+    SMB share looks like, and that is worth packing too."""
+    if skip:
+        return
+    try:
+        fn()
+    except OSError as e:
+        print(f"note: no {what} on this filesystem ({e.strerror})", file=sys.stderr)
+
+
+# ── THE EDIT STEPS: one kind of change per step ─────────────────────
+# Each turns the tree into the next package's source. The tuple is
+# (what a delta must catch, the edit). Kept small and DISTINCT so the
+# deep check can say what each package should hold.
+def step_1(S, rnd):
+    (S / "config/app.yaml").write_text("listen: 0.0.0.0:7827\nengine: wfen\nretention:\n  days: 45\n")
+    (S / "reports/q5.txt").write_text("a fifth quarter\n" * 200)
+
+def step_2(S, rnd):
+    (S / "logs/app-01.log").unlink()
+    (S / "logs/app-02.log").unlink()
+
+def step_3(S, rnd):
+    (S / "docs/manual/appendix").rename(S / "docs/manual/annex")
+
+def step_4(S, rnd):
+    (S / "config/app.json").chmod(0o640)
+
+def step_5(S, rnd):
+    link = S / "docs/latest"
+    if link.is_symlink():
+        link.unlink()
+        link.symlink_to("manual/chapter-01.md")
+    attempt("dangling symlink", lambda: (S / "docs/gone2").symlink_to("nowhere/at-all"))
+    if (S / "docs/pictures").is_symlink():
+        (S / "docs/pictures").unlink()
+
+def step_6(S, rnd):
+    attempt("xattr", lambda: os.setxattr(S / "inventory.csv", "user.comment", b"revised inventory"))
+    attempt("xattr", lambda: os.removexattr(S / "docs/handbook.pdf", "user.review"))
+
+def step_7(S, rnd):
+    attempt("hard link", lambda: os.link(S / "finance/ledger.tsv", S / "finance/ledger-link2.tsv"))
+    with open(S / "media/clip.bin", "ab") as f:
+        f.write(bytes(rnd.getrandbits(8) for _ in range(4096)))
+
+def step_8(S, rnd):
+    for rel in ("new/2026/09/a.md", "new/2026/09/b.md", "new/Ünïcode ✓.txt"):
+        p = S / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(f"# {rel}\n\n" + prose(rnd, 150))
+
+def step_9(S, rnd):
+    p = S / "docs/handbook.pdf"
+    st = p.stat()
+    os.utime(p, ns=(st.st_atime_ns, st.st_mtime_ns + 3_000_000_000))
+
+def step_10(S, rnd):
+    import shutil
+    d = S / "docs/manual/images"
+    if d.is_dir() and not d.is_symlink():
+        shutil.rmtree(d)
+    d.write_text("the images moved to the media archive\n")
+    q4 = S / "reports/q4.txt"
+    q4.unlink()
+    attempt("symlink", lambda: q4.symlink_to("q1.txt"))
+
+STEPS = [
+    ("content", "config/app.yaml rewritten, reports/q5.txt added", step_1),
+    ("delete", "logs/app-01.log and logs/app-02.log removed", step_2),
+    ("move", "docs/manual/appendix renamed to docs/manual/annex", step_3),
+    ("mode", "config/app.json chmod 640 (metadata only)", step_4),
+    ("symlink", "docs/latest retargeted, docs/gone2 dangling link added, docs/pictures link removed", step_5),
+    ("xattr", "inventory.csv user.comment changed, docs/handbook.pdf user.review removed (metadata only)", step_6),
+    ("hardlink", "finance/ledger-link2.tsv hard-linked, media/clip.bin appended", step_7),
+    ("add", "new/2026/09/{a,b}.md and new/Ünïcode ✓.txt added", step_8),
+    ("touch", "docs/handbook.pdf mtime bumped, content unchanged (metadata only)", step_9),
+    ("type", "docs/manual/images directory replaced by a file, reports/q4.txt replaced by a symlink", step_10),
+]
+
+
+def apply_step(S: pathlib.Path, n: int, seed: int) -> str:
+    if not 1 <= n <= len(STEPS):
+        raise SystemExit(f"error: --step must be 1..{len(STEPS)}")
+    kind, what, fn = STEPS[n - 1]
+    fn(S, random.Random(seed + n))
+    return f"step {n} ({kind}): {what}"
+
 
 def summary(S: pathlib.Path) -> str:
     files = [p for p in S.rglob("*") if p.is_file() and not p.is_symlink()]
@@ -321,7 +465,12 @@ def summary(S: pathlib.Path) -> str:
             xattrs += 1 if any(k.startswith("user.") for k in os.listxattr(p)) else 0
         except OSError:
             pass
-    return (f"{len(files)} file(s), {len(dirs)} dir(s), {len(links)} symlink(s), "
+    hard = sum(1 for p in files if p.stat().st_nlink > 1)
+    dangling = sum(1 for p in links if not p.exists())
+    special = [p for p in S.rglob("*") if not p.is_symlink() and not p.is_file() and not p.is_dir()]
+    sparse = sum(1 for p in files if p.stat().st_blocks * 512 < p.stat().st_size // 2)
+    return (f"{len(files)} file(s), {len(dirs)} dir(s), {len(links)} symlink(s) ({dangling} dangling), "
+            f"{hard} hard-linked, {len(special)} fifo/special, {sparse} sparse, "
             f"{xattrs} with xattrs, {total / 1e6:.1f} MB\n  {spread}")
 
 
@@ -337,8 +486,20 @@ def main() -> int:
     ap.add_argument("--seed", type=int, default=20260902,
                     help="deterministic for a given scale + seed")
     ap.add_argument("--clean", action="store_true", help="empty the directory first")
+    ap.add_argument("--step", type=int, metavar="N",
+                    help="apply edit step N (1..10) to the existing tree instead of building it")
+    ap.add_argument("--steps", action="store_true", help="list the edit steps and exit")
+    if "--steps" in sys.argv:
+        for i, (kind, what, _) in enumerate(STEPS, 1):
+            print(f"{i:2d}  {kind:<9} {what}")
+        return 0
     a = ap.parse_args()
     S = pathlib.Path(a.dir)
+    if a.step is not None:
+        if not S.is_dir():
+            raise SystemExit(f"error: {S} is not a tree to edit")
+        print(f"{S}: {apply_step(S, a.step, a.seed)}")
+        return 0
     if a.clean and S.exists():
         import shutil
 
