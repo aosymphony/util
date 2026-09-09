@@ -10,8 +10,7 @@
 name: fixtures
 description: |-
   Scenario: the shared fixture builders — deterministic source tree,
-  keygen via the dispatcher, policy document (product: util,
-  category: scenario). Subject and assertions are steps.
+  keygen via the dispatcher, policy document. Subject and assertions are steps.
 runner: shell
 variables:
   WORK: ''        # where fixtures are built. Required.

@@ -10,8 +10,7 @@
 name: assert
 description: |-
   Scenario: the fleet's JSON assertion tool pins its own contract —
-  paths, comparisons, stdin, and the failure shape (product: util,
-  category: scenario). Fixture, subject and assertions are all steps.
+  paths, comparisons, stdin, and the failure shape. Fixture, subject and assertions are all steps.
 runner: shell
 variables:
   SCRATCH: ''     # the crafted document + captured errors. Required.
