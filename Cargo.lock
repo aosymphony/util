@@ -127,13 +127,14 @@ checksum = "1d07550c9036bf2ae0c684c4297d503f838287c83c53686d05370d0e139ae570"
 [[package]]
 name = "command-spec"
 version = "1.0.0"
-source = "git+https://github.com/bs2910/ao-clap.git?tag=v1.0.57#c648abb14263b8a387387b8f80cc476e257085c4"
+source = "git+https://github.com/bs2910/ao-clap.git?tag=v1.0.58#4134a117d374c3c9160f74165609c75014a1b328"
 dependencies = [
  "anyhow",
  "clap",
  "serde",
  "serde_yaml",
  "toml",
+ "workload-worklist",
 ]
 
 [[package]]
@@ -381,6 +382,24 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "df79d97927682d2fd8adb29682d1140b343be4ac0f08fd68b7765d9c059d3945"
 dependencies = [
  "memchr",
+]
+
+[[package]]
+name = "workload-spec"
+version = "1.0.0"
+source = "git+https://github.com/bs2910/ao-wlsp.git?tag=v1.0.58#d712229caa1b214f3c5a57ebc0d3afc6f59d2d5e"
+dependencies = [
+ "serde",
+]
+
+[[package]]
+name = "workload-worklist"
+version = "1.0.0"
+source = "git+https://github.com/bs2910/ao-wlsp.git?tag=v1.0.58#d712229caa1b214f3c5a57ebc0d3afc6f59d2d5e"
+dependencies = [
+ "serde",
+ "serde_json",
+ "workload-spec",
 ]
 
 [[package]]
