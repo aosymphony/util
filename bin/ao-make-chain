@@ -22,5 +22,5 @@ command -v aoex-pacm > /dev/null 2>&1 || command -v aoex > /dev/null 2>&1 || {
   exit 2
 }
 ao-make-source "$src"
-aoex pacm pack --impl compiled --source "$src" --target "$chain" \
+aoex pacm pack --source "$src" --target "$chain" \
   --work "$work" --inline > /dev/null
