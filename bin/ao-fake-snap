@@ -33,7 +33,15 @@ snapdiff)
 release)
   shift
   while [ $# -gt 0 ]; do case "$1" in --source) srcref="$2"; shift 2;; *) shift;; esac; done
-  d=$(grep "^$srcref " "$S/map" | tail -1 | cut -d' ' -f2)
+  # `--source` is the freeze HANDLE frze wrote (the create's `-o` file: a JSON
+  # with the snapshot's path) — or a snapshot name from the map. Releasing
+  # what is already gone is fine (a release is idempotent): exit 0 either way.
+  d=""
+  if [ -f "$srcref" ]; then
+    d=$(sed -n 's/.*"path":"\([^"]*\)".*/\1/p' "$srcref")
+  fi
+  [ -n "$d" ] || d=$(grep "^$srcref " "$S/map" 2>/dev/null | tail -1 | cut -d' ' -f2)
   [ -n "$d" ] && rm -rf "$d"
+  exit 0
   ;;
 esac
