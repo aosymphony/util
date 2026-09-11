@@ -28,10 +28,12 @@ snapdiff)
   curr=$(grep "^$currn " "$S/map" | tail -1 | cut -d' ' -f2)
   [ -d "$prev" ] && [ -d "$curr" ] || { echo "unknown snapshot name" >&2; exit 1; }
   ( cd "$prev" && find . -type f | sed 's|^\./||' ; cd "$curr" && find . -type f | sed 's|^\./||' ) | sort | uniq | while read -r p; do
-    if [ ! -f "$prev/$p" ] || [ ! -f "$curr/$p" ]; then echo "$p"
-    elif ! cmp -s "$prev/$p" "$curr/$p"; then echo "$p"
-    elif [ "$(stat -c '%a %u %g %Y' "$prev/$p")" != "$(stat -c '%a %u %g %Y' "$curr/$p")" ]; then echo "$p"
-    elif command -v getfattr >/dev/null 2>&1 && [ "$(getfattr -d --absolute-names "$prev/$p" 2>/dev/null | tail -n +2)" != "$(getfattr -d --absolute-names "$curr/$p" 2>/dev/null | tail -n +2)" ]; then echo "$p"
+    # the change type travels: <op><tab><path> — + added, M changed, - deleted
+    if [ ! -f "$prev/$p" ]; then printf '+\t%s\n' "$p"
+    elif [ ! -f "$curr/$p" ]; then printf -- '-\t%s\n' "$p"
+    elif ! cmp -s "$prev/$p" "$curr/$p"; then printf 'M\t%s\n' "$p"
+    elif [ "$(stat -c '%a %u %g %Y' "$prev/$p")" != "$(stat -c '%a %u %g %Y' "$curr/$p")" ]; then printf 'M\t%s\n' "$p"
+    elif command -v getfattr >/dev/null 2>&1 && [ "$(getfattr -d --absolute-names "$prev/$p" 2>/dev/null | tail -n +2)" != "$(getfattr -d --absolute-names "$curr/$p" 2>/dev/null | tail -n +2)" ]; then printf 'M\t%s\n' "$p"
     fi
   done
   ;;
