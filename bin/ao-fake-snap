@@ -1,8 +1,9 @@
 #!/bin/sh
 # ao-fake-snap — snapshot-provider stand-in for snap-diff scenarios:
-# snapshots by COPYING, and `snapdiff` compares the pair GENUINELY
-# (existence + cmp), so the capability regime is exercised without a real
-# ZFS/btrfs/array. Point PACM_SNAP_BIN at this command; the snapshot store
+# snapshots by COPYING (cp -a: metadata kept), and `snapdiff` compares the
+# pair GENUINELY — existence, content AND metadata (mode, owner, mtime,
+# xattrs), as a PROVED provider must (user-ruled 2026-09-11) — so the
+# capability regime is exercised without a real ZFS/btrfs/array. Point PACM_SNAP_BIN at this command; the snapshot store
 # comes from AO_FAKE_SNAP_STORE (a directory; a `map` file records
 # name → dir, append-ordered so line N is the Nth snapshot).
 S="${AO_FAKE_SNAP_STORE:?ao-fake-snap: set AO_FAKE_SNAP_STORE}"
@@ -13,7 +14,7 @@ create)
   n=$(date +%s%N)
   snap="$S/snap-$n"
   name="fake@$n"
-  cp -r "$src" "$snap"
+  cp -a "$src" "$snap"
   printf '{"provider":"fake","snapshot_id":"%s","path":"%s"}' "$name" "$snap" > "$out"
   echo "$name $snap" >> "$S/map"
   ;;
@@ -27,7 +28,11 @@ snapdiff)
   curr=$(grep "^$currn " "$S/map" | tail -1 | cut -d' ' -f2)
   [ -d "$prev" ] && [ -d "$curr" ] || { echo "unknown snapshot name" >&2; exit 1; }
   ( cd "$prev" && find . -type f | sed 's|^\./||' ; cd "$curr" && find . -type f | sed 's|^\./||' ) | sort | uniq | while read -r p; do
-    if [ ! -f "$prev/$p" ] || [ ! -f "$curr/$p" ]; then echo "$p"; elif ! cmp -s "$prev/$p" "$curr/$p"; then echo "$p"; fi
+    if [ ! -f "$prev/$p" ] || [ ! -f "$curr/$p" ]; then echo "$p"
+    elif ! cmp -s "$prev/$p" "$curr/$p"; then echo "$p"
+    elif [ "$(stat -c '%a %u %g %Y' "$prev/$p")" != "$(stat -c '%a %u %g %Y' "$curr/$p")" ]; then echo "$p"
+    elif command -v getfattr >/dev/null 2>&1 && [ "$(getfattr -d --absolute-names "$prev/$p" 2>/dev/null | tail -n +2)" != "$(getfattr -d --absolute-names "$curr/$p" 2>/dev/null | tail -n +2)" ]; then echo "$p"
+    fi
   done
   ;;
 release)
