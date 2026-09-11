@@ -164,6 +164,13 @@ for _pair in ${AO_TEST_PLUGINS:-}; do
 done
 
 export PATH="$_bin:$PATH"
+# The dispatcher (`aoex <family>`) looks in $AO_PLUGIN_DIR, then AO_HOME/bin,
+# then next to itself, then $PATH — so on a host with an install (AO_HOME
+# set) the sandbox's PATH never won and every scenario ran the INSTALLED
+# binaries (found 2026-09-11: a repo-only flag "unexpected" in the suite).
+# Name the sandbox bin dir as the plugin dir: the checkout's binaries win
+# in the repo case; installed, the dispatch plane is the sandbox anyway.
+export AO_PLUGIN_DIR="$_bin"
 
 # Cases declare the sibling plugins their scenario invokes:
 #   require_plugins wfty frze snap disc emit
