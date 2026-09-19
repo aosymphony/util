@@ -202,7 +202,15 @@ fn gen_man(out: &std::path::Path) -> Result<(), String> {
 }
 
 fn main() {
-    let cli = command_spec::clap_bridge::parse_nested_help::<Cli>();
+    // NOT `parse_nested_help`: that sweep drops `--flag ""` as "not given"
+    // (the card-default rule), and for `assert` an empty string IS the
+    // comparison — `--ne ""` says "not empty" (the classify and the
+    // not-wired scenarios asserted nothing, then refused, 2026-09-20).
+    let argv: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
+    let mut matches = command_spec::clap_bridge::nested_help(<Cli as clap::CommandFactory>::command())
+        .no_binary_name(true)
+        .get_matches_from(argv);
+    let cli = <Cli as clap::FromArgMatches>::from_arg_matches_mut(&mut matches).unwrap_or_else(|e| e.exit());
     let args = match &cli.command {
         Cmd::GenMan { out } => {
             if let Err(e) = gen_man(out) {
