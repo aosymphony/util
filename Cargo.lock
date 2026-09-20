@@ -127,7 +127,7 @@ checksum = "1d07550c9036bf2ae0c684c4297d503f838287c83c53686d05370d0e139ae570"
 [[package]]
 name = "command-spec"
 version = "1.0.0"
-source = "git+https://github.com/bs2910/ao-clap.git?tag=v1.0.59#1e78ebbd298007c7f5963702cce38023f04ed905"
+source = "git+https://github.com/bs2910/ao-clap.git?tag=v1.0.60#9f505f286625e80de49ad6041e9eb65796ba1fdd"
 dependencies = [
  "anyhow",
  "clap",
@@ -387,7 +387,7 @@ dependencies = [
 [[package]]
 name = "workload-spec"
 version = "1.0.0"
-source = "git+https://github.com/bs2910/ao-wlsp.git?tag=v1.0.59#9fa698d39bbb29e14edb40d25989d4517954ba5c"
+source = "git+https://github.com/bs2910/ao-wlsp.git?tag=v1.0.60#9fa698d39bbb29e14edb40d25989d4517954ba5c"
 dependencies = [
  "serde",
 ]
@@ -395,7 +395,7 @@ dependencies = [
 [[package]]
 name = "workload-worklist"
 version = "1.0.0"
-source = "git+https://github.com/bs2910/ao-wlsp.git?tag=v1.0.59#9fa698d39bbb29e14edb40d25989d4517954ba5c"
+source = "git+https://github.com/bs2910/ao-wlsp.git?tag=v1.0.60#9fa698d39bbb29e14edb40d25989d4517954ba5c"
 dependencies = [
  "serde",
  "serde_json",
