@@ -157,10 +157,34 @@ fi
 
 # Legacy escape hatch: an explicit "name=relpath" pair still wins, for a
 # binary whose file name is not `aoex-<family>`.
+#
+# A SHARED TARGET DIR IS TRIED FIRST (2026-09-25). The pair names a PER-REPO
+# path (`ao-wfen/target/debug/wfen-daemon`), but a fleet build puts every
+# binary in ONE `$CARGO_TARGET_DIR` and the per-repo `target/` may not exist at
+# all — `build-all.sh` exports the shared dir, and reclaiming disk deletes the
+# per-repo ones. The declared path is still honoured; the shared dir is simply
+# looked at first, which is where a gate run's binaries actually are.
+#
+# AND A MISSING ONE IS NAMED. This used to be `|| true`: a pair whose binary
+# was absent was skipped in silence, so the scenario ran with the name not on
+# PATH and failed much later as something else entirely — a GUI daemon's
+# readiness probe timing out after 30s, which reads like a broken daemon rather
+# than a binary that was never there. A skipped plugin says so on stderr.
 for _pair in ${AO_TEST_PLUGINS:-}; do
   _name="${_pair%%=*}"
   _rel="${_pair#*=}"
-  [ -x "$_fleet/$_rel" ] && ln -sf "$_fleet/$_rel" "$_bin/$_name" || true
+  _shared="${CARGO_TARGET_DIR:-}"
+  _src=""
+  if [ -n "$_shared" ] && [ -x "$_shared/debug/$(basename "$_rel")" ]; then
+    _src="$_shared/debug/$(basename "$_rel")"
+  elif [ -x "$_fleet/$_rel" ]; then
+    _src="$_fleet/$_rel"
+  fi
+  if [ -n "$_src" ]; then
+    ln -sf "$_src" "$_bin/$_name"
+  else
+    echo "lib.sh: plugin not built: $_name (looked in \${CARGO_TARGET_DIR}/debug and $_rel) — a scenario naming it will not find it" >&2
+  fi
 done
 
 export PATH="$_bin:$PATH"
