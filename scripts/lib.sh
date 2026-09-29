@@ -89,6 +89,14 @@ if [ -z "${CASE_TMP:-}" ]; then
 fi
 cd "$CASE_TMP"
 
+# THE MESSAGES STAY IN THE SANDBOX (2026-09-29): a scenario's runs wrote
+# into the operator's $AO_DATA/<family>/msgs — the estate's messages window
+# was full of test runs (restore-plan-…) that no run table knows, so they
+# had no run number. msgh's own override points the handler at a file of
+# the case's; a scenario that captures its messages sets its own.
+export AO_MSG_FILE="${AO_MSG_FILE:-$CASE_TMP/msgs/messages.jsonl}"
+mkdir -p "$(dirname "$AO_MSG_FILE")"
+
 # ── The operator environment: the REAL `aoex` dispatcher on PATH ────
 # aoex resolves `aoex <fam> …` by exec'ing `aoex-<fam>` from PATH.
 # Managed (systemd-run) card steps receive ONLY PATH — name-on-PATH is
