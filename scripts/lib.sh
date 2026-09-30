@@ -97,6 +97,16 @@ cd "$CASE_TMP"
 export AO_MSG_FILE="${AO_MSG_FILE:-$CASE_TMP/msgs/messages.jsonl}"
 mkdir -p "$(dirname "$AO_MSG_FILE")"
 
+# …AND SO DOES EVERY OTHER RECORD (2026-09-30): the engine's journal and
+# run.json, the request queues and the GUI's run store all live under
+# AO_DATA, and a scenario's runs landed in the estate's runs window as
+# command-line runs (the operator's AO_DATA was the case's). The case gets
+# an AO_DATA of its own; AO_TEST_REAL_AO_DATA=1 keeps the operator's.
+if [ "${AO_TEST_REAL_AO_DATA:-}" != 1 ]; then
+  export AO_DATA="$CASE_TMP/ao-data"
+  mkdir -p "$AO_DATA"
+fi
+
 # ── The operator environment: the REAL `aoex` dispatcher on PATH ────
 # aoex resolves `aoex <fam> …` by exec'ing `aoex-<fam>` from PATH.
 # Managed (systemd-run) card steps receive ONLY PATH — name-on-PATH is
