@@ -6,11 +6,11 @@
 # step may ask about. It is discovery's question, so the verb lives on disc
 # (`aoex disc reachable`); this wrapper is the stable caller-facing name.
 #
-# usage: ao-reachable --source <path> --endpoint-kind <kind> [flags…]
+# usage: ao-reachable --src <path> --endpoint-kind <kind> [flags…]
 set -euo pipefail
 
 if [ $# -lt 2 ]; then
-  echo "usage: ao-reachable --source <path> --endpoint-kind <kind> [flags…]" >&2
+  echo "usage: ao-reachable --src <path> --endpoint-kind <kind> [flags…]" >&2
   exit 2
 fi
 exec aoex disc reachable "$@"

@@ -10,7 +10,7 @@ S="${AO_FAKE_SNAP_STORE:?ao-fake-snap: set AO_FAKE_SNAP_STORE}"
 case "$1" in
 create)
   prov="$2"; shift 2
-  while [ $# -gt 0 ]; do case "$1" in --source) src="$2"; shift 2;; -o) out="$2"; shift 2;; *) shift;; esac; done
+  while [ $# -gt 0 ]; do case "$1" in --src) src="$2"; shift 2;; -o) out="$2"; shift 2;; *) shift;; esac; done
   n=$(date +%s%N)
   snap="$S/snap-$n"
   name="fake@$n"
@@ -39,8 +39,8 @@ snapdiff)
   ;;
 release)
   shift
-  while [ $# -gt 0 ]; do case "$1" in --source) srcref="$2"; shift 2;; *) shift;; esac; done
-  # `--source` is the freeze HANDLE frze wrote (the create's `-o` file: a JSON
+  while [ $# -gt 0 ]; do case "$1" in --src) srcref="$2"; shift 2;; *) shift;; esac; done
+  # `--src` is the freeze HANDLE frze wrote (the create's `-o` file: a JSON
   # with the snapshot's path) — or a snapshot name from the map. Releasing
   # what is already gone is fine (a release is idempotent): exit 0 either way.
   d=""
