@@ -141,7 +141,7 @@ if [ "$_ships_bin" = yes ]; then
 fi
 
 # Every sibling executable the fleet has built, DISCOVERED — not
-# enumerated: the aoex-* plugins AND the plain ao-* binaries (ao-wlty,
+# enumerated: the aoex-* plugins AND the plain ao-* binaries (ao-wlen,
 # …), all callable by NAME, which is the one resolution that travels
 # into managed steps. A hand-kept list meant that adding a binary
 # required editing this file; discovery keeps the sandbox honest — what
@@ -215,7 +215,7 @@ export PATH="$_bin:$PATH"
 export AO_PLUGIN_DIR="$_bin"
 
 # Cases declare the sibling plugins their scenario invokes:
-#   require_plugins wfty frze snap disc emit
+#   require_plugins wfen frze snap disc emit
 require_plugins() {
   local p
   for p in "$@"; do
@@ -224,9 +224,9 @@ require_plugins() {
 }
 
 # Cases declare the plain COMMANDS their scenario invokes by name — a
-# sibling binary that is not an `aoex-<family>` plugin (ao-wlty, …) or
+# sibling binary that is not an `aoex-<family>` plugin (ao-wlen, …) or
 # a shell command the fixture needs:
-#   require_commands ao-wlty
+#   require_commands ao-wlen
 # Same contract as require_plugins: absent = SKIP (77), never a failure.
 # An installed estate is a legitimate subset — a family that carries
 # only ONE scenario's dependency should not turn the whole suite red.
