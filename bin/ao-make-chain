@@ -24,5 +24,5 @@ command -v aoex-pacm > /dev/null 2>&1 || command -v aoex > /dev/null 2>&1 || {
 ao-make-source "$src"
 # --mode IS REQUIRED (user-ruled 2026-09-25): it names the card the router
 # runs, so it cannot default. A fixture chain starts with a full.
-aoex pacm pack --mode full --src "$src" --tgt "$chain" \
+aoex pacm pack --mode full --source "$src" --target "$chain" \
   --work "$work" --inline > /dev/null

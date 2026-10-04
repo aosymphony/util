@@ -3,7 +3,7 @@
 Utilities that are **commands**, so the same piece of behaviour can be used
 from three places that could not share it before:
 
-* a **workflow step** (`command: ao-make-source "${SRC}"`),
+* a **workflow step** (`command: ao-make-source "${SOURCE}"`),
 * a **shell script** in any repo,
 * an operator's terminal.
 
