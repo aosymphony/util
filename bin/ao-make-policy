@@ -1,35 +1,37 @@
 #!/usr/bin/env bash
-# ao-make-policy — write a minimal valid ProtectionPolicy yaml.
+# ao-make-policy — write a minimal valid prot policy yaml.
 #
-# The smallest document `prot_lib_core::ProtectionPolicy` accepts: one
-# filesystem source and one seal layer. Every field is derived from the policy
-# id, so two policies never collide in the same store.
+# The fleet policy shape prot stores since 2026-10-05 (policy stage 2): a
+# header — the `layers` (an OAIS seal) and `retention` — and one entry, a
+# filesystem: kind fs, its source → its chain. Every field is derived from the
+# policy name, so two policies never collide in the same store.
 #
 # Was `make_policy` in ao-prot's test head — a shell function, so no workflow
 # step could produce a policy to operate on.
 #
-# usage: ao-make-policy <path> <policy-id>
+# usage: ao-make-policy <path> <policy-name> [<source> [<target>]]
 set -euo pipefail
 
-if [ $# -ne 2 ] || [ -z "${1:-}" ] || [ -z "${2:-}" ]; then
-  echo "usage: ao-make-policy <path> <policy-id>" >&2
+if [ $# -lt 2 ] || [ $# -gt 4 ] || [ -z "${1:-}" ] || [ -z "${2:-}" ]; then
+  echo "usage: ao-make-policy <path> <policy-name> [<source> [<target>]]" >&2
   exit 2
 fi
-path="$1"; id="$2"
+path="$1"; name="$2"
+source="${3:-/srv/$name}"
+target="${4:-/srv/chains/$name}"
 
 mkdir -p "$(dirname "$path")"
 cat > "$path" <<POLICY
-policy_id: $id
-name: "Test protection — $id"
-package_id: protect-$id
-storage_prefix: "protect/$id/"
-sources:
-  - filesystem_id: fs-$id
-    fs_locator: fs-$id
-    source_root: /srv/$id
-retention_days: 30
+name: $name
+description: "Test protection — $name"
 layers:
-  - kind: oais_seal
-    signer_id: ao-protect-signer
-    algorithm: ed25519
+  seal-signer: ao-protect-signer
+  seal-algorithm: ed25519
+retention:
+  keep-days: 30
+entries:
+- name: fs-$name
+  kind: fs
+  source: $source
+  target: $target
 POLICY

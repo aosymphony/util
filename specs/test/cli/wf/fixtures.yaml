@@ -5,8 +5,8 @@
 # functions, because a workflow step can only call an executable:
 # ao-make-source must be DETERMINISTIC (every suite's diffs depend on
 # it), ao-keygen delegates through the real `aoex` dispatcher and
-# writes a key, ao-make-policy writes the pinned protection-policy
-# document.
+# writes a key, ao-make-policy writes the pinned prot policy
+# document (header + one fs entry).
 name: fixtures
 description: |-
   Scenario: the shared fixture builders — deterministic source tree,
@@ -33,8 +33,8 @@ tasks:
 - name: make-policy-pins-the-document
   command: >-
     ao-make-policy "${WORK}"/policy.yaml 3-2-1-1-0
-    && grep -q "policy_id: 3-2-1-1-0" "${WORK}"/policy.yaml
-    && grep -q "package_id: protect-3-2-1-1-0" "${WORK}"/policy.yaml
+    && grep -q "^name: 3-2-1-1-0" "${WORK}"/policy.yaml
+    && grep -q "name: fs-3-2-1-1-0" "${WORK}"/policy.yaml
   timeout_secs: 300
 edges:
 - from: make-source-deterministic
