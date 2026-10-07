@@ -17,7 +17,7 @@ Two forms live here:
   assertion is as at home in a verify step or any workflow as in a
   scenario.
 
-> **substrate** · surfaces: **scripts** (`scripts/lib.sh`)
+> **substrate · tool** · surfaces: **scripts** (`scripts/lib.sh`)
 
 ## Why commands and not a sourced library
 
