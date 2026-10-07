@@ -127,10 +127,11 @@ checksum = "1d07550c9036bf2ae0c684c4297d503f838287c83c53686d05370d0e139ae570"
 [[package]]
 name = "command-spec"
 version = "1.0.0"
-source = "git+https://github.com/bs2910/ao-clap.git?tag=v1.0.65#6b2fb1a72e02461fe49f6e644317f6bb6c0673b2"
+source = "git+https://github.com/bs2910/ao-clap.git?tag=v1.0.66#f28e8c397d70c202dd9b1735ac1b327c48f631e4"
 dependencies = [
  "anyhow",
  "clap",
+ "policy-lib",
  "serde",
  "serde_yaml",
  "toml",
@@ -189,6 +190,17 @@ name = "once_cell_polyfill"
 version = "1.70.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "384b8ab6d37215f3c5301a95a4accb5d64aa607f1fcb26a11b5303878451b4fe"
+
+[[package]]
+name = "policy-lib"
+version = "1.0.0"
+source = "git+https://github.com/bs2910/ao-clap.git?tag=v1.0.66#f28e8c397d70c202dd9b1735ac1b327c48f631e4"
+dependencies = [
+ "anyhow",
+ "clap",
+ "serde",
+ "serde_yaml",
+]
 
 [[package]]
 name = "proc-macro2"
@@ -388,7 +400,7 @@ dependencies = [
 [[package]]
 name = "workflow-spec"
 version = "1.0.0"
-source = "git+https://github.com/bs2910/ao-wfsp.git?tag=v1.0.65#9618c9f137fe5fb17140509057b9348b276ed251"
+source = "git+https://github.com/bs2910/ao-wfsp.git?tag=v1.0.66#25fb8c1f85a76669c5ea6f00e40a8f438be6cf89"
 dependencies = [
  "serde",
  "serde_json",
@@ -398,7 +410,7 @@ dependencies = [
 [[package]]
 name = "workload-spec"
 version = "1.0.0"
-source = "git+https://github.com/bs2910/ao-wlsp.git?tag=v1.0.65#be831976916362fb75e48637f2fb085c17985829"
+source = "git+https://github.com/bs2910/ao-wlsp.git?tag=v1.0.66#caeb4470777dc9c348a9dfa226d2a36da73e2af3"
 dependencies = [
  "serde",
 ]
@@ -406,7 +418,7 @@ dependencies = [
 [[package]]
 name = "workload-worklist"
 version = "1.0.0"
-source = "git+https://github.com/bs2910/ao-wlsp.git?tag=v1.0.65#be831976916362fb75e48637f2fb085c17985829"
+source = "git+https://github.com/bs2910/ao-wlsp.git?tag=v1.0.66#caeb4470777dc9c348a9dfa226d2a36da73e2af3"
 dependencies = [
  "serde",
  "serde_json",
