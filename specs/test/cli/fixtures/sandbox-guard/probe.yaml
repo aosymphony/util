@@ -1,0 +1,8 @@
+# a scenario that writes into whatever AO_DATA it is given (sandbox-guard's probe)
+name: probe
+description: writes a marker into its AO_DATA
+runner: shell
+tasks:
+- name: probe
+  command: touch "${AO_DATA}/LEAKED"
+  timeout_secs: 30

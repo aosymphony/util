@@ -6,5 +6,6 @@
 # Columns:  NAME  TIER  SCRIPT-OR-WORKFLOW [KEY=VALUE…]
 # TIER ∈ single | journey | subcommand, + `-fake` when the scenario runs
 # against a stand-in rather than the real component.
-assert    single  wf/assert.yaml
-fixtures  single  wf/fixtures.yaml
+assert         single  wf/assert.yaml
+fixtures       single  wf/fixtures.yaml
+sandbox-guard  single  wf/sandbox-guard.yaml

@@ -102,10 +102,36 @@ mkdir -p "$(dirname "$AO_MSG_FILE")"
 # AO_DATA, and a scenario's runs landed in the estate's runs window as
 # command-line runs (the operator's AO_DATA was the case's). The case gets
 # an AO_DATA of its own; AO_TEST_REAL_AO_DATA=1 keeps the operator's.
+_operator_ao_data="${AO_DATA:-}"
 if [ "${AO_TEST_REAL_AO_DATA:-}" != 1 ]; then
   export AO_DATA="$CASE_TMP/ao-data"
   mkdir -p "$AO_DATA"
 fi
+# THE GUARD (2026-10-07, live-hit: a case that ran without this core wrote a
+# schedule and a stored command into /dat/ao, which the live daemon fired
+# every minute): after the sandbox, the case's AO_DATA must lie under its
+# CASE_TMP and must not be the operator's — unless AO_TEST_REAL_AO_DATA=1
+# asks for the real one by name. Checked, not assumed, so a later edit of
+# the lines above cannot quietly reopen the leak.
+ao_test_guard_data() {
+  [ "${AO_TEST_REAL_AO_DATA:-}" = 1 ] && return 0
+  local case_ data op
+  case_="$(cd "$CASE_TMP" && pwd -P)"
+  data="$(cd "${AO_DATA:-/nonexistent}" 2>/dev/null && pwd -P || echo "${AO_DATA:-}")"
+  op="$(cd "${_operator_ao_data:-/nonexistent}" 2>/dev/null && pwd -P || echo "${_operator_ao_data:-}")"
+  case "$data" in
+    "$case_"/*) ;;
+    *) echo "lib.sh: AO_DATA=${AO_DATA:-<unset>} is not under the case's sandbox $CASE_TMP — refusing (AO_TEST_REAL_AO_DATA=1 to use the real one)" >&2; exit 2 ;;
+  esac
+  # (an inherited AO_DATA that is ALREADY this case's sandbox — a nested
+  # source within a case — is no operator's)
+  case "$op" in "$case_"/*) op="" ;; esac
+  if [ -n "$op" ] && [ "$data" = "$op" ]; then
+    echo "lib.sh: AO_DATA is the operator's own ($op) — refusing (AO_TEST_REAL_AO_DATA=1 to use it)" >&2; exit 2
+  fi
+}
+ao_test_guard_data
+export AO_TEST_SANDBOX="$CASE_TMP"
 
 # ── The operator environment: the REAL `aoex` dispatcher on PATH ────
 # aoex resolves `aoex <fam> …` by exec'ing `aoex-<fam>` from PATH.
