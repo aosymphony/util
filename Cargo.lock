@@ -3,6 +3,15 @@
 version = 4
 
 [[package]]
+name = "aho-corasick"
+version = "1.1.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c982642fa9e8606056828ee9a8505737230110bb1099153c79efe865c59d12ba"
+dependencies = [
+ "memchr",
+]
+
+[[package]]
 name = "anstream"
 version = "1.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -127,7 +136,7 @@ checksum = "1d07550c9036bf2ae0c684c4297d503f838287c83c53686d05370d0e139ae570"
 [[package]]
 name = "command-spec"
 version = "1.0.0"
-source = "git+https://github.com/bs2910/ao-clap.git?tag=v1.0.67#70762b6e93cd7f38cca9b37da077eb36fc70fc15"
+source = "git+https://github.com/bs2910/ao-clap.git?tag=v1.0.68#16dda16daea5a72d2f234a11097321300583146a"
 dependencies = [
  "anyhow",
  "clap",
@@ -165,6 +174,8 @@ checksum = "d466e9454f08e4a911e14806c24e16fba1b4c121d1ea474396f396069cf949d9"
 dependencies = [
  "equivalent",
  "hashbrown",
+ "serde",
+ "serde_core",
 ]
 
 [[package]]
@@ -194,7 +205,7 @@ checksum = "384b8ab6d37215f3c5301a95a4accb5d64aa607f1fcb26a11b5303878451b4fe"
 [[package]]
 name = "policy-lib"
 version = "1.0.0"
-source = "git+https://github.com/bs2910/ao-clap.git?tag=v1.0.67#70762b6e93cd7f38cca9b37da077eb36fc70fc15"
+source = "git+https://github.com/bs2910/ao-clap.git?tag=v1.0.68#16dda16daea5a72d2f234a11097321300583146a"
 dependencies = [
  "anyhow",
  "clap",
@@ -219,6 +230,35 @@ checksum = "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001"
 dependencies = [
  "proc-macro2",
 ]
+
+[[package]]
+name = "regex"
+version = "1.13.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f020237b6c8eed93db2e2cb53c00c60a8e1bc73da7d073199a1180401450218d"
+dependencies = [
+ "aho-corasick",
+ "memchr",
+ "regex-automata",
+ "regex-syntax",
+]
+
+[[package]]
+name = "regex-automata"
+version = "0.4.18"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ad8553b9b26413251cbf30e620595c7a41b3887f03da04579c0e6b0d6a06b4b2"
+dependencies = [
+ "aho-corasick",
+ "memchr",
+ "regex-syntax",
+]
+
+[[package]]
+name = "regex-syntax"
+version = "0.8.11"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d6f6ff9a378485b298a5286656da665ba74413d36db0979633275d2e708145d4"
 
 [[package]]
 name = "roff"
@@ -400,8 +440,10 @@ dependencies = [
 [[package]]
 name = "workflow-spec"
 version = "1.0.0"
-source = "git+https://github.com/bs2910/ao-wfsp.git?tag=v1.0.67#ed1128dc23fb7f0c519ba91a7d5a09ac48d070c7"
+source = "git+https://github.com/bs2910/ao-wfsp.git?tag=v1.0.68#d920f135c025cfe7ddcc486890151cf30ecbf0d0"
 dependencies = [
+ "indexmap",
+ "regex",
  "serde",
  "serde_json",
  "serde_yaml",
@@ -410,7 +452,7 @@ dependencies = [
 [[package]]
 name = "workload-spec"
 version = "1.0.0"
-source = "git+https://github.com/bs2910/ao-wlsp.git?tag=v1.0.67#55da03f0bb828d03ac7969800198fe212fe7b18d"
+source = "git+https://github.com/bs2910/ao-wlsp.git?tag=v1.0.68#fd93077c617323cc255070dbd1d0ffa9da5a7431"
 dependencies = [
  "serde",
 ]
@@ -418,7 +460,7 @@ dependencies = [
 [[package]]
 name = "workload-worklist"
 version = "1.0.0"
-source = "git+https://github.com/bs2910/ao-wlsp.git?tag=v1.0.67#55da03f0bb828d03ac7969800198fe212fe7b18d"
+source = "git+https://github.com/bs2910/ao-wlsp.git?tag=v1.0.68#fd93077c617323cc255070dbd1d0ffa9da5a7431"
 dependencies = [
  "serde",
  "serde_json",
