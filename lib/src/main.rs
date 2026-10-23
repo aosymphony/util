@@ -185,7 +185,7 @@ fn run(a: &AssertArgs) -> Result<(), String> {
 fn gen_man(out: &std::path::Path) -> Result<(), String> {
     use clap::CommandFactory;
     std::fs::create_dir_all(out).map_err(|e| format!("create {}: {e}", out.display()))?;
-    let cmd = Cli::command();
+    let cmd = command_spec::clap_bridge::with_policy(Cli::command(), "util");
     let write = |name: &str, c: &clap::Command| -> Result<(), String> {
         let mut buf = Vec::new();
         clap_mangen::Man::new(c.clone())
@@ -197,6 +197,12 @@ fn gen_man(out: &std::path::Path) -> Result<(), String> {
     write("aoex-util", &cmd)?;
     for sub in cmd.get_subcommands() {
         write(&format!("aoex-util-{}", sub.get_name()), sub)?;
+        // the policy's set | get (the parse hook's, no subcommand of util's own)
+        if sub.get_name() == "policy" {
+            for s in sub.get_subcommands().filter(|s| !s.is_hide_set()) {
+                write(&format!("aoex-util-policy-{}", s.get_name()), s)?;
+            }
+        }
     }
     Ok(())
 }
@@ -206,10 +212,10 @@ fn main() {
     // (the card-default rule), and for `assert` an empty string IS the
     // comparison — `--ne ""` says "not empty" (the classify and the
     // not-wired scenarios asserted nothing, then refused, 2026-09-20).
-    let argv: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
-    let mut matches = command_spec::clap_bridge::nested_help(<Cli as clap::CommandFactory>::command())
-        .no_binary_name(true)
-        .get_matches_from(argv);
+    let cmd = command_spec::clap_bridge::nested_help(<Cli as clap::CommandFactory>::command()).no_binary_name(true);
+    // the fleet policy: policy set | get, --policy P | none, the default policy
+    let argv = command_spec::clap_bridge::policy_args(&cmd, std::env::args_os().skip(1));
+    let mut matches = command_spec::clap_bridge::policy_defaults(cmd, &argv).get_matches_from(argv);
     let cli = <Cli as clap::FromArgMatches>::from_arg_matches_mut(&mut matches).unwrap_or_else(|e| e.exit());
     let args = match &cli.command {
         Cmd::GenMan { out } => {
