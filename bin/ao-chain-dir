@@ -46,7 +46,7 @@ def package_dir(root, pid):
     pk = os.path.join(root, "packages")
     for n in sorted((d for d in os.listdir(pk) if re.fullmatch(r"[1-9][0-9]*", d)), key=int) if os.path.isdir(pk) else []:
         d = os.path.join(pk, n)
-        for f in ("package-id", "chain-link.msgpack"):
+        for f in ("package-id", "package-meta.msgpack"):
             try:
                 with open(os.path.join(d, f), "rb") as fh:
                     if pid.encode() in fh.read():
