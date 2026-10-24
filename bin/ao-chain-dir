@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# ao-chain-dir — the directory of a chain, a package or a container in the
+# NUMBERED chain layout (user-ruled 2026-10-24: "<store>/chain/<n>/packages/
+# <m>/containers/<k>/"), for a scenario that looks at the chain on disk.
+#
+# A chain is named by its directory (`<store>/<n>`) or by its NAME
+# (`<store>/<name>`, resolved through the chains' `chain.meta`); a package by
+# its id (`pkg-000016` → `packages/16`; any other id by the id its directory
+# records); a container by its id (`containers/<k>/<id>.<ext>` — the archive
+# itself is printed).
+#
+# usage: ao-chain-dir <chain> [<package-id> [<container-id>]]
+#        prints the path; exits 1 when there is no such chain/package/container
+set -euo pipefail
+
+if [ $# -lt 1 ] || [ -z "${1:-}" ]; then
+  echo "usage: ao-chain-dir <chain> [<package-id> [<container-id>]]" >&2
+  exit 2
+fi
+exec python3 -I - "$@" <<'PY'
+import json, os, re, sys
+
+def chain_root(p):
+    p = p[len("file://"):] if p.startswith("file://") else p
+    p = p.rstrip("/") or "/"
+    if os.path.isfile(os.path.join(p, "chain.meta")) or os.path.isdir(os.path.join(p, "packages")):
+        return p
+    name = os.path.basename(p)
+    if re.fullmatch(r"[1-9][0-9]*", name) or os.path.isdir(p):
+        return p
+    store = os.path.dirname(p)
+    for n in sorted((d for d in os.listdir(store) if re.fullmatch(r"[1-9][0-9]*", d)), key=int) if os.path.isdir(store) else []:
+        try:
+            with open(os.path.join(store, n, "chain.meta")) as f:
+                if json.load(f).get("name") == name:
+                    return os.path.join(store, n)
+        except (OSError, ValueError):
+            pass
+    return None
+
+def package_dir(root, pid):
+    m = re.fullmatch(r"pkg-0*([1-9][0-9]*)", pid)
+    if m:
+        d = os.path.join(root, "packages", m.group(1))
+        return d if os.path.isdir(d) else None
+    pk = os.path.join(root, "packages")
+    for n in sorted((d for d in os.listdir(pk) if re.fullmatch(r"[1-9][0-9]*", d)), key=int) if os.path.isdir(pk) else []:
+        d = os.path.join(pk, n)
+        for f in ("package-id", "chain-link.msgpack"):
+            try:
+                with open(os.path.join(d, f), "rb") as fh:
+                    if pid.encode() in fh.read():
+                        return d
+            except OSError:
+                pass
+    return None
+
+def container(pkg, cid):
+    cs = os.path.join(pkg, "containers")
+    for n in sorted((d for d in os.listdir(cs) if re.fullmatch(r"[1-9][0-9]*", d)), key=int) if os.path.isdir(cs) else []:
+        for f in sorted(os.listdir(os.path.join(cs, n))):
+            if f.startswith(cid + ".pacm."):
+                return os.path.join(cs, n, f)
+    return None
+
+args = sys.argv[1:]
+out = chain_root(args[0])
+if out and len(args) > 1:
+    out = package_dir(out, args[1])
+if out and len(args) > 2:
+    out = container(out, args[2])
+if not out:
+    sys.stderr.write("ao-chain-dir: no such %s: %s\n" % (("chain", "package", "container")[len(args) - 1], " ".join(args)))
+    sys.exit(1)
+print(out)
+PY
