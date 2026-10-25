@@ -18,3 +18,6 @@ messages:
   8003:
     severity: W
     text: "--{flag}: the value {policy_value} of policy {policy} is overridden by {value} (given on the call)"
+  8004:
+    severity: E
+    text: "`policy define` is gone — `policy set` defines a policy: {usage}"
