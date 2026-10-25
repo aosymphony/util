@@ -187,7 +187,7 @@ checksum = "1d07550c9036bf2ae0c684c4297d503f838287c83c53686d05370d0e139ae570"
 [[package]]
 name = "command-spec"
 version = "1.0.0"
-source = "git+https://github.com/bs2910/ao-clap.git?tag=v1.0.72#a6f80a7bad45ee38ca9b0a5b51e3d6d244b949cd"
+source = "git+https://github.com/bs2910/ao-clap.git?tag=v1.0.73#27686000649c48cb9eb5d0b0e63af071b958200d"
 dependencies = [
  "anyhow",
  "clap",
@@ -333,7 +333,7 @@ checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
 [[package]]
 name = "msgh-lib"
 version = "0.1.0"
-source = "git+https://github.com/bs2910/ao-msgh.git?tag=v1.0.72#f1b97d6ca9ee1129e3a23ebab907ac95cebec159"
+source = "git+https://github.com/bs2910/ao-msgh.git?tag=v1.0.73#ed404222e85e527052c5b90116964e5f90d22ecf"
 dependencies = [
  "chrono",
  "serde",
@@ -372,7 +372,7 @@ checksum = "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"
 [[package]]
 name = "policy-lib"
 version = "1.0.0"
-source = "git+https://github.com/bs2910/ao-clap.git?tag=v1.0.72#a6f80a7bad45ee38ca9b0a5b51e3d6d244b949cd"
+source = "git+https://github.com/bs2910/ao-clap.git?tag=v1.0.73#27686000649c48cb9eb5d0b0e63af071b958200d"
 dependencies = [
  "anyhow",
  "clap",
@@ -756,7 +756,7 @@ dependencies = [
 [[package]]
 name = "workflow-spec"
 version = "1.0.0"
-source = "git+https://github.com/bs2910/ao-wfsp.git?tag=v1.0.72#f8b0b156195ec4a18f0c13ab41b050a69d845f63"
+source = "git+https://github.com/bs2910/ao-wfsp.git?tag=v1.0.73#ebf70b62006474152ff80b48069d2e5ee7cd2354"
 dependencies = [
  "indexmap",
  "regex",
@@ -768,7 +768,7 @@ dependencies = [
 [[package]]
 name = "workload-spec"
 version = "1.0.0"
-source = "git+https://github.com/bs2910/ao-wlsp.git?tag=v1.0.72#fd93077c617323cc255070dbd1d0ffa9da5a7431"
+source = "git+https://github.com/bs2910/ao-wlsp.git?tag=v1.0.73#fd93077c617323cc255070dbd1d0ffa9da5a7431"
 dependencies = [
  "serde",
 ]
@@ -776,7 +776,7 @@ dependencies = [
 [[package]]
 name = "workload-worklist"
 version = "1.0.0"
-source = "git+https://github.com/bs2910/ao-wlsp.git?tag=v1.0.72#fd93077c617323cc255070dbd1d0ffa9da5a7431"
+source = "git+https://github.com/bs2910/ao-wlsp.git?tag=v1.0.73#fd93077c617323cc255070dbd1d0ffa9da5a7431"
 dependencies = [
  "serde",
  "serde_json",
