@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# ao-chain-dir — the directory of a chain, a package or a container in the
-# NUMBERED chain layout (user-ruled 2026-10-24: "<store>/chain/<n>/packages/
-# <m>/containers/<k>/"), for a scenario that looks at the chain on disk.
+# ao-chain-dir — the directory of a chain, a package or a container (the
+# chain layout, user-ruled 2026-10-26: "a single chain directory hold exactly
+# one chain, with the packages directly inside …/chain/packages/<m>"), for a
+# scenario that looks at the chain on disk.
 #
-# A chain is named by its directory (`<store>/<n>`) or by its NAME
-# (`<store>/<name>`, resolved through the chains' `chain.meta`); a package by
-# its id (`pkg-000016` → `packages/16`; any other id by the id its directory
+# A chain is a directory named `chain`, addressed by its path; a path whose
+# last name is not `chain` is refused by name (exit 1). A package by its id
+# (`pkg-000016` → `packages/16`; any other id by the id its directory
 # records); a container by its id (`containers/<k>/<id>.<ext>` — the archive
 # itself is printed).
 #
@@ -18,24 +19,16 @@ if [ $# -lt 1 ] || [ -z "${1:-}" ]; then
   exit 2
 fi
 exec python3 -I - "$@" <<'PY'
-import json, os, re, sys
+import os, re, sys
 
 def chain_root(p):
     p = p[len("file://"):] if p.startswith("file://") else p
     p = p.rstrip("/") or "/"
+    if os.path.basename(p) != "chain":
+        sys.stderr.write("ao-chain-dir: %s: a chain is a directory named chain — e.g. %s/chain\n" % (p, p))
+        sys.exit(1)
     if os.path.isfile(os.path.join(p, "chain.meta")) or os.path.isdir(os.path.join(p, "packages")):
         return p
-    name = os.path.basename(p)
-    if re.fullmatch(r"[1-9][0-9]*", name) or os.path.isdir(p):
-        return p
-    store = os.path.dirname(p)
-    for n in sorted((d for d in os.listdir(store) if re.fullmatch(r"[1-9][0-9]*", d)), key=int) if os.path.isdir(store) else []:
-        try:
-            with open(os.path.join(store, n, "chain.meta")) as f:
-                if json.load(f).get("name") == name:
-                    return os.path.join(store, n)
-        except (OSError, ValueError):
-            pass
     return None
 
 def package_dir(root, pid):
