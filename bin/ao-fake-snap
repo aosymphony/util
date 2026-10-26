@@ -3,7 +3,7 @@
 # snapshots by COPYING (cp -a: metadata kept), and `snapdiff` compares the
 # pair GENUINELY — existence, content AND metadata (mode, owner, mtime,
 # xattrs), as a PROVED provider must (user-ruled 2026-09-11) — so the
-# capability regime is exercised without a real ZFS/btrfs/array. Point PACM_SNAP_BIN at this command; the snapshot store
+# capability regime is exercised without a real ZFS/btrfs/array. Point PKMG_SNAP_BIN at this command; the snapshot store
 # comes from AO_FAKE_SNAP_STORE (a directory; a `map` file records
 # name → dir, append-ordered so line N is the Nth snapshot).
 S="${AO_FAKE_SNAP_STORE:?ao-fake-snap: set AO_FAKE_SNAP_STORE}"

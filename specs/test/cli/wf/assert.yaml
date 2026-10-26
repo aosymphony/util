@@ -1,6 +1,6 @@
 # AO workflow — scenario: assert
 #
-# THE WHOLE SCENARIO (doctrine: ao-pacm wf/pack-verify-unpack.yaml).
+# THE WHOLE SCENARIO (doctrine: ao-pkmg wf/pack-verify-unpack.yaml).
 # `aoex util assert` is the assertion vocabulary every OTHER
 # scenario in the fleet leans on — so its own contract gets pinned
 # here: dotted paths with array indices, text-compared equality that

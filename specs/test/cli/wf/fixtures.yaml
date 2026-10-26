@@ -1,6 +1,6 @@
 # AO workflow — scenario: fixtures
 #
-# THE WHOLE SCENARIO (doctrine: ao-pacm wf/pack-verify-unpack.yaml).
+# THE WHOLE SCENARIO (doctrine: ao-pkmg wf/pack-verify-unpack.yaml).
 # The shared fixture builders in ao-util/bin — commands, not shell
 # functions, because a workflow step can only call an executable:
 # ao-make-source must be DETERMINISTIC (every suite's diffs depend on

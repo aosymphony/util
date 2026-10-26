@@ -3,7 +3,7 @@
 # executes the generated batch script(s) locally. An --array submission
 # runs every task sequentially with SLURM_ARRAY_TASK_ID set; anything else
 # (a dependency / gather job) runs once. Prints a job id, like sbatch.
-# Point PACM_SBATCH_BIN at this command to drive the WM path clusterless.
+# Point PKMG_SBATCH_BIN at this command to drive the WM path clusterless.
 array=""
 for a in "$@"; do
   case "$a" in --array=*) array="${a#--array=}" ;; esac

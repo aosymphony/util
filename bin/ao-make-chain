@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ao-make-chain — build a real pacm chain from a fresh fixture source.
+# ao-make-chain — build a real pkmg chain from a fresh fixture source.
 #
 # What the chain-root verbs need to operate on: a source tree, packed once.
 # Uses the COMPILED implementation deliberately — a fixture should not depend
@@ -17,12 +17,12 @@ if [ $# -lt 2 ] || [ -z "${1:-}" ] || [ -z "${2:-}" ]; then
 fi
 src="$1"; chain="$2"; work="${3:-${chain}.work}"
 
-command -v aoex-pacm > /dev/null 2>&1 || command -v aoex > /dev/null 2>&1 || {
+command -v aoex-pkmg > /dev/null 2>&1 || command -v aoex > /dev/null 2>&1 || {
   echo "ao-make-chain: no aoex on PATH — cannot build a chain" >&2
   exit 2
 }
 ao-make-source "$src"
 # --mode IS REQUIRED (user-ruled 2026-09-25): it names the card the router
 # runs, so it cannot default. A fixture chain starts with a full.
-aoex pacm pack --mode full --source "$src" --target "$chain" \
+aoex pkmg pack --mode full --source "$src" --target "$chain" \
   --work "$work" --inline > /dev/null
