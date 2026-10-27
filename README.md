@@ -15,7 +15,10 @@ Two forms live here:
   size, ≥ 200 000 small files, a manifest beside it) and `--change
   modify|add|delete|rename|attrs` / `--reset` the journalled change steps
   of a delta; `ao-demo-step` runs one step of a demo scenario as a run of
-  its own (an operator's environment) and `ao-demo-check` checks a delta
+  its own (an operator's environment, keeping an operator's
+  `AO_PLUGIN_DIR`/`AO_*_WF_DIR`; `--need-free-gb N --plus-size SIZE`
+  refuses a step that would not leave N GB beside the tree it writes)
+  and `ao-demo-check` checks a delta
   against the change steps and reports a scenario's runs;
 * **`aoex-util`** — the family's Rust CLI (`aoex util <verb>`), for
   utility verbs that need more than shell: today `assert` (field
