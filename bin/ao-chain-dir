@@ -4,8 +4,9 @@
 # one chain, with the packages directly inside …/chain/packages/<m>"), for a
 # scenario that looks at the chain on disk.
 #
-# A chain is a directory named `chain`, addressed by its path; a path whose
-# last name is not `chain` is refused by name (exit 1). A package by its id
+# A chain is a directory that contains a chain (chain.meta or packages/),
+# any name — `chain` is the preferred one (user-ruled 2026-10-27) —
+# addressed by its path. A package by its id
 # (`pkg-000016` → `packages/16`; any other id by the id its directory
 # records); a container by its id (`containers/<k>/<id>.<ext>` — the archive
 # itself is printed).
@@ -24,9 +25,6 @@ import os, re, sys
 def chain_root(p):
     p = p[len("file://"):] if p.startswith("file://") else p
     p = p.rstrip("/") or "/"
-    if os.path.basename(p) != "chain":
-        sys.stderr.write("ao-chain-dir: %s: a chain is a directory named chain — e.g. %s/chain\n" % (p, p))
-        sys.exit(1)
     if os.path.isfile(os.path.join(p, "chain.meta")) or os.path.isdir(os.path.join(p, "packages")):
         return p
     return None
