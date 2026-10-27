@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# ao-demo-step — ONE STEP OF A DEMO SCENARIO AS ITS OWN RUN.
+#
+# A scenario workflow (pkmg's demo-pkmg-1, prot's demo-prot-1) is a list
+# of family commands — pack, unpack, backup, restore, … — that must each
+# show in the GUI's runs window as a run of its own, exactly as if an
+# operator had typed it: launched from a shell (wfen, `cli`), its work on
+# the wlen daemon. Called as a step's plain command line, `aoex <family>
+# <verb>` would be NESTED in the scenario's run instead (the engine folds
+# a family command into the step, or the inner engine sees the scenario's
+# AO_RUN_ID / AO_WF_DEPTH and records no run of its own). So this runs the
+# command in an OPERATOR'S ENVIRONMENT: no scenario variables, no nesting
+# markers — PATH, HOME, the user, the session bus (the managed steps'
+# systemd --user), AO_HOME and AO_DATA, nothing else.
+#
+#   ao-demo-step <work> <label> [--need-free-gb N] [--disk PATH] -- <command…>
+#
+# <work>/logs/<label>.log   the run's output (it is also this step's output)
+# <work>/runs.tsv           label · run id · exit · started · ended — one line
+#                           per step, what the scenario's report is made of
+#
+# --need-free-gb N  a HEAVY step: refuse (exit 3, nothing run) when the
+#                   filesystem holding --disk has less than N GB free
+#
+# Exit: the command's own.
+set -uo pipefail
+work="${1:?usage: ao-demo-step <work> <label> [--need-free-gb N] [--disk PATH] -- <command…>}"
+label="${2:?usage: ao-demo-step <work> <label> [--need-free-gb N] [--disk PATH] -- <command…>}"
+shift 2
+need=0
+disk="$work"
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --need-free-gb) need="$2"; shift 2 ;;
+        --disk) disk="$2"; shift 2 ;;
+        --) shift; break ;;
+        *) break ;;
+    esac
+done
+[ $# -gt 0 ] || { echo "ao-demo-step: no command" >&2; exit 2; }
+mkdir -p "$work/logs"
+if [ "$need" -gt 0 ]; then
+    d="$disk"; while [ ! -e "$d" ]; do d="$(dirname "$d")"; done
+    free=$(df -P -BG "$d" | awk 'NR == 2 { gsub("G", "", $4); print $4 }')
+    if [ "${free:-0}" -lt "$need" ]; then
+        echo "ao-demo-step: $label refused — $free GB free on $(df -P "$d" | awk 'NR == 2 { print $6 }'), this step needs at least $need GB (free some space, or point the scenario's paths at a bigger filesystem)" >&2
+        printf '%s\t%s\t%s\t%s\t%s\n' "$label" "" "refused" "$(date -u +%FT%TZ)" "$(date -u +%FT%TZ)" >> "$work/runs.tsv"
+        exit 3
+    fi
+    echo "ao-demo-step: $label — $free GB free (needs $need)"
+fi
+log="$work/logs/$label.log"
+started="$(date -u +%FT%TZ)"
+echo "ao-demo-step: $label: $*"
+env -i \
+    PATH="$PATH" HOME="${HOME:-}" USER="${USER:-}" LOGNAME="${LOGNAME:-${USER:-}}" SHELL="${SHELL:-/bin/bash}" \
+    LANG="${LANG:-C.UTF-8}" TERM="${TERM:-dumb}" TMPDIR="${TMPDIR:-/tmp}" \
+    XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}" \
+    DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$(id -u)/bus}" \
+    AO_HOME="${AO_HOME:-/appl/ao}" ${AO_DATA:+AO_DATA=$AO_DATA} \
+    "$@" 2>&1 < /dev/null | tee "$log"
+rc=${PIPESTATUS[0]}
+ended="$(date -u +%FT%TZ)"
+# the run the engine recorded: its end line names it (WFEN0006S ok,
+# 0007W–0009E otherwise), the outermost one last
+run=$(grep -aoE 'WFEN000[6-9][A-Z] [0-9:]+ [^ ]+: run [^ ]+' "$log" | tail -1 | awk '{ print $NF }')
+printf '%s\t%s\t%s\t%s\t%s\n' "$label" "$run" "$rc" "$started" "$ended" >> "$work/runs.tsv"
+echo "ao-demo-step: $label: run ${run:-?} exit $rc ($started → $ended)"
+exit "$rc"

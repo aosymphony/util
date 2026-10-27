@@ -1,0 +1,136 @@
+#!/usr/bin/env python3
+"""ao-demo-check — the checks and the report of a demo scenario.
+
+    ao-demo-check delta <source> <delta-log> [--generator G]
+        THE DELTA MATCHES THE CHANGE STEPS: the change report of the volume
+        tree (`ao-make-testdata <source> --change-report`: the tree compared
+        with its base — added, changed, deleted, unchanged entries) against
+        the crawl diff the delta pack/backup logged (PKMG1024I: "A added, C
+        changed, D deleted, U unchanged"). Exit 1 when they differ.
+
+    ao-demo-check report <work> [--out FILE]
+        THE SCENARIO'S RUNS: one row per step `ao-demo-step` recorded in
+        <work>/runs.tsv — the run id, its status and duration as the engine
+        journalled them ($AO_DATA/wfen/journal/<id>/run.json, what the runs
+        window shows), the data volume the run's own report gave. Markdown
+        on stdout (and in FILE).
+"""
+import argparse
+import datetime as dt
+import json
+import os
+import pathlib
+import re
+import subprocess
+import sys
+
+DIFF = re.compile(r"PKMG1024I .*?(\d+) added, (\d+) changed, (\d+) deleted, (\d+) unchanged")
+
+
+def gb(n) -> str:
+    try:
+        n = int(n)
+    except (TypeError, ValueError):
+        return ""
+    return f"{n / 1e9:.2f} GB" if n >= 1e8 else f"{n / 1e6:.1f} MB"
+
+
+def delta(a) -> int:
+    rep = json.loads(subprocess.run([a.generator, a.source, "--change-report"], check=True,
+                                    capture_output=True, text=True).stdout)
+    text = pathlib.Path(a.log).read_text(errors="replace")
+    hits = DIFF.findall(text)
+    if not hits:
+        print(f"no crawl diff (PKMG1024I) in {a.log} — was it a delta?", file=sys.stderr)
+        return 1
+    got = dict(zip(("added", "changed", "deleted", "unchanged"), map(int, hits[-1])))
+    print("the change steps:")
+    for s in rep.get("steps", []):
+        print("  " + s["step"] + ": " + ", ".join(f"{k} {v}" for k, v in s.items() if k not in ("step", "at")))
+    print(f"what they make a crawl diff find: {rep['added']} added ({rep['added_files']} files, {rep['added_dirs']} dirs), "
+          f"{rep['changed']} changed ({rep['changed_files']} files, {rep['changed_dirs']} dirs whose entries changed, "
+          f"{rep['changed_symlinks']} symlinks), {rep['deleted']} deleted ({rep['deleted_files']} files, "
+          f"{rep['deleted_dirs']} dirs), {rep['unchanged']} unchanged")
+    print(f"what the delta found:              {got['added']} added, {got['changed']} changed, "
+          f"{got['deleted']} deleted, {got['unchanged']} unchanged")
+    bad = [k for k in ("added", "changed", "deleted") if got[k] != rep[k]]
+    if bad:
+        print("MISMATCH: " + ", ".join(f"{k} {got[k]} ≠ {rep[k]}" for k in bad), file=sys.stderr)
+        return 1
+    if got["unchanged"] != rep["unchanged"]:
+        print(f"note: unchanged {got['unchanged']} ≠ {rep['unchanged']} (entries the crawl does not carry)")
+    print("the delta matches the change steps")
+    return 0
+
+
+def _report_json(log: pathlib.Path) -> dict:
+    """the last JSON object of a run's output that says what it moved"""
+    best = {}
+    try:
+        for line in log.read_text(errors="replace").splitlines():
+            i = line.find("{")
+            if i < 0:
+                continue
+            try:
+                d = json.loads(line[i:])
+            except ValueError:
+                continue
+            if isinstance(d, dict) and any(k in d for k in ("total_bytes", "bytes_changed", "files_changed", "verified", "ok", "files")):
+                best = d
+    except OSError:
+        pass
+    return best
+
+
+def report(a) -> int:
+    work = pathlib.Path(a.work)
+    data = pathlib.Path(os.environ.get("AO_DATA", "/dat/ao"))
+    rows = []
+    for line in (work / "runs.tsv").read_text().splitlines():
+        label, run, rc, started, ended = (line.split("\t") + [""] * 5)[:5]
+        rec = {}
+        if run:
+            p = data / "wfen" / "journal" / run / "run.json"
+            try:
+                rec = json.loads(p.read_text())
+            except (OSError, ValueError):
+                rec = {}
+        t0 = rec.get("started_at") or started
+        t1 = rec.get("ended_at") or ended
+        try:
+            secs = (dt.datetime.fromisoformat(t1.replace("Z", "+00:00")) - dt.datetime.fromisoformat(t0.replace("Z", "+00:00"))).total_seconds()
+        except ValueError:
+            secs = 0
+        r = _report_json(work / "logs" / f"{label}.log")
+        vol = ""
+        if "total_bytes" in r:
+            vol = f"{gb(r.get('bytes_changed'))} changed of {gb(r.get('total_bytes'))}, {r.get('files_changed', '')} files, package {r.get('package_id', '')}"
+        rows.append((label, run or "—", rec.get("status") or ("ok" if rc == "0" else rc), f"{int(secs // 60)}m{int(secs % 60):02d}s",
+                     f"{rec.get('engine', '')} {rec.get('launch', '')} → {rec.get('workload', '')} {rec.get('workload_launch', '')}".strip(),
+                     gb(rec.get("io_read_bytes")), gb(rec.get("io_write_bytes")), vol))
+    out = ["| step | run id | status | duration | engine → workload | read | written | data |",
+           "|---|---|---|---|---|---|---|---|"]
+    out += ["| " + " | ".join(r) + " |" for r in rows]
+    text = "\n".join(out) + "\n"
+    sys.stdout.write(text)
+    if a.out:
+        pathlib.Path(a.out).write_text(text)
+    return 0 if all(r[2] == "ok" for r in rows) else 1
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(prog="ao-demo-check")
+    sub = ap.add_subparsers(dest="what", required=True)
+    d = sub.add_parser("delta")
+    d.add_argument("source")
+    d.add_argument("log")
+    d.add_argument("--generator", default="ao-make-testdata")
+    r = sub.add_parser("report")
+    r.add_argument("work")
+    r.add_argument("--out")
+    a = ap.parse_args()
+    return delta(a) if a.what == "delta" else report(a)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -19,6 +19,13 @@ about either.
     usage: ao-make-testdata <dir> [--scale tiny|small|demo|big] [--seed N] [--clean]
            ao-make-testdata <dir> --step N        apply edit step N to the tree
            ao-make-testdata --steps               list the edit steps
+           ao-make-testdata <dir> --size 20G [--seed N] [--jobs N] [--clean]
+                                                  a VOLUME tree of that size (see VOLUME below)
+           ao-make-testdata <dir> --check [--size S --seed N]   is it its manifest's tree?
+           ao-make-testdata <dir> --change modify|add|delete|rename|attrs
+                                                  one change step of a delta, journalled
+           ao-make-testdata <dir> --reset         undo the change steps: the base again
+           ao-make-testdata <dir> --change-report what a crawl diff must find now
 
   tiny   ~40 files, a few KB     every shape, almost no content
   small  ~40 files, ~0.3 MB      enough to browse, fast to pack
@@ -137,7 +144,8 @@ def xlsx(sheet_rows) -> bytes:
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         for name, data in parts.items():
-            z.writestr(name, data)
+            # a fixed date, not the clock: the same seed, the same bytes
+            z.writestr(zipfile.ZipInfo(name, (2026, 9, 2, 0, 0, 0)), data, compress_type=zipfile.ZIP_DEFLATED)
     return buf.getvalue()
 
 
@@ -171,7 +179,8 @@ def docx(paragraphs) -> bytes:
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         for name, data in parts.items():
-            z.writestr(name, data)
+            # a fixed date, not the clock: the same seed, the same bytes
+            z.writestr(zipfile.ZipInfo(name, (2026, 9, 2, 0, 0, 0)), data, compress_type=zipfile.ZIP_DEFLATED)
     return buf.getvalue()
 
 
@@ -202,15 +211,16 @@ def pdf(title: str, lines) -> bytes:
 
 def targz(members) -> bytes:
     """A nested archive — something for an archive browser to open."""
+    import gzip
     buf = io.BytesIO()
-    with tarfile.open(fileobj=buf, mode="w:gz") as t:
+    with tarfile.open(fileobj=buf, mode="w") as t:
         for name, data in members:
             b = data.encode() if isinstance(data, str) else data
             info = tarfile.TarInfo(name)
             info.size = len(b)
             info.mtime = 1788000000  # fixed: the tree is deterministic
             t.addfile(info, io.BytesIO(b))
-    return buf.getvalue()
+    return gzip.compress(buf.getvalue(), mtime=1788000000)  # the gzip header's time too
 
 
 def build(S: pathlib.Path, sc: dict, seed: int) -> None:
@@ -477,10 +487,1292 @@ def summary(S: pathlib.Path) -> str:
             f"{xattrs} with xattrs, {total / 1e6:.1f} MB\n  {spread}")
 
 
+# ── VOLUME: a tree of a given SIZE (`--size 20G`) ───────────────────
+# The scales above stop at ~40 MB: enough to show every shape, far too
+# little to show what a pack does with REAL VOLUME — thousands of
+# containers, a crawl of a quarter of a million entries, multi-gigabyte
+# files streamed through, a restore that moves real bytes. `--size`
+# writes the every-type tree (scale demo, under `every-type/`) and fills
+# the rest of the target with a CORPUS of many file types and sizes:
+#
+#   large/     a few files of 1–4 GB (at 20G): a sparse disk image, raw
+#              incompressible media, a cluster log, an SQL dump, a csv
+#   projects/  medium files (256 KB … 192 MB) of every kind an estate
+#              holds: text/csv/json/xml/yaml/sql/html/log, source code,
+#              office documents (docx/xlsx/pptx/pdf — valid zip / pdf
+#              containers), images (png/jpg), archives (zip/tar.gz/
+#              tar.zst), databases (sqlite), parquet, binaries, random
+#   small/     very many small files (≥ 200 000 at 20G): one WIDE
+#              directory of 20 000, a fan-out tree, a 64-deep chain;
+#              source code, configs, notes, json/yaml, empty files
+#   names/     long (255-byte) and unicode names, spaces, specials
+#   links/     hard links and symlinks (relative, directory, absolute,
+#              dangling)
+#   sparse/    sparse files (holes only, data at the end, scattered)
+#
+# DETERMINISTIC: every byte, name, mode and mtime follows from --seed and
+# --size (the mtimes spread over 2026, from the seed). Incompressible
+# data is ~15 % of the volume, the rest compresses the way real text
+# does — so a chain of it is ~a third of the source, not all of it.
+#
+# THE MANIFEST (`<dir>.manifest.json`, beside the tree — never inside it,
+# so a pack does not carry it): the parameters, the tree's statistics, and
+# every change set applied since. `--check` exits 0 when the tree is the
+# one the manifest describes (same parameters, same entry count and
+# bytes) — a scenario skips the 20 GB generation when it is.
+#
+# THE CHANGE STEPS (`--change modify|add|delete|rename|attrs`): a delta in
+# five separate, recorded parts (~3 % of the data together) — edits (sizes
+# change: a same-size rewrite in the same second is invisible to a crawl
+# diff), adds, deletes, renames (a directory and single files), modes and
+# mtimes. Each is deterministic for the base tree and the steps before it,
+# each is JOURNALLED (`<dir>.undo/`, beside the manifest), so `--reset`
+# puts the base back — content, modes, times — and a scenario run twice
+# packs the same delta twice. `--change-report` compares the tree with its
+# base index: the added · changed · deleted entries a delta must find.
+
+import json as _json
+import shutil as _shutil
+import stat as _stat
+import subprocess as _subprocess
+import time as _time
+import zlib as _zlib
+
+VOLUME_VERSION = 1
+GB = 1_000_000_000
+EPOCH_2026 = 1767225600  # 2026-01-01T00:00:00Z
+
+
+def parse_size(s: str) -> int:
+    s = s.strip().upper().rstrip("B")
+    mult = {"K": 10**3, "M": 10**6, "G": 10**9, "T": 10**12, "KI": 2**10, "MI": 2**20, "GI": 2**30}
+    for suf in sorted(mult, key=len, reverse=True):
+        if s.endswith(suf):
+            return int(float(s[: -len(suf)]) * mult[suf])
+    return int(s)
+
+
+class Noise:
+    """Incompressible bytes, fast and seeded: two 8 MiB random pools XORed
+    at rotating offsets (Python's own generator alone writes ~30 MB/s).
+    Two blocks share a run only when both offsets differ by the same
+    amount — never, in practice — so no compressor finds a match."""
+
+    POOL = 8 << 20
+
+    def __init__(self, seed: int):
+        r = random.Random(seed ^ 0x5EED5EED)
+        self.a = r.randbytes(self.POOL)
+        self.b = r.randbytes(self.POOL)
+        self.r = r
+
+    def block(self, n: int = POOL // 2) -> bytes:
+        """n ≤ 4 MiB incompressible bytes: two slices of the pools, XORed,
+        at offsets drawn from the CURRENT item's generator (`self.r`, set
+        per file), so a file's bytes depend on its own seed alone."""
+        n = min(n, self.POOL // 2)
+        o1, o2 = self.r.randrange(self.POOL - n + 1), self.r.randrange(self.POOL - n + 1)
+        x = int.from_bytes(self.a[o1:o1 + n], "little")
+        y = int.from_bytes(self.b[o2:o2 + n], "little")
+        return (x ^ y).to_bytes(n, "little")
+
+    def chunks(self, n: int):
+        while n > 0:
+            b = self.block(n)
+            n -= len(b)
+            yield b
+
+    def take(self, n: int) -> bytes:
+        return b"".join(self.chunks(n))
+
+
+# Words per domain, so each kind of text reads like its kind.
+_NAMES = ("alba berg cora dahl enno frey gala holm ines jarl kira lund mira "
+          "nils ora pia quin rosa sven tara ulla vera wim yara zeno").split()
+_CITIES = ("Berlin Hamburg Munich Cologne Frankfurt Stuttgart Leipzig Dresden "
+           "Vienna Zurich Lyon Milan Madrid Oslo Tokyo Osaka Austin Denver").split()
+_LEVELS = ("INFO", "INFO", "INFO", "DEBUG", "WARN", "ERROR")
+_IDENT = ("chain package container delta restore route meta parquet manifest blob "
+          "inventory ledger order invoice customer region stock price rate span").split()
+
+
+class Pools:
+    """One ~4 MB pool of LINES per text kind, made once from the seed; a
+    file of that kind is its header, slices of the pool from seeded
+    line-aligned offsets, and its footer. Every line is self-contained
+    (a csv row, a json object, an xml element, a yaml flow mapping), so
+    the slices keep each format valid."""
+
+    SIZE = 4 << 20
+
+    def __init__(self, seed: int):
+        self.seed = seed
+        self._p: dict = {}
+
+    def _line(self, kind: str, r: random.Random, i: int) -> str:
+        w = lambda k: " ".join(r.choice(WORDS) for _ in range(k))
+        day = f"2026-{r.randint(1, 12):02d}-{r.randint(1, 28):02d}"
+        t = f"{r.randint(0, 23):02d}:{r.randint(0, 59):02d}:{r.randint(0, 59):02d}"
+        if kind == "csv":
+            return (f"{i},{day},CUST-{r.randint(1, 99999):05d},{r.choice(_CITIES)},"
+                    f"SKU-{r.randint(1, 20000):05d},{r.randint(1, 500)},{r.uniform(0.5, 9999):.2f},{r.choice(_NAMES)}\n")
+        if kind == "tsv":
+            return f"{day}\tACC-{r.randint(1000, 9999)}\t{r.uniform(-9000, 9000):.2f}\t{w(3)}\n"
+        if kind == "log":
+            return (f"{day}T{t}.{r.randint(0, 999):03d}Z {r.choice(_LEVELS):5} [{r.choice(_IDENT)}-{r.randint(1, 64)}] "
+                    f"req={r.getrandbits(48):012x} {w(r.randint(4, 12))} ms={r.randint(1, 4000)}\n")
+        if kind == "jsonl":
+            return _json.dumps({"id": i, "day": day, "customer": f"CUST-{r.randint(1, 99999):05d}",
+                                "city": r.choice(_CITIES), "amount": round(r.uniform(1, 9999), 2),
+                                "tags": [r.choice(WORDS) for _ in range(r.randint(1, 4))],
+                                "note": w(r.randint(3, 10))}, ensure_ascii=False) + "\n"
+        if kind == "xml":
+            return (f'  <record id="{i}" day="{day}" city="{r.choice(_CITIES)}" qty="{r.randint(1, 900)}">'
+                    f"<customer>CUST-{r.randint(1, 99999):05d}</customer><note>{w(r.randint(3, 9))}</note></record>\n")
+        if kind == "yaml":
+            return (f"- {{id: {i}, day: '{day}', host: {r.choice(_IDENT)}-{r.randint(1, 99):02d}, "
+                    f"cpu: {r.randint(1, 64)}, mem_gb: {r.choice((4, 8, 16, 32, 64))}, owner: {r.choice(_NAMES)}}}\n")
+        if kind == "sql":
+            return (f"INSERT INTO orders (id, day, customer, city, amount, note) VALUES ({i}, '{day}', "
+                    f"'CUST-{r.randint(1, 99999):05d}', '{r.choice(_CITIES)}', {r.uniform(1, 9999):.2f}, '{w(r.randint(3, 8))}');\n")
+        if kind == "html":
+            return f"<p class=\"{r.choice(_IDENT)}\">{w(r.randint(8, 20))}.</p>\n"
+        if kind == "md":
+            return (f"## {w(3).title()}\n" if i % 9 == 0 else f"- {w(r.randint(6, 16))}.\n" if i % 3 == 0
+                    else f"{w(r.randint(10, 24)).capitalize()}.\n")
+        if kind == "src":
+            f = f"{r.choice(_IDENT)}_{r.choice(_IDENT)}_{i}"
+            a, b = r.choice(_IDENT), r.choice(_IDENT)
+            return (f"    let {a}_{i} = {f}(&{b}, {r.randint(0, 9999)}); // {w(r.randint(2, 8))}\n" if i % 4
+                    else f"fn {f}({a}: &str, n: usize) -> usize {{ {a}.len() + n * {r.randint(2, 97)} }}\n")
+        return w(r.randint(8, 18)).capitalize() + ".\n"  # txt
+
+    def pool(self, kind: str):
+        p = self._p.get(kind)
+        if p is None:
+            r = random.Random(f"{self.seed}:{kind}")
+            lines, n, i = [], 0, 0
+            while n < self.SIZE:
+                ln = self._line(kind, r, i)
+                lines.append(ln)
+                n += len(ln.encode())
+                i += 1
+            data = "".join(lines).encode()
+            starts = [0]
+            for j, c in enumerate(data):
+                if c == 10 and j + 1 < len(data):
+                    starts.append(j + 1)
+            p = (data, starts)
+            self._p[kind] = p
+        return p
+
+    def chunks(self, kind: str, n: int, r: random.Random, piece: int = 1 << 20):
+        """n bytes (to the line) of `kind`'s lines, from seeded offsets."""
+        data, starts = self.pool(kind)
+        while n > 0:
+            s = starts[r.randrange(len(starts))]
+            want = min(n, piece)
+            e = data.find(b"\n", s + want - 1)
+            e = len(data) if e < 0 else e + 1
+            b = data[s:e]
+            n -= len(b)
+            yield b
+
+    def text(self, kind: str, n: int, r: random.Random) -> bytes:
+        return b"".join(self.chunks(kind, n, r, piece=min(n, 1 << 20) or 1))
+
+
+HEADERS = {
+    "csv": (b"id,day,customer,city,sku,qty,amount,rep\n", b""),
+    "tsv": (b"day\taccount\tamount\tmemo\n", b""),
+    "xml": (b'<?xml version="1.0" encoding="UTF-8"?>\n<records>\n', b"</records>\n"),
+    "yaml": (b"# inventory export\nhosts:\n", b""),
+    "html": (b"<!doctype html>\n<html><head><meta charset=\"utf-8\"><title>report</title></head><body>\n",
+             b"</body></html>\n"),
+    "sql": (b"-- dump of the orders table\nCREATE TABLE orders (id INTEGER PRIMARY KEY, day DATE, customer TEXT,"
+            b" city TEXT, amount NUMERIC, note TEXT);\nBEGIN;\n", b"COMMIT;\n"),
+    "md": (b"# Notes\n\n", b""),
+}
+# the pool kind behind each extension
+TEXT_EXT = {"csv": "csv", "tsv": "tsv", "log": "log", "jsonl": "jsonl", "xml": "xml", "yaml": "yaml",
+            "sql": "sql", "html": "html", "md": "md", "txt": "txt"}
+SRC_EXT = {"rs": "//", "py": "#", "c": "//", "h": "//", "go": "//", "java": "//", "js": "//",
+           "ts": "//", "sh": "#", "toml": "#"}
+
+
+class Volume:
+    def __init__(self, root: pathlib.Path, seed: int):
+        self.root = root
+        self.seed = seed
+        self.noise = Noise(seed)
+        self.pools = Pools(seed)
+        self.mt = random.Random(f"{seed}:mtime")
+        self.written = 0
+        self.notes: set = set()
+
+    # ── writing ──
+    def _done(self, p: pathlib.Path, mode: int = 0o644):
+        os.chmod(p, mode)
+        t = EPOCH_2026 + self.mt.randrange(300 * 86400)
+        os.utime(p, (t, t))
+
+    def write(self, rel, data, mode: int = 0o644):
+        p = self.root / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        with open(p, "wb") as f:
+            if isinstance(data, (bytes, bytearray)):
+                f.write(data)
+                self.written += len(data)
+            else:
+                for c in data:
+                    f.write(c)
+                    self.written += len(c)
+        self._done(p, mode)
+        return p
+
+    def text_file(self, rel, kind: str, n: int, r: random.Random, mode: int = 0o644):
+        head, foot = HEADERS.get(kind, (b"", b""))
+        if kind == "json":  # a whole JSON document, not lines
+            recs = []
+            body = self.pools.text("jsonl", max(n - 32, 64), r).decode()
+            recs = ",\n  ".join(l for l in body.splitlines() if l)
+            return self.write(rel, ('{"export": "orders", "records": [\n  ' + recs + "\n]}\n").encode(), mode)
+        pk = TEXT_EXT.get(kind, kind)
+
+        def gen():
+            yield head
+            yield from self.pools.chunks(pk, max(n - len(head) - len(foot), 1), r)
+            yield foot
+        return self.write(rel, gen(), mode)
+
+    def src_file(self, rel, ext: str, n: int, r: random.Random):
+        c = SRC_EXT.get(ext, "#")
+        head = (f"{c} {rel}\n{c} generated by ao-make-testdata (seed {self.seed})\n").encode()
+        return self.write(rel, head + self.pools.text("src", max(n - len(head), 1), r),
+                          0o755 if ext == "sh" else 0o644)
+
+    # ── formats ──
+    def png_bytes(self, n: int) -> bytes:
+        """A valid PNG of random pixels, stored deflate: ~n bytes."""
+        w = 512
+        h = max(1, n // (w * 3 + 1))
+        raw = bytearray()
+        rowsrc = self.noise.take(h * w * 3)
+        for y in range(h):
+            raw += b"\x00" + rowsrc[y * w * 3:(y + 1) * w * 3]
+
+        def chunk(t, d):
+            return len(d).to_bytes(4, "big") + t + d + (_zlib.crc32(t + d) & 0xFFFFFFFF).to_bytes(4, "big")
+        ihdr = w.to_bytes(4, "big") + h.to_bytes(4, "big") + bytes((8, 2, 0, 0, 0))
+        return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", _zlib.compress(bytes(raw), 0)) + chunk(b"IEND", b"")
+
+    def jpg_bytes(self, n: int):
+        try:
+            from PIL import Image  # noqa: F401
+        except ImportError:
+            self.notes.add("no PIL: jpg files written as png")
+            return None
+        from PIL import Image
+        w = 1024
+        h = max(8, int(n * 1.6) // (w * 3))
+        img = Image.frombytes("RGB", (w, h), self.noise.take(w * h * 3))
+        b = io.BytesIO()
+        img.save(b, "JPEG", quality=85)
+        return b.getvalue()
+
+    def zip_bytes(self, parts, r: random.Random, media_n: int = 0, media_dir: str = "media") -> bytes:
+        b = io.BytesIO()
+        with zipfile.ZipFile(b, "w", zipfile.ZIP_DEFLATED) as z:
+            for name, data in parts.items():
+                zi = zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0))
+                zi.compress_type = zipfile.ZIP_DEFLATED
+                z.writestr(zi, data)
+            k = 1
+            while media_n > 0:
+                m = min(media_n, 8 << 20)
+                zi = zipfile.ZipInfo(f"{media_dir}/image{k}.png", (2026, 1, 1, 0, 0, 0))
+                zi.compress_type = zipfile.ZIP_STORED
+                z.writestr(zi, self.png_bytes(m))
+                media_n -= m
+                k += 1
+        return b.getvalue()
+
+    def docx(self, n, r):
+        paras = self.pools.text("txt", min(max(n // 8, 2000), 2 << 20), r).decode().splitlines()
+        base = docx(paras)
+        with zipfile.ZipFile(io.BytesIO(base)) as z:
+            parts = {i.filename: z.read(i) for i in z.infolist()}
+        return self.zip_bytes(parts, r, media_n=max(0, n - len(base) - 4096), media_dir="word/media")
+
+    def xlsx(self, n, r):
+        rows = [["id", "day", "customer", "city", "amount"]]
+        for line in self.pools.text("csv", min(max(n // 3, 4000), 4 << 20), r).decode().splitlines():
+            c = line.split(",")
+            rows.append([int(c[0]), c[1], c[2], c[3], float(c[6])])
+        b = xlsx(rows)
+        if len(b) < n:  # a workbook with pictures: xl/media
+            with zipfile.ZipFile(io.BytesIO(b)) as z:
+                parts = {i.filename: z.read(i) for i in z.infolist()}
+            b = self.zip_bytes(parts, r, media_n=n - len(b), media_dir="xl/media")
+        return b
+
+    def pptx(self, n, r):
+        P = "http://schemas.openxmlformats.org/presentationml/2006/main"
+        A = "http://schemas.openxmlformats.org/drawingml/2006/main"
+        R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+        PK = "http://schemas.openxmlformats.org/package/2006/relationships"
+        CT = "application/vnd.openxmlformats-officedocument.presentationml"
+        nslides = max(1, min(40, n // (1 << 20) + 1))
+        x = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        parts = {
+            "[Content_Types].xml": x + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+            '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+            '<Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/>'
+            f'<Override PartName="/ppt/presentation.xml" ContentType="{CT}.presentation.main+xml"/>'
+            f'<Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="{CT}.slideMaster+xml"/>'
+            f'<Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="{CT}.slideLayout+xml"/>'
+            '<Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>'
+            + "".join(f'<Override PartName="/ppt/slides/slide{i}.xml" ContentType="{CT}.slide+xml"/>' for i in range(1, nslides + 1))
+            + "</Types>",
+            "_rels/.rels": x + f'<Relationships xmlns="{PK}"><Relationship Id="rId1" Type="{R}/officeDocument" Target="ppt/presentation.xml"/></Relationships>',
+            "ppt/presentation.xml": x + f'<p:presentation xmlns:a="{A}" xmlns:r="{R}" xmlns:p="{P}">'
+            '<p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst><p:sldIdLst>'
+            + "".join(f'<p:sldId id="{255 + i}" r:id="rId{i + 1}"/>' for i in range(1, nslides + 1))
+            + '</p:sldIdLst><p:sldSz cx="12192000" cy="6858000"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>',
+            "ppt/_rels/presentation.xml.rels": x + f'<Relationships xmlns="{PK}">'
+            f'<Relationship Id="rId1" Type="{R}/slideMaster" Target="slideMasters/slideMaster1.xml"/>'
+            + "".join(f'<Relationship Id="rId{i + 1}" Type="{R}/slide" Target="slides/slide{i}.xml"/>' for i in range(1, nslides + 1))
+            + f'<Relationship Id="rId{nslides + 2}" Type="{R}/theme" Target="theme/theme1.xml"/></Relationships>',
+            "ppt/slideMasters/slideMaster1.xml": x + f'<p:sldMaster xmlns:a="{A}" xmlns:r="{R}" xmlns:p="{P}"><p:cSld><p:spTree>'
+            '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/></p:spTree></p:cSld>'
+            '<p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" '
+            'accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/>'
+            '<p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst></p:sldMaster>',
+            "ppt/slideMasters/_rels/slideMaster1.xml.rels": x + f'<Relationships xmlns="{PK}">'
+            f'<Relationship Id="rId1" Type="{R}/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>'
+            f'<Relationship Id="rId2" Type="{R}/theme" Target="../theme/theme1.xml"/></Relationships>',
+            "ppt/slideLayouts/slideLayout1.xml": x + f'<p:sldLayout xmlns:a="{A}" xmlns:r="{R}" xmlns:p="{P}"><p:cSld><p:spTree>'
+            '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/></p:spTree></p:cSld></p:sldLayout>',
+            "ppt/slideLayouts/_rels/slideLayout1.xml.rels": x + f'<Relationships xmlns="{PK}">'
+            f'<Relationship Id="rId1" Type="{R}/slideMaster" Target="../slideMasters/slideMaster1.xml"/></Relationships>',
+            "ppt/theme/theme1.xml": x + f'<a:theme xmlns:a="{A}" name="demo"><a:themeElements>'
+            '<a:clrScheme name="demo"><a:dk1><a:srgbClr val="000000"/></a:dk1><a:lt1><a:srgbClr val="FFFFFF"/></a:lt1>'
+            '<a:dk2><a:srgbClr val="1F2937"/></a:dk2><a:lt2><a:srgbClr val="F3F4F6"/></a:lt2>'
+            + "".join(f'<a:accent{i}><a:srgbClr val="{c}"/></a:accent{i}>' for i, c in enumerate(("2563EB", "16A34A", "D97706", "DC2626", "7C3AED", "0891B2"), 1))
+            + '<a:hlink><a:srgbClr val="2563EB"/></a:hlink><a:folHlink><a:srgbClr val="7C3AED"/></a:folHlink></a:clrScheme>'
+            '<a:fontScheme name="demo"><a:majorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont>'
+            '<a:minorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme>'
+            '<a:fmtScheme name="demo"><a:fillStyleLst><a:noFill/><a:noFill/><a:noFill/></a:fillStyleLst>'
+            '<a:lnStyleLst><a:ln/><a:ln/><a:ln/></a:lnStyleLst><a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle>'
+            '<a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst>'
+            '<a:bgFillStyleLst><a:noFill/><a:noFill/><a:noFill/></a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>',
+        }
+        per = max(0, n - 20000) // nslides
+        for i in range(1, nslides + 1):
+            title = " ".join(r.choice(WORDS) for _ in range(4)).title()
+            body = self.pools.text("txt", 600, r).decode().replace("&", "and").replace("<", "").splitlines()[0][:400]
+            parts[f"ppt/slides/slide{i}.xml"] = x + f'<p:sld xmlns:a="{A}" xmlns:r="{R}" xmlns:p="{P}"><p:cSld><p:spTree>' \
+                '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>' \
+                f'<p:sp><p:nvSpPr><p:cNvPr id="2" name="Title"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr/>' \
+                f'<p:txBody><a:bodyPr/><a:p><a:r><a:t>{title}</a:t></a:r></a:p><a:p><a:r><a:t>{body}</a:t></a:r></a:p></p:txBody></p:sp>' \
+                + (f'<p:pic><p:nvPicPr><p:cNvPr id="3" name="Picture"/><p:cNvPicPr/><p:nvPr/></p:nvPicPr>'
+                   f'<p:blipFill><a:blip r:embed="rId2"/></p:blipFill><p:spPr/></p:pic>' if per else "") \
+                + '</p:spTree></p:cSld></p:sld>'
+            parts[f"ppt/slides/_rels/slide{i}.xml.rels"] = x + f'<Relationships xmlns="{PK}">' \
+                f'<Relationship Id="rId1" Type="{R}/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>' \
+                + (f'<Relationship Id="rId2" Type="{R}/image" Target="../media/image{i}.png"/>' if per else "") + "</Relationships>"
+        b = io.BytesIO()
+        with zipfile.ZipFile(b, "w", zipfile.ZIP_DEFLATED) as z:
+            for name, data in parts.items():
+                z.writestr(zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0)), data, compress_type=zipfile.ZIP_DEFLATED)
+            if per:
+                for i in range(1, nslides + 1):
+                    z.writestr(zipfile.ZipInfo(f"ppt/media/image{i}.png", (2026, 1, 1, 0, 0, 0)), self.png_bytes(per),
+                               compress_type=zipfile.ZIP_STORED)
+        return b.getvalue()
+
+    def pdf(self, n, r):
+        """A valid multi-page PDF: text pages, plus an embedded file (the
+        attachment that makes a real PDF big) up to n bytes."""
+        lines = self.pools.text("txt", min(max(n // 10, 3000), 1 << 20), r).decode().replace("(", "").replace(")", "").replace("\\", "").splitlines()
+        pages = [lines[i:i + 48] for i in range(0, len(lines), 48)][:200] or [["empty"]]
+        objs = ["<< /Type /Catalog /Pages 2 0 R /Names << /EmbeddedFiles << /Names [(data.bin) 4 0 R] >> >> >>",
+                None, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"]
+        att = max(0, n - 4000 * len(pages) - 2000)
+        blob = self.noise.take(att)
+        objs.append("<< /Type /Filespec /F (data.bin) /EF << /F 5 0 R >> >>")
+        objs.append((f"<< /Type /EmbeddedFile /Length {len(blob)} >>\nstream\n".encode(), blob, b"\nendstream"))
+        kids = []
+        for pg in pages:
+            text = "BT /F1 9 Tf 36 806 Td 11 TL\n" + "".join(f"({l[:110]}) Tj T*\n" for l in pg) + "ET"
+            objs.append(f"<< /Length {len(text.encode('latin-1', 'replace'))} >>\nstream\n{text}\nendstream")
+            objs.append(f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents {len(objs)} 0 R >>")
+            kids.append(len(objs))
+        objs[1] = f"<< /Type /Pages /Kids [{' '.join(f'{k} 0 R' for k in kids)}] /Count {len(kids)} >>"
+        out = bytearray(b"%PDF-1.7\n%\xe2\xe3\xcf\xd3\n")
+        offs = []
+        for i, o in enumerate(objs, 1):
+            offs.append(len(out))
+            out += f"{i} 0 obj\n".encode()
+            if isinstance(o, tuple):
+                for part in o:
+                    out += part
+            else:
+                out += o.encode("latin-1", "replace")
+            out += b"\nendobj\n"
+        xref = len(out)
+        out += f"xref\n0 {len(objs) + 1}\n0000000000 65535 f \n".encode()
+        out += "".join(f"{o:010d} 00000 n \n" for o in offs).encode()
+        out += f"trailer\n<< /Size {len(objs) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode()
+        return bytes(out)
+
+    def archive(self, path: pathlib.Path, kind: str, n: int, r: random.Random):
+        """zip · tar.gz · tar.zst: text members (the part that compresses)
+        and a random one (the part that does not) — ~n bytes."""
+        text_in = min(n * 2, 48 << 20)
+        members = [(f"export/part-{k:03d}.{ext}", self.pools.text(ext if ext != "txt" else "txt", text_in // 3, r))
+                   for k, ext in enumerate(("csv", "log", "jsonl"))]
+        rnd_n = max(0, n - text_in // 5)
+        members.append(("export/blob.bin", self.noise.take(rnd_n)))
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if kind == "zip":
+            with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED, compresslevel=1) as z:
+                for name, data in members:
+                    zi = zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0))
+                    z.writestr(zi, data, compress_type=zipfile.ZIP_STORED if name.endswith(".bin") else zipfile.ZIP_DEFLATED)
+        else:
+            tb = io.BytesIO()
+            with tarfile.open(fileobj=tb, mode="w") as t:
+                for name, data in members:
+                    ti = tarfile.TarInfo(name)
+                    ti.size, ti.mtime, ti.mode = len(data), EPOCH_2026, 0o644
+                    t.addfile(ti, io.BytesIO(data))
+            raw = tb.getvalue()
+            if kind == "tar.gz":
+                import gzip
+                path.write_bytes(gzip.compress(raw, compresslevel=1, mtime=EPOCH_2026))
+            else:
+                zstd = _shutil.which("zstd")
+                if zstd:
+                    _subprocess.run([zstd, "-q", "-f", "-3", "-T0", "-o", str(path)], input=raw, check=True)
+                else:
+                    self.notes.add("no zstd: .tar.zst written as .tar")
+                    path = path.with_suffix("")
+                    path.write_bytes(raw)
+        self.written += path.stat().st_size
+        self._done(path)
+
+    def sqlite(self, path: pathlib.Path, n: int, r: random.Random):
+        import sqlite3
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if path.exists():
+            path.unlink()
+        db = sqlite3.connect(path)
+        db.execute("PRAGMA journal_mode=OFF")
+        db.execute("PRAGMA synchronous=OFF")
+        db.execute("CREATE TABLE orders (id INTEGER PRIMARY KEY, day TEXT, customer TEXT, city TEXT, qty INTEGER, amount REAL, note TEXT)")
+        db.execute("CREATE TABLE customers (id TEXT PRIMARY KEY, name TEXT, city TEXT)")
+        db.executemany("INSERT INTO customers VALUES (?,?,?)",
+                       [(f"CUST-{i:05d}", f"{r.choice(_NAMES)} {r.choice(_NAMES)}", r.choice(_CITIES)) for i in range(1, 2001)])
+        i = 0
+        while True:
+            rows = []
+            for line in self.pools.text("csv", 2 << 20, r).decode().splitlines():
+                c = line.split(",")
+                i += 1
+                rows.append((i, c[1], c[2], c[3], int(c[5]), float(c[6]), c[7] + " " + c[4]))
+            db.executemany("INSERT INTO orders VALUES (?,?,?,?,?,?,?)", rows)
+            db.commit()
+            if path.stat().st_size >= n:
+                break
+        db.execute("CREATE INDEX orders_day ON orders(day)")
+        db.commit()
+        db.close()
+        self.written += path.stat().st_size
+        self._done(path)
+
+    def parquet(self, path: pathlib.Path, n: int, r: random.Random) -> bool:
+        try:
+            import pyarrow as pa
+            import pyarrow.parquet as pq
+        except ImportError:
+            self.notes.add("no pyarrow: parquet files written as csv")
+            return False
+        path.parent.mkdir(parents=True, exist_ok=True)
+        writer = None
+        rid = 0
+        while True:
+            lines = self.pools.text("csv", 4 << 20, r).decode().splitlines()
+            cols = list(zip(*(l.split(",") for l in lines)))
+            rid0 = rid
+            rid += len(lines)
+            t = pa.table({
+                "id": pa.array(range(rid0, rid), pa.int64()),
+                "day": pa.array(cols[1]), "customer": pa.array(cols[2]), "city": pa.array(cols[3]),
+                "sku": pa.array(cols[4]), "qty": pa.array([int(x) for x in cols[5]], pa.int32()),
+                "amount": pa.array([float(x) for x in cols[6]]), "rep": pa.array(cols[7]),
+            })
+            if writer is None:
+                writer = pq.ParquetWriter(str(path), t.schema, compression="snappy")
+            writer.write_table(t)
+            if path.stat().st_size >= n or rid * 30 > n * 4:
+                break
+        writer.close()
+        self.written += path.stat().st_size
+        self._done(path)
+        return True
+
+    def sparse(self, rel, size: int, extents, mode: int = 0o644):
+        """`size` bytes apparent, data only at the (offset, bytes) extents."""
+        p = self.root / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        with open(p, "wb") as f:
+            f.truncate(size)
+            for off, data in extents:
+                f.seek(off)
+                f.write(data)
+        self.written += size
+        self._done(p, mode)
+
+
+# the medium mix: (extension, share of the medium budget, cap per file)
+MEDIUM_MIX = [
+    ("csv", 0.15, 192 << 20), ("log", 0.13, 192 << 20), ("txt", 0.04, 64 << 20), ("md", 0.02, 16 << 20),
+    ("jsonl", 0.04, 128 << 20), ("json", 0.02, 16 << 20), ("xml", 0.04, 96 << 20), ("yaml", 0.02, 16 << 20),
+    ("sql", 0.05, 192 << 20), ("html", 0.02, 32 << 20), ("tsv", 0.02, 64 << 20),
+    ("src", 0.04, 16 << 20),
+    ("sqlite", 0.10, 256 << 20), ("parquet", 0.06, 128 << 20),
+    ("docx", 0.02, 48 << 20), ("xlsx", 0.02, 32 << 20), ("pptx", 0.02, 64 << 20), ("pdf", 0.02, 64 << 20),
+    ("png", 0.02, 24 << 20), ("jpg", 0.02, 24 << 20),
+    ("zip", 0.02, 96 << 20), ("tar.gz", 0.01, 64 << 20), ("tar.zst", 0.01, 64 << 20),
+    ("so", 0.02, 64 << 20), ("dat", 0.01, 128 << 20),
+    ("img", 0.03, 512 << 20),  # sparse
+]
+TEAMS = ("finance", "sales", "engineering", "research", "operations", "legal", "marketing", "hr")
+SMALL_MIX = [  # (extension, weight)
+    ("rs", 8), ("py", 8), ("c", 4), ("h", 3), ("go", 3), ("java", 3), ("js", 4), ("ts", 3), ("sh", 2), ("toml", 2),
+    ("md", 8), ("txt", 7), ("json", 6), ("jsonl", 2), ("yaml", 6), ("xml", 4), ("csv", 6), ("html", 3), ("log", 4),
+    ("bin", 2), ("png", 2), ("empty", 1),
+]
+
+
+def _log_uniform(r: random.Random, lo: int, hi: int) -> int:
+    import math
+    return int(math.exp(r.uniform(math.log(lo), math.log(hi))))
+
+
+NAMES_SET = ("names/" + "l" * 251 + ".txt",
+             "names/" + "ü" * 125 + ".md",  # 250 bytes of UTF-8 in 125 letters
+             "names/日本語のファイル名 — 報告書.txt", "names/Ελληνικά αρχεία.csv", "names/Кириллица отчёт.md",
+             "names/عربي ملف.txt", "names/emoji 📦🔒✅.txt", "names/combining é vs é.txt",
+             "names/ leading space.txt", "names/trailing space .txt", "names/-dash-first.txt",
+             "names/sp ec #%&()[]{}'!@$+=,;~.txt", "names/back\\slash.txt", "names/q?mark*star.txt",
+             "names/.hidden-file", "names/.hidden-dir/inside.txt",
+             "names/UPPER.TXT", "names/upper.txt", "names/no-extension", "names/many.dots.in.the.name.tar.gz.txt")
+
+
+def plan_volume(total: int, seed: int, small_files: int) -> list:
+    """THE PLAN: every file of the corpus as (op, rel, size, arg, mode),
+    drawn from the seed in a fixed order. Executing an item depends on
+    the item alone (its own generator, seeded by its path), so the plan
+    can be written by any number of workers and comes out the same."""
+    r = random.Random(f"{seed}:volume")
+    f = total / (20 * GB)
+    items = []
+    big = lambda b: max(8 << 20, int(b * f))
+    # large: a few files of 1–4 GB at 20G
+    disk = big(2 << 30)
+    # a VM's disk: a REAL xfs filesystem image (sparse) — what a filesystem
+    # check of a restore (prot's rst-rcv, `recover --type fs`) has to find
+    # clean; where mkfs.xfs is not there, a sparse image of scattered data
+    items.append(("xfs-image", "large/vm-disk-01.img", max(disk, 320 << 20),
+                  sorted(((r.randrange(0, max(1, disk - (4 << 20))) & ~0xFFF), 1 << 20, "noise" if k % 2 else "log")
+                         for k in range(48)), 0o644))
+    items.append(("noise", "large/media-master-01.raw", big(1 << 30), None, 0o644))
+    items.append(("text", "large/app-cluster-2026.log", big(2 << 30), "log", 0o644))
+    items.append(("text", "large/warehouse-dump-2026.sql", big(int(1.5 * (1 << 30))), "sql", 0o640))
+    items.append(("text", "large/telemetry-2026.csv", big(1 << 30), "csv", 0o644))
+    # small: very many small files — a wide directory, a fan-out tree, a deep chain
+    n_small = small_files if small_files > 0 else max(2000, int(220_000 * f))
+    exts = [e for e, w in SMALL_MIX for _ in range(w)]
+    wide = min(20_000, n_small // 10)
+    deep = 64
+    leaves = [f"small/tree/{a:02x}/{b:x}/{c}" for a in range(32) for b in range(16) for c in "abcdefgh"]
+    modes = (0o644,) * 12 + (0o600, 0o640, 0o444)
+    for i in range(n_small - deep):
+        d = "small/wide" if i < wide else leaves[(i - wide) % len(leaves)]
+        ext = r.choice(exts)
+        name = f"{r.choice(_IDENT)}-{r.choice(_IDENT)}-{i:06d}"
+        n = _log_uniform(r, 48, 32 << 10)
+        mode = r.choice(modes)
+        if ext == "empty":
+            items.append(("empty", f"{d}/{name}.txt", 0, None, 0o644))
+        elif ext in SRC_EXT:
+            items.append(("src", f"{d}/{name}.{ext}", n, ext, 0o755 if ext == "sh" else 0o644))
+        elif ext == "bin":
+            items.append(("noise", f"{d}/{name}.bin", n, None, 0o644))
+        elif ext == "png":
+            items.append(("png", f"{d}/{name}.png", max(n, 2000), None, 0o644))
+        else:
+            items.append(("text", f"{d}/{name}.{ext}", n, ext, mode))
+    d = "small/deep"
+    for k in range(1, deep + 1):
+        d += f"/level-{k:02d}"
+        items.append(("text", f"{d}/at-depth-{k:02d}.txt", 40 + k, "txt", 0o644))
+    for rel in NAMES_SET:
+        items.append(("text", rel, r.randint(10, 4000), "txt", 0o644))
+    # medium: every kind, 256 KB … its cap
+    planned = sum(it[2] for it in items) + 3 * (1 << 20)
+    budget = max(0, total - planned - int(900_000_000 * f))  # the sparse/ files below
+    med = []
+    for ext, share, cap in MEDIUM_MIX:
+        left = int(budget * share)
+        while left > 0:
+            n = min(_log_uniform(r, 256 << 10, 192 << 20), cap, max(left, 64 << 10))
+            med.append((ext, n))
+            left -= n
+    r.shuffle(med)
+    counter: dict = {}
+    for ext, n in med:
+        k = counter[ext] = counter.get(ext, 0) + 1
+        sub = f"projects/{TEAMS[k % len(TEAMS)]}/{2024 + k % 3}/{r.choice(_IDENT)}"
+        name = f"{r.choice(_IDENT)}-{r.choice(_IDENT)}-{k:04d}"
+        if ext in TEXT_EXT or ext == "json":
+            items.append(("text", f"{sub}/{name}.{ext}", n, ext, 0o644))
+        elif ext == "src":
+            se = r.choice(("rs", "py", "c", "go", "java", "ts"))
+            items.append(("src", f"{sub}/src/{name}.{se}", n, se, 0o644))
+        elif ext in ("docx", "xlsx", "pptx", "pdf"):
+            items.append((ext, f"{sub}/{name}.{ext}", n, None, 0o644))
+        elif ext in ("png", "jpg"):
+            items.append((ext, f"{sub}/images/{name}.{ext}", n, None, 0o644))
+        elif ext in ("zip", "tar.gz", "tar.zst"):
+            items.append(("archive", f"{sub}/archives/{name}.{ext}", n, ext, 0o644))
+        elif ext == "sqlite":
+            items.append(("sqlite", f"{sub}/db/{name}.sqlite", n, None, 0o644))
+        elif ext == "parquet":
+            items.append(("parquet", f"{sub}/parquet/{name}.parquet", n, None, 0o644))
+        elif ext == "so":
+            items.append(("so", f"{sub}/bin/lib{name}.so", n, None, 0o755))
+        elif ext == "dat":
+            items.append(("noise", f"{sub}/raw/{name}.dat", n, None, 0o600))
+        elif ext == "img":
+            items.append(("sparse", f"{sub}/images-vm/{name}.img", n,
+                          sorted(((r.randrange(0, max(1, n - (1 << 20)))) & ~0xFFF, 64 << 10, "noise") for _ in range(4)), 0o644))
+    # sparse: holes only, data at the end, scattered
+    hs, ts, ss = (max(1 << 20, int(b * f)) for b in (256 << 20, 128 << 20, 512 << 20))
+    items.append(("sparse", "sparse/holes-only.img", hs, [], 0o644))
+    items.append(("sparse", "sparse/tail-only.img", ts, [(ts - 4096, 4096, "end")], 0o644))
+    items.append(("sparse", "sparse/scattered.qcow2", ss, [((ss * k // 9) & ~0xFFF, 256 << 10, "noise") for k in range(8)], 0o644))
+    return items
+
+
+def exec_item(v: "Volume", it) -> int:
+    op, rel, n, arg, mode = it
+    r = random.Random(f"{v.seed}:{rel}")
+    v.noise.r = r
+    v.mt = r
+    before = v.written
+    if op == "text":
+        v.text_file(rel, arg, n, r, mode)
+    elif op == "src":
+        v.src_file(rel, arg, n, r)
+    elif op == "noise":
+        v.write(rel, v.noise.chunks(n), mode)
+    elif op == "empty":
+        v.write(rel, b"", mode)
+    elif op == "png":
+        v.write(rel, v.png_bytes(n), mode)
+    elif op == "jpg":
+        b = v.jpg_bytes(n)
+        v.write(rel if b else rel[:-4] + ".png", b or v.png_bytes(n), mode)
+    elif op in ("docx", "xlsx", "pptx", "pdf"):
+        v.write(rel, getattr(v, op)(n, r), mode)
+    elif op == "archive":
+        v.archive(v.root / rel, arg, n, r)
+    elif op == "sqlite":
+        v.sqlite(v.root / rel, n, r)
+    elif op == "parquet":
+        if not v.parquet(v.root / rel, n, r):
+            v.text_file(rel[:-8] + ".csv", "csv", n, r)
+    elif op == "so":
+        hdr = b"\x7fELF\x02\x01\x01\x00" + bytes(8) + b"\x03\x00\x3e\x00\x01\x00\x00\x00"
+        v.write(rel, [hdr, *v.noise.chunks(n)], mode)
+    elif op == "xfs-image":
+        mkfs = _shutil.which("mkfs.xfs")
+        if mkfs:
+            p = v.root / rel
+            p.parent.mkdir(parents=True, exist_ok=True)
+            with open(p, "wb") as f:
+                f.truncate(n)
+            import uuid
+            u = uuid.UUID(int=random.Random(f"{v.seed}:uuid:{rel}").getrandbits(128), version=4)
+            _subprocess.run([mkfs, "-q", "-f", "-L", "demo-vm", "-m", f"uuid={u}", str(p)], check=True,
+                            stdout=_subprocess.DEVNULL)
+            v.written += n
+            v._done(p, mode)
+        else:
+            v.notes.add("no mkfs.xfs: the vm disk image is sparse data, no filesystem")
+            exec_item(v, ("sparse", rel, n, arg, mode))
+    elif op == "sparse":
+        ext = []
+        for off, ln, kind in arg:
+            data = (v.noise.take(ln) if kind == "noise" else b"END!" * (ln // 4) if kind == "end"
+                    else v.pools.text("log", ln, r))
+            ext.append((off, data))
+        v.sparse(rel, n, ext, mode)
+    else:
+        raise ValueError(op)
+    return v.written - before
+
+
+_WORKER = None
+
+
+def _worker_init(root: str, seed: int):
+    global _WORKER
+    _WORKER = Volume(pathlib.Path(root), seed)
+
+
+def _worker_run(batch):
+    n = sum(exec_item(_WORKER, it) for it in batch)
+    return n, len(batch), sorted(_WORKER.notes)
+
+
+def build_volume(S: pathlib.Path, total: int, seed: int, small_files: int, jobs: int, say) -> dict:
+    t0 = _time.time()
+    # 1. the every-type tree — every shape a filesystem has
+    build(S / "every-type", SCALES["demo"], seed)
+    for dp, dn, fn in os.walk(S / "every-type"):  # its files' times from the seed too
+        for n in fn:
+            p = os.path.join(dp, n)
+            if os.path.isfile(p) and not os.path.islink(p):
+                t = EPOCH_2026 + random.Random(f"{seed}:mtime:{os.path.relpath(p, S)}").randrange(300 * 86400)
+                os.utime(p, (t, t))
+    # 2. the corpus, from its plan, by `jobs` workers (biggest first)
+    items = plan_volume(total, seed, small_files)
+    order = sorted(range(len(items)), key=lambda i: -items[i][2] if items[i][2] >= (8 << 20) else 0)
+    batches, cur = [], []
+    for i in order:
+        it = items[i]
+        if it[2] >= (8 << 20):
+            batches.append([it])
+        else:
+            cur.append(it)
+            if len(cur) >= 256:
+                batches.append(cur)
+                cur = []
+    if cur:
+        batches.append(cur)
+    planned = sum(it[2] for it in items)
+    say(f"plan: {len(items)} files, {planned / GB:.2f} GB, {jobs} worker(s)")
+    done = nfiles = 0
+    notes: set = set()
+    step = max(planned // 20, 1)
+    mark = step
+    import multiprocessing as mp
+    with mp.get_context("fork").Pool(jobs, initializer=_worker_init, initargs=(str(S), seed)) as pool:
+        for n, k, ns in pool.imap_unordered(_worker_run, batches):
+            done += n
+            nfiles += k
+            notes.update(ns)
+            if done >= mark:
+                say(f"{done / GB:.1f} GB, {nfiles} files ({_time.time() - t0:.0f}s)")
+                mark = done + step
+    # 3. links: hard links and symlinks of every kind (on the written tree)
+    files = sorted(str(p.relative_to(S)) for p in (S / "small/tree").rglob("*") if p.is_file())
+    lr = random.Random(f"{seed}:links")
+    for k, rel in enumerate(lr.sample(files, min(200, len(files)))):
+        q = S / f"links/hard/{k:03d}-{os.path.basename(rel)}"
+        q.parent.mkdir(parents=True, exist_ok=True)
+        os.link(S / rel, q)
+    for k, rel in enumerate(lr.sample(files, min(500, len(files)))):
+        q = S / f"links/rel/{k:03d}-{os.path.basename(rel)}"
+        q.parent.mkdir(parents=True, exist_ok=True)
+        q.symlink_to(os.path.relpath(S / rel, q.parent))
+    for a in range(0, 32, 2):
+        q = S / f"links/dirs/tree-{a:02x}"
+        q.parent.mkdir(parents=True, exist_ok=True)
+        q.symlink_to(f"../../small/tree/{a:02x}")
+    for k, rel in enumerate(lr.sample(files, min(10, len(files)))):
+        q = S / f"links/abs/{k:02d}-{os.path.basename(rel)}"
+        q.parent.mkdir(parents=True, exist_ok=True)
+        q.symlink_to((S / rel).resolve())
+    for k in range(10):
+        q = S / f"links/dangling/gone-{k:02d}"
+        q.parent.mkdir(parents=True, exist_ok=True)
+        q.symlink_to(f"../nowhere/missing-{k:02d}.txt")
+    (S / "empty-dirs/a/b/c").mkdir(parents=True, exist_ok=True)
+    (S / "empty-dirs/d").mkdir(parents=True, exist_ok=True)
+    os.chmod(S / "small/tree/00", 0o750)
+    os.chmod(S / "small/wide", 0o2775)
+    # 4. the directories' times, fixed: a tree written twice reads the same
+    for dp in sorted((w[0] for w in os.walk(S)), key=lambda d: -d.count(os.sep)):
+        t = EPOCH_2026 + random.Random(f"{seed}:dir:{os.path.relpath(dp, S)}").randrange(300 * 86400)
+        os.utime(dp, (t, t))
+    say(f"written: {done / GB:.2f} GB in {_time.time() - t0:.0f}s")
+    return {"notes": sorted(notes), "generate_secs": round(_time.time() - t0, 1), "jobs": jobs}
+
+
+def tree_stats(S: pathlib.Path, full: bool = True) -> dict:
+    """What the tree holds: entries by kind, bytes apparent and allocated,
+    the type mix (count and bytes per extension)."""
+    st = dict(files=0, dirs=0, symlinks=0, dangling=0, hardlinked=0, special=0, sparse=0, empty=0,
+              bytes=0, allocated=0, max_depth=0, longest_name=0)
+    mix: dict = {}
+    stack = [(str(S), 0)]
+    while stack:
+        d, depth = stack.pop()
+        st["max_depth"] = max(st["max_depth"], depth)
+        with os.scandir(d) as it:
+            for e in it:
+                st["longest_name"] = max(st["longest_name"], len(e.name.encode()))
+                if e.is_symlink():
+                    st["symlinks"] += 1
+                    if full and not os.path.exists(e.path):
+                        st["dangling"] += 1
+                    continue
+                if e.is_dir():
+                    st["dirs"] += 1
+                    stack.append((e.path, depth + 1))
+                    continue
+                s = e.stat(follow_symlinks=False)
+                if not _stat.S_ISREG(s.st_mode):
+                    st["special"] += 1
+                    continue
+                st["files"] += 1
+                st["bytes"] += s.st_size
+                st["allocated"] += s.st_blocks * 512
+                if full:
+                    if s.st_nlink > 1:
+                        st["hardlinked"] += 1
+                    if s.st_size == 0:
+                        st["empty"] += 1
+                    elif s.st_blocks * 512 < s.st_size // 2:
+                        st["sparse"] += 1
+                    n = e.name.lower()
+                    if n.endswith((".tar.gz", ".tar.zst")):
+                        ext = ".".join(n.split(".")[-2:])
+                    elif "." in n.lstrip("."):
+                        ext = n.rsplit(".", 1)[1]
+                    else:
+                        ext = "(none)"
+                    m = mix.setdefault(ext.lower()[:12], [0, 0])
+                    m[0] += 1
+                    m[1] += s.st_size
+    if full:
+        st["mix"] = {k: {"files": c, "bytes": b} for k, (c, b) in sorted(mix.items(), key=lambda kv: -kv[1][1])}
+    return st
+
+
+def _writable(p) -> None:
+    """an edit is the owner's: a 444 file is made writable first (that is a mode change too)"""
+    m = os.stat(p).st_mode
+    if not m & 0o200:
+        os.chmod(p, _stat.S_IMODE(m) | 0o200)
+
+
+def _manifest_path(S: pathlib.Path, given) -> pathlib.Path:
+    return pathlib.Path(given) if given else S.parent / (S.name + ".manifest.json")
+
+
+def _undo_dir(mp: pathlib.Path) -> pathlib.Path:
+    """the change sets' undo journal and the base index, beside the manifest"""
+    return mp.with_name(mp.name[: -len(".manifest.json")] + ".undo" if mp.name.endswith(".manifest.json") else mp.name + ".undo")
+
+
+def volume_params(total: int, seed: int, small_files: int) -> dict:
+    return {"generator": "ao-make-testdata", "volume_version": VOLUME_VERSION, "size": total, "seed": seed,
+            "small_files": small_files}
+
+
+# ── THE INDEX: what a crawl diff compares ───────────────────────────
+# One entry per path below the root (the root itself is not an entry):
+# its type, and what a change shows in — a file's size, mode and mtime,
+# a directory's mode and mtime (its size is the filesystem's business),
+# a symlink's target. Saved for the BASE state; the delta a pack must
+# find is the current tree compared with it.
+def tree_index(S: pathlib.Path) -> dict:
+    idx = {}
+    root = str(S)
+    stack = [root]
+    while stack:
+        d = stack.pop()
+        with os.scandir(d) as it:
+            for e in it:
+                rel = e.path[len(root) + 1:]
+                s = e.stat(follow_symlinks=False)
+                if _stat.S_ISLNK(s.st_mode):
+                    idx[rel] = ("l", 0, 0, 0, os.readlink(e.path))
+                elif _stat.S_ISDIR(s.st_mode):
+                    idx[rel] = ("d", 0, _stat.S_IMODE(s.st_mode), s.st_mtime_ns, "")
+                    stack.append(e.path)
+                elif _stat.S_ISREG(s.st_mode):
+                    idx[rel] = ("f", s.st_size, _stat.S_IMODE(s.st_mode), s.st_mtime_ns, "")
+                else:
+                    idx[rel] = ("o", 0, _stat.S_IMODE(s.st_mode), s.st_mtime_ns, "")
+    return idx
+
+
+def save_index(idx: dict, p: pathlib.Path) -> None:
+    p.parent.mkdir(parents=True, exist_ok=True)
+    with open(p, "w") as f:
+        for k in sorted(idx):
+            f.write(_json.dumps([k, *idx[k]], ensure_ascii=False) + "\n")
+
+
+def load_index(p: pathlib.Path) -> dict:
+    idx = {}
+    with open(p) as f:
+        for line in f:
+            k, *v = _json.loads(line)
+            idx[k] = tuple(v)
+    return idx
+
+
+def compare_index(base: dict, cur: dict) -> dict:
+    # a fifo or a device is no entry of a crawl: a pack does not carry it
+    base = {k: v for k, v in base.items() if v[0] != "o"}
+    cur = {k: v for k, v in cur.items() if v[0] != "o"}
+    added = [k for k in cur if k not in base]
+    deleted = [k for k in base if k not in cur]
+    changed = [k for k in cur if k in base and cur[k] != base[k]]
+    kind = lambda ks, t: sum(1 for k in ks if (cur.get(k) or base.get(k))[0] == t)
+    return {
+        "added": len(added), "changed": len(changed), "deleted": len(deleted),
+        "unchanged": len(cur) - len(added) - len(changed),
+        "added_files": kind(added, "f"), "added_dirs": kind(added, "d"), "added_symlinks": kind(added, "l"),
+        "changed_files": kind(changed, "f"), "changed_dirs": kind(changed, "d"), "changed_symlinks": kind(changed, "l"),
+        "deleted_files": kind(deleted, "f"), "deleted_dirs": kind(deleted, "d"), "deleted_symlinks": kind(deleted, "l"),
+        "bytes_added": sum(cur[k][1] for k in added), "bytes_changed": sum(cur[k][1] for k in changed),
+        "bytes_deleted": sum(base[k][1] for k in deleted),
+    }
+
+
+# ── THE CHANGE STEPS: a delta in five recorded parts ────────────────
+# modify · add · delete · rename · attrs — each a separate invocation (a
+# separate step of a scenario), each deterministic for the base tree and
+# the steps before it, each journalled so `--reset` puts the base back
+# byte for byte, mode for mode, time for time. A step already applied
+# reports what it did and changes nothing more (a re-run is idempotent).
+CHANGE_STEPS = ("modify", "add", "delete", "rename", "attrs")
+
+
+class Journal:
+    def __init__(self, undo: pathlib.Path):
+        self.undo = undo
+        self.files = undo / "files"
+        self.path = undo / "journal.jsonl"
+        self.files.mkdir(parents=True, exist_ok=True)
+        self.seen = set()
+        self.n = 0
+        if self.path.exists():
+            for line in self.path.read_text().splitlines():
+                op = _json.loads(line)
+                self.n += 1
+                for k in ("path", "from", "to"):
+                    if k in op:
+                        self.seen.add(op[k])
+
+    def add(self, op: dict) -> None:
+        self.n += 1
+        with open(self.path, "a") as f:
+            f.write(_json.dumps(op, ensure_ascii=False) + "\n")
+            f.flush()
+            os.fsync(f.fileno())
+        for k in ("path", "from", "to"):
+            if k in op:
+                self.seen.add(op[k])
+
+    def backup(self, S: pathlib.Path, rel: str) -> None:
+        b = f"files/{self.n:07d}"
+        _shutil.copy2(S / rel, self.undo / b, follow_symlinks=False)
+        self.add({"op": "restore", "path": rel, "backup": b})
+
+    def touched(self, rel: str) -> bool:
+        """this path, or a directory above it, is already another step's"""
+        if rel in self.seen:
+            return True
+        parts = rel.split("/")
+        return any("/".join(parts[:i]) in self.seen for i in range(1, len(parts)))
+
+
+def _walk_files(S: pathlib.Path):
+    out = []
+    for dp, dn, fn in os.walk(S):
+        dn.sort()
+        for n in sorted(fn):
+            p = os.path.join(dp, n)
+            s = os.lstat(p)
+            if _stat.S_ISREG(s.st_mode):
+                out.append((os.path.relpath(p, S), s.st_size, s.st_nlink))
+    return out
+
+
+def change_step(S: pathlib.Path, step: str, man: dict, undo: pathlib.Path) -> dict:
+    seed = man["params"]["seed"]
+    total = man["params"]["size"]
+    r = random.Random(f"{seed}:change:{step}")
+    j = Journal(undo)
+    now = EPOCH_2026 + 330 * 86400 + CHANGE_STEPS.index(step) * 3600  # after every base mtime, fixed
+    files = [(p, n) for p, n, links in _walk_files(S) if links == 1 and not j.touched(p)]
+    medium = [(p, n) for p, n in files if p.startswith("projects/") and not p.endswith(".img")]
+    small = [(p, n) for p, n in files if p.startswith(("small/tree/", "small/wide/"))]
+    rep = {"step": step}
+    if step == "modify":
+        # medium text files grow by a block (~1.5 % of the data), 1 % of the
+        # small editable ones by a line, five symlinks are retargeted
+        v = Volume(S, seed)
+        target = int(total * 0.015)
+        texts = [(p, n) for p, n in medium if p.endswith((".csv", ".log", ".jsonl", ".sql", ".tsv", ".md", ".txt"))]
+        r.shuffle(texts)
+        grown = before = 0
+        nf = 0
+        for p, n in texts:  # files of ~1.5 % of the data, each grown by a twentieth
+            if before >= target:
+                break
+            if n > target - before + (16 << 20):
+                continue
+            j.backup(S, p)
+            _writable(S / p)
+            v.noise.r = v.mt = rr = random.Random(f"{seed}:modify:{p}")
+            with open(S / p, "ab") as f:
+                for ch in v.pools.chunks(TEXT_EXT[p.rsplit(".", 1)[1]], max(4096, n // 20), rr):
+                    f.write(ch)
+            os.utime(S / p, (now, now))
+            before += n
+            grown += os.path.getsize(S / p) - n
+            nf += 1
+        editable = [(p, n) for p, n in small if p.endswith((".rs", ".py", ".c", ".h", ".go", ".java", ".js", ".ts", ".sh",
+                                                            ".toml", ".md", ".txt", ".log", ".csv"))]
+        for p, n in r.sample(editable, min(len(editable), max(1, len(small) // 100))):
+            j.backup(S, p)
+            _writable(S / p)
+            line = f"\n# edited by the change set's modify step\n".encode() + b"x" * r.randint(1, 512)
+            with open(S / p, "ab") as f:
+                f.write(line)
+            os.utime(S / p, (now, now))
+            before += n
+            grown += len(line)
+            nf += 1
+        links = sorted(q.name for q in (S / "links/rel").iterdir()) if (S / "links/rel").is_dir() else []
+        for name in r.sample(links, min(5, len(links))):
+            rel = f"links/rel/{name}"
+            j.add({"op": "symlink", "path": rel, "target": os.readlink(S / rel)})
+            (S / rel).unlink()
+            (S / rel).symlink_to("../../every-type/inventory.csv")
+        rep.update(files=nf, symlinks=min(5, len(links)), bytes_before=before, bytes_after=before + grown, bytes_grown=grown)
+    elif step == "add":
+        # a new project drop of mixed kinds (~1 % of the data) and new small files
+        top = "changes"
+        if (S / top).exists():
+            raise SystemExit(f"error: {S / top} exists already — reset the tree first")
+        j.add({"op": "remove", "path": top})
+        v = Volume(S, seed + 1)
+        items, k, planned, target = [], 0, 0, int(total * 0.01)
+        kinds = ("csv", "log", "jsonl", "xml", "docx", "pdf", "png", "zip", "sqlite")
+        while planned < target:
+            kind = kinds[k % len(kinds)]
+            n = min(_log_uniform(r, 256 << 10, 64 << 20), target - planned + (64 << 10))
+            rel = f"{top}/added/{kind}/{r.choice(_IDENT)}-{k:04d}.{kind}"
+            op = ("text" if kind in TEXT_EXT else "archive" if kind == "zip" else kind)
+            items.append((op, rel, n, kind if op in ("text", "archive") else None, 0o644))
+            planned += n
+            k += 1
+        for i in range(max(10, len(small) // 200)):
+            ext = r.choice(("rs", "py", "md", "json", "yaml"))
+            rel = f"{top}/added/small/{i % 7}/{r.choice(_IDENT)}-{i:05d}.{ext}"
+            items.append(("src" if ext in SRC_EXT else "text", rel, r.randint(64, 16 << 10), ext, 0o644))
+        nbytes = sum(exec_item(v, it) for it in items)
+        for dp, dn, fn in os.walk(S / top):
+            for n in fn:
+                os.utime(os.path.join(dp, n), (now, now))
+        ndirs = sum(1 for _ in (S / top).rglob("*") if _.is_dir()) + 1
+        for dp, dn, fn in os.walk(S / top, topdown=False):
+            os.utime(dp, (now, now))
+        rep.update(files=len(items), dirs=ndirs, bytes=nbytes)
+    elif step == "delete":
+        # 1 % of the small files, two medium ones
+        pick = r.sample(small, max(1, len(small) // 100)) + r.sample(medium, min(2, len(medium)))
+        nbytes = 0
+        for p, n in pick:
+            j.backup(S, p)
+            os.unlink(S / p)
+            nbytes += n
+        rep.update(files=len(pick), bytes=nbytes)
+    elif step == "rename":
+        # one leaf directory of the fan-out tree and five medium files move
+        leaves = sorted(str(q.relative_to(S)) for q in (S / "small/tree").glob("*/*/*") if q.is_dir())
+        leaves = [d for d in leaves if not j.touched(d) and not any(s.startswith(d + "/") for s in j.seen)]
+        moved_files = moved_bytes = 0
+        ndirs = 0
+        if leaves:
+            d = r.choice(leaves)
+            new = f"{os.path.dirname(d)}/renamed-{os.path.basename(d)}"
+            for q in (S / d).rglob("*"):
+                if q.is_file() and not q.is_symlink():
+                    moved_files += 1
+                    moved_bytes += q.stat().st_size
+            j.add({"op": "rename", "from": new, "to": d})
+            os.rename(S / d, S / new)
+            ndirs = 1
+        nf = 0
+        for p, n in r.sample(medium, min(5, len(medium))):
+            new = f"{os.path.dirname(p)}/renamed-{os.path.basename(p)}"
+            j.add({"op": "rename", "from": new, "to": p})
+            os.rename(S / p, S / new)
+            nf += 1
+            moved_bytes += n
+        rep.update(dirs=ndirs, files_in_dirs=moved_files, files=nf, bytes=moved_bytes)
+    elif step == "attrs":
+        # 0.5 % of the files get another mode, 20 small files a later mtime
+        nm = 0
+        modable = [(p, n) for p, n in files if n < (64 << 20)]  # a mode change is a changed file a delta carries
+        for p, n in r.sample(modable, min(len(modable), max(1, len(files) // 200))):
+            m = _stat.S_IMODE(os.lstat(S / p).st_mode)
+            new = r.choice([x for x in (0o600, 0o640, 0o444, 0o755) if x != m])
+            j.add({"op": "chmod", "path": p, "mode": m})
+            os.chmod(S / p, new)
+            nm += 1
+        rest = [(p, n) for p, n in small if not j.touched(p)]
+        nt = 0
+        for p, n in r.sample(rest, min(20, len(rest))):
+            s = os.lstat(S / p)
+            j.add({"op": "utime", "path": p, "atime_ns": s.st_atime_ns, "mtime_ns": s.st_mtime_ns})
+            os.utime(S / p, ns=(s.st_atime_ns, s.st_mtime_ns + 86400 * 10**9))
+            nt += 1
+        rep.update(modes=nm, touched=nt, bytes=0)
+    rep["at"] = _time.strftime("%Y-%m-%dT%H:%M:%SZ", _time.gmtime())
+    return rep
+
+
+def reset_tree(S: pathlib.Path, man: dict, undo: pathlib.Path) -> int:
+    """undo every journalled change, newest first, then the directories'
+    times and modes from the base index: the tree is the base again"""
+    jp = undo / "journal.jsonl"
+    ops = [_json.loads(l) for l in jp.read_text().splitlines()] if jp.exists() else []
+    for op in reversed(ops):
+        o = op["op"]
+        p = S / op.get("path", op.get("from", ""))
+        if o == "restore":
+            if p.is_symlink() or p.exists():
+                p.unlink()
+            p.parent.mkdir(parents=True, exist_ok=True)
+            _shutil.copy2(undo / op["backup"], p, follow_symlinks=False)
+        elif o == "symlink":
+            if p.is_symlink() or p.exists():
+                p.unlink()
+            p.symlink_to(op["target"])
+        elif o == "remove":
+            if p.exists():
+                _shutil.rmtree(p)
+        elif o == "rename":
+            if (S / op["from"]).exists():
+                os.rename(S / op["from"], S / op["to"])
+        elif o == "chmod":
+            if p.exists():
+                os.chmod(p, op["mode"])
+        elif o == "utime":
+            if p.exists():
+                os.utime(p, ns=(op["atime_ns"], op["mtime_ns"]))
+    base = load_index(undo / "base.index")
+    for rel, (t, size, mode, mtime, _) in sorted(base.items(), key=lambda kv: -kv[0].count("/")):
+        if t == "d" and (S / rel).is_dir():
+            os.chmod(S / rel, mode)
+            os.utime(S / rel, ns=(mtime, mtime))
+    if jp.exists():
+        jp.unlink()
+    _shutil.rmtree(undo / "files", ignore_errors=True)
+    return len(ops)
+
+
+def volume_main(a) -> int:
+    S = pathlib.Path(a.dir)
+    mp = _manifest_path(S, a.manifest)
+    undo = _undo_dir(mp)
+    say = lambda m: print(f"{S}: {m}", file=sys.stderr, flush=True)
+    save = lambda man: mp.write_text(_json.dumps(man, indent=1, ensure_ascii=False) + "\n")
+    if a.check or a.change or a.reset or a.change_report:
+        if not mp.is_file():
+            print(f"{S}: no manifest at {mp} — generate the tree with --size first", file=sys.stderr)
+            return 1
+        man = _json.loads(mp.read_text())
+    if a.check:
+        if a.size is not None:
+            want = volume_params(parse_size(a.size), a.seed, a.small_files)
+            if man.get("params") != want:
+                print(f"{S}: the manifest was made with other parameters: {man.get('params')} ≠ {want}", file=sys.stderr)
+                return 1
+        if not S.is_dir() or not (undo / "base.index").is_file():
+            print(f"{S}: the tree or its base index is not there", file=sys.stderr)
+            return 1
+        now = tree_stats(S, full=False)
+        cur = man.get("current", {})
+        for k in ("files", "dirs", "symlinks", "bytes"):
+            if now[k] != cur.get(k):
+                print(f"{S}: {k} {now[k]} ≠ the manifest's {cur.get(k)} — the tree is not the one it describes", file=sys.stderr)
+                return 1
+        print(f"{S}: matches its manifest ({cur['files']} files, {cur['bytes'] / GB:.2f} GB; "
+              f"change steps applied: {', '.join(c['step'] for c in man.get('applied', [])) or 'none'})")
+        return 0
+    if a.reset:
+        n = reset_tree(S, man, undo)
+        cmp = compare_index(load_index(undo / "base.index"), tree_index(S))
+        man["applied"] = []
+        man["current"] = tree_stats(S)
+        save(man)
+        if cmp["added"] or cmp["changed"] or cmp["deleted"]:
+            print(f"{S}: reset left differences from the base: {_json.dumps(cmp)}", file=sys.stderr)
+            return 1
+        print(_json.dumps({"reset": True, "undone": n, "entries": cmp["unchanged"],
+                           "files": man["current"]["files"], "bytes": man["current"]["bytes"]}))
+        return 0
+    if a.change_report:
+        cmp = compare_index(load_index(undo / "base.index"), tree_index(S))
+        cmp["steps"] = man.get("applied", [])
+        print(_json.dumps(cmp, ensure_ascii=False))
+        return 0
+    if a.change:
+        if a.change not in CHANGE_STEPS:
+            raise SystemExit(f"error: --change must be one of {', '.join(CHANGE_STEPS)}")
+        done = [c for c in man.get("applied", []) if c["step"] == a.change]
+        if done:
+            print(_json.dumps({**done[0], "already_applied": True}, ensure_ascii=False))
+            return 0
+        rep = change_step(S, a.change, man, undo)
+        man.setdefault("applied", []).append(rep)
+        man["current"] = tree_stats(S)
+        save(man)
+        say(", ".join(f"{k} {v}" for k, v in rep.items() if k not in ("step", "at")))
+        print(_json.dumps(rep, ensure_ascii=False))
+        return 0
+    total = parse_size(a.size)
+    if a.clean and S.exists():
+        _shutil.rmtree(S)
+    for p in (mp,):
+        if p.exists():
+            p.unlink()
+    _shutil.rmtree(undo, ignore_errors=True)
+    S.mkdir(parents=True, exist_ok=True)
+    info = build_volume(S, total, a.seed, a.small_files, a.jobs or min(8, os.cpu_count() or 1), say)
+    stats = tree_stats(S)
+    save_index(tree_index(S), undo / "base.index")
+    man = {"params": volume_params(total, a.seed, a.small_files), "built_at": _time.strftime("%Y-%m-%dT%H:%M:%SZ", _time.gmtime()),
+           **info, "base": stats, "current": stats, "applied": []}
+    save(man)
+    print(f"{S}: {stats['files']} files, {stats['dirs']} dirs, {stats['symlinks']} symlinks ({stats['dangling']} dangling), "
+          f"{stats['hardlinked']} hard-linked, {stats['sparse']} sparse, {stats['empty']} empty, "
+          f"{stats['bytes'] / GB:.2f} GB apparent / {stats['allocated'] / GB:.2f} GB allocated, "
+          f"depth {stats['max_depth']}, {len(stats['mix'])} extensions — manifest {mp}")
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(
         prog="ao-make-testdata",
-        usage="ao-make-testdata <dir> [--scale tiny|small|demo|big] [--seed N] [--clean]",
+        usage=("ao-make-testdata <dir> [--scale tiny|small|demo|big] [--seed N] [--clean]\n"
+               "       ao-make-testdata <dir> --size 20G [--small-files N] [--seed N] [--clean] [--manifest F]\n"
+               "       ao-make-testdata <dir> --check [--size 20G --seed N] | --reset | --change STEP | --change-report"),
         description="create a test source tree with shape and variety",
     )
     ap.add_argument("dir", help="where the tree is written")
@@ -492,11 +1784,32 @@ def main() -> int:
     ap.add_argument("--step", type=int, metavar="N",
                     help="apply edit step N (1..10) to the existing tree instead of building it")
     ap.add_argument("--steps", action="store_true", help="list the edit steps and exit")
+    ap.add_argument("--size", metavar="SIZE",
+                    help="a VOLUME tree of this size (20G, 500M, 2GiB): the every-type tree plus a corpus of "
+                         "many file types and sizes, with a manifest beside it")
+    ap.add_argument("--small-files", type=int, default=0, metavar="N",
+                    help="with --size: how many small files (default: 220000 per 20 GB, at least 2000)")
+    ap.add_argument("--manifest", metavar="FILE", help="the volume manifest (default: <dir>.manifest.json)")
+    ap.add_argument("--check", action="store_true",
+                    help="exit 0 when the volume tree is the one its manifest describes (with --size/--seed: "
+                         "made with those parameters too)")
+    ap.add_argument("--jobs", type=int, default=0, metavar="N",
+                    help="with --size: writer processes (default: the cores, at most 8) — the tree is the same for any N")
+    ap.add_argument("--reset", action="store_true",
+                    help="undo every change step applied to a volume tree: it is its base state again")
+    ap.add_argument("--change", metavar="STEP",
+                    help="apply ONE deterministic change step to a volume tree, for a delta: "
+                         "modify | add | delete | rename | attrs (together ~3%% of the data)")
+    ap.add_argument("--change-report", action="store_true",
+                    help="what a crawl diff must find: the volume tree compared with its base "
+                         "(added, changed, deleted, unchanged entries) and the change steps applied")
     if "--steps" in sys.argv:
         for i, (kind, what, _) in enumerate(STEPS, 1):
             print(f"{i:2d}  {kind:<9} {what}")
         return 0
     a = ap.parse_args()
+    if a.size is not None or a.check or a.reset or a.change or a.change_report:
+        return volume_main(a)
     S = pathlib.Path(a.dir)
     if a.step is not None:
         if not S.is_dir():

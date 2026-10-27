@@ -11,6 +11,12 @@ Two forms live here:
 
 * **`bin/`** — dependency-free commands (`ao-make-source`,
   `ao-make-testdata`, `ao-keygen`, …), callable by NAME on PATH;
+  `ao-make-testdata --size 20G` writes a VOLUME tree (every file type and
+  size, ≥ 200 000 small files, a manifest beside it) and `--change
+  modify|add|delete|rename|attrs` / `--reset` the journalled change steps
+  of a delta; `ao-demo-step` runs one step of a demo scenario as a run of
+  its own (an operator's environment) and `ao-demo-check` checks a delta
+  against the change steps and reports a scenario's runs;
 * **`aoex-util`** — the family's Rust CLI (`aoex util <verb>`), for
   utility verbs that need more than shell: today `assert` (field
   assertions on a JSON document). Utility verbs are not test-only — an
