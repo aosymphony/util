@@ -8,6 +8,24 @@
         the crawl diff the delta pack/backup logged (PKMG1024I: "A added, C
         changed, D deleted, U unchanged"). Exit 1 when they differ.
 
+        --since NAME: against the mark NAME (`ao-make-testdata <source>
+        --mark NAME`) instead of the base — the delta of a later round.
+
+    ao-demo-check same <source> <restore>
+        THE RESTORE IS THE SOURCE TREE, entry for entry: the same paths, each
+        of the same type; a file of the same size, mode, mtime (to the
+        second) and bytes; a directory of the same mode; a symlink of the
+        same target. A fifo or a device is no entry a backup carries and is
+        not compared. Exit 1 on the first hundred differences, listed.
+
+    ao-demo-check location <chain> --from PACKAGE_ID
+        THE HEAD READS FROM PACKAGE_ID ON: the head package's files-location
+        (`packages/<n>/files-location.parquet`, read with ao-parq: per path
+        the package and container that hold its bytes) counted per package —
+        exit 1 when any path's bytes lie in a package before PACKAGE_ID (a
+        chain whose head was meant to stand on a synthetic full and the
+        increments after it, not on the packages the full replaced).
+
     ao-demo-check report <work> [--out FILE]
         THE SCENARIO'S RUNS: one row per step `ao-demo-step` recorded in
         <work>/runs.tsv — the run id, its status and duration as the engine
@@ -16,11 +34,14 @@
         on stdout (and in FILE).
 """
 import argparse
+import hashlib
 import datetime as dt
 import json
 import os
 import pathlib
 import re
+import shutil
+import stat
 import subprocess
 import sys
 
@@ -36,17 +57,18 @@ def gb(n) -> str:
 
 
 def delta(a) -> int:
-    rep = json.loads(subprocess.run([a.generator, a.source, "--change-report"], check=True,
-                                    capture_output=True, text=True).stdout)
+    rep = json.loads(subprocess.run([a.generator, a.source, "--change-report"] + (["--since", a.since] if a.since else []),
+                                    check=True, capture_output=True, text=True).stdout)
     text = pathlib.Path(a.log).read_text(errors="replace")
     hits = DIFF.findall(text)
     if not hits:
         print(f"no crawl diff (PKMG1024I) in {a.log} — was it a delta?", file=sys.stderr)
         return 1
     got = dict(zip(("added", "changed", "deleted", "unchanged"), map(int, hits[-1])))
-    print("the change steps:")
+    print("the change steps" + (f" (the report since the mark {a.since}):" if a.since else ":"))
     for s in rep.get("steps", []):
-        print("  " + s["step"] + ": " + ", ".join(f"{k} {v}" for k, v in s.items() if k not in ("step", "at")))
+        print("  " + s["step"] + (f" (round {s['round']})" if s.get("round") else "") + ": "
+              + ", ".join(f"{k} {v}" for k, v in s.items() if k not in ("step", "at", "round")))
     print(f"what they make a crawl diff find: {rep['added']} added ({rep['added_files']} files, {rep['added_dirs']} dirs), "
           f"{rep['changed']} changed ({rep['changed_files']} files, {rep['changed_dirs']} dirs whose entries changed, "
           f"{rep['changed_symlinks']} symlinks), {rep['deleted']} deleted ({rep['deleted_files']} files, "
@@ -60,6 +82,99 @@ def delta(a) -> int:
     if got["unchanged"] != rep["unchanged"]:
         print(f"note: unchanged {got['unchanged']} ≠ {rep['unchanged']} (entries the crawl does not carry)")
     print("the delta matches the change steps")
+    return 0
+
+
+def _entries(root: pathlib.Path) -> dict:
+    out = {}
+    base = str(root)
+    stack = [base]
+    while stack:
+        d = stack.pop()
+        with os.scandir(d) as it:
+            for e in it:
+                rel = e.path[len(base) + 1:]
+                st = e.stat(follow_symlinks=False)
+                if stat.S_ISLNK(st.st_mode):
+                    out[rel] = ("symlink", os.readlink(e.path))
+                elif stat.S_ISDIR(st.st_mode):
+                    out[rel] = ("dir", oct(stat.S_IMODE(st.st_mode)))
+                    stack.append(e.path)
+                elif stat.S_ISREG(st.st_mode):
+                    out[rel] = ("file", st.st_size, oct(stat.S_IMODE(st.st_mode)), int(st.st_mtime))
+    return out
+
+
+def _digest(p: str) -> str:
+    h = hashlib.blake2b(digest_size=20)
+    with open(p, "rb") as f:
+        for b in iter(lambda: f.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+def same(a) -> int:
+    src, dst = pathlib.Path(a.source), pathlib.Path(a.restore)
+    want, got = _entries(src), _entries(dst)
+    diffs = [f"missing in the restore: {k}" for k in sorted(want.keys() - got.keys())]
+    diffs += [f"not in the source: {k}" for k in sorted(got.keys() - want.keys())]
+    nbytes = 0
+    for k in sorted(want.keys() & got.keys()):
+        if want[k] != got[k]:
+            diffs.append(f"{k}: source {want[k]} ≠ restore {got[k]}")
+        elif want[k][0] == "file":
+            nbytes += want[k][1]
+            if _digest(str(src / k)) != _digest(str(dst / k)):
+                diffs.append(f"{k}: the bytes differ")
+        if len(diffs) >= 100:
+            break
+    kinds = {t: sum(1 for v in want.values() if v[0] == t) for t in ("file", "dir", "symlink")}
+    if diffs:
+        for d in diffs[:100]:
+            print(d, file=sys.stderr)
+        print(f"MISMATCH: the restore {dst} is not the source {src} ({len(diffs)}{'+' if len(diffs) >= 100 else ''} differences)",
+              file=sys.stderr)
+        return 1
+    print(f"the restore is the source tree: {len(want)} entries ({kinds['file']} files, {kinds['dir']} dirs, "
+          f"{kinds['symlink']} symlinks), {gb(nbytes)} compared byte for byte")
+    return 0
+
+
+def _pkg_no(pid: str) -> int:
+    m = re.search(r"(\d+)$", pid.strip())
+    if not m:
+        raise SystemExit(f"ao-demo-check: {pid!r} is no package id")
+    return int(m.group(1))
+
+
+def location(a) -> int:
+    pk = pathlib.Path(a.chain) / "packages"
+    dirs = sorted((d for d in pk.iterdir() if d.is_dir() and d.name.isdigit()), key=lambda d: int(d.name)) if pk.is_dir() else []
+    if not dirs:
+        print(f"no packages in {a.chain}", file=sys.stderr)
+        return 1
+    head = dirs[-1]
+    frm = a.from_package
+    if os.path.isfile(frm):
+        frm = pathlib.Path(frm).read_text().strip()
+    first = _pkg_no(frm)
+    parq = [shutil.which("ao-parq")] if shutil.which("ao-parq") else ["aoex", "parq"]
+    out = subprocess.run(parq + ["read", "--file", str(head / "files-location.parquet"), "--columns", "package_id"],
+                         check=True, capture_output=True, text=True).stdout
+    counts = {}
+    for line in out.splitlines():
+        if line.strip():
+            pid = json.loads(line)["package_id"]
+            counts[pid] = counts.get(pid, 0) + 1
+    rows = sum(counts.values())
+    print(f"the head (package {head.name}) — {rows} paths, their bytes in: "
+          + ", ".join(f"{p} {n}" for p, n in sorted(counts.items(), key=lambda kv: _pkg_no(kv[0]))))
+    older = {p: n for p, n in counts.items() if _pkg_no(p) < first}
+    if older:
+        print(f"MISMATCH: {sum(older.values())} path(s) still read from packages before {frm}: "
+              + ", ".join(f"{p} {n}" for p, n in older.items()), file=sys.stderr)
+        return 1
+    print(f"the head reads only from {frm} and the packages after it")
     return 0
 
 
@@ -125,11 +240,19 @@ def main() -> int:
     d.add_argument("source")
     d.add_argument("log")
     d.add_argument("--generator", default="ao-make-testdata")
+    d.add_argument("--since", help="the mark the change report starts from (default: the base)")
+    lo = sub.add_parser("location")
+    lo.add_argument("chain")
+    lo.add_argument("--from", dest="from_package", required=True,
+                    help="the first package the head may read from: an id (pkg-000003) or a file holding one")
+    m = sub.add_parser("same")
+    m.add_argument("source")
+    m.add_argument("restore")
     r = sub.add_parser("report")
     r.add_argument("work")
     r.add_argument("--out")
     a = ap.parse_args()
-    return delta(a) if a.what == "delta" else report(a)
+    return {"delta": delta, "same": same, "location": location}.get(a.what, report)(a)
 
 
 if __name__ == "__main__":

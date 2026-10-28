@@ -29,8 +29,9 @@ Two forms live here:
   `--seed`, `--keep`, `--adopt`, `--need-free-gb`; a knob not given is the default
   layout), with its run card `specs/run/wf/base/testdata.yaml`. The demos'
   layouts are parameter policies of it that the demos set (`demo-source-1`
-  for pkmg's demo-pkmg-1 and prot's demo-prot-ba-re-vf-1, `demo-source-2`
-  for demo-prot-ba-re-vf-2, `demo-source-ba-sy-vf` for demo-prot-ba-sy-vf). Utility verbs are not test-only — an
+  for the 5 GB demos, `-5`, and `demo-source-2` for their 1 GB presets,
+  `-1`: prot's demo-prot-ba-re-vf and demo-prot-ba-sy-ba-re-vf, pkmg's
+  demo-pkmg-pa-un-vf and demo-pkmg-pa-sy-pa-un-vf). Utility verbs are not test-only — an
   assertion is as at home in a verify step or any workflow as in a
   scenario.
 

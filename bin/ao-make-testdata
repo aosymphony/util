@@ -26,6 +26,9 @@ about either.
                                                   one change step of a delta, journalled
            ao-make-testdata <dir> --reset         undo the change steps: the base again
            ao-make-testdata <dir> --change-report what a crawl diff must find now
+           ao-make-testdata <dir> --change STEP --round N   … of a later round (N ≥ 2)
+           ao-make-testdata <dir> --mark NAME     remember the tree as it is now
+           ao-make-testdata <dir> --change-report --since NAME   … since that mark
 
   tiny   ~40 files, a few KB     every shape, almost no content
   small  ~40 files, ~0.3 MB      enough to browse, fast to pack
@@ -57,6 +60,7 @@ import io
 import os
 import pathlib
 import random
+import re
 import sys
 import tarfile
 import zipfile
@@ -530,6 +534,15 @@ def summary(S: pathlib.Path) -> str:
 # puts the base back — content, modes, times — and a scenario run twice
 # packs the same delta twice. `--change-report` compares the tree with its
 # base index: the added · changed · deleted entries a delta must find.
+#
+# LATER ROUNDS (`--round N`, N ≥ 2; 2026-10-28, for a delta on top of a
+# delta — a synthetic full and the increments after it): the five steps
+# again, each on paths no earlier step touched, with a seed, a later mtime
+# and an add directory (`changes-N`) of the round's own; journalled like
+# round 1, so `--reset` undoes every round. `--mark NAME` saves the tree's
+# index as it is now (beside the base index), and `--change-report --since
+# NAME` compares the tree with that mark instead of the base: what a delta
+# backed up after the mark must find. `--reset` drops the marks.
 
 import json as _json
 import shutil as _shutil
@@ -1672,12 +1685,14 @@ def _walk_files(S: pathlib.Path):
     return out
 
 
-def change_step(S: pathlib.Path, step: str, man: dict, undo: pathlib.Path) -> dict:
+def change_step(S: pathlib.Path, step: str, man: dict, undo: pathlib.Path, rnd: int = 1) -> dict:
     seed = man["params"]["seed"]
     total = man["params"]["size"]
-    r = random.Random(f"{seed}:change:{step}")
+    # round 1 draws as it always did; a later round draws anew
+    r = random.Random(f"{seed}:change:{step}" if rnd == 1 else f"{seed}:change:{step}:{rnd}")
     j = Journal(undo)
-    now = EPOCH_2026 + 330 * 86400 + CHANGE_STEPS.index(step) * 3600  # after every base mtime, fixed
+    # after every base mtime, fixed — a later round a week later each
+    now = EPOCH_2026 + 330 * 86400 + (rnd - 1) * 7 * 86400 + CHANGE_STEPS.index(step) * 3600
     files = [(p, n) for p, n, links in _walk_files(S) if links == 1 and not j.touched(p)]
     medium = [(p, n) for p, n in files if p.startswith("projects/") and not p.endswith(".img")]
     small = [(p, n) for p, n in files if p.startswith(("small/tree/", "small/wide/"))]
@@ -1719,6 +1734,8 @@ def change_step(S: pathlib.Path, step: str, man: dict, undo: pathlib.Path) -> di
             grown += len(line)
             nf += 1
         links = sorted(q.name for q in (S / "links/rel").iterdir()) if (S / "links/rel").is_dir() else []
+        if rnd > 1:  # a link an earlier round retargeted would show no change
+            links = [n for n in links if not j.touched(f"links/rel/{n}")]
         for name in r.sample(links, min(5, len(links))):
             rel = f"links/rel/{name}"
             j.add({"op": "symlink", "path": rel, "target": os.readlink(S / rel)})
@@ -1727,7 +1744,7 @@ def change_step(S: pathlib.Path, step: str, man: dict, undo: pathlib.Path) -> di
         rep.update(files=nf, symlinks=min(5, len(links)), bytes_before=before, bytes_after=before + grown, bytes_grown=grown)
     elif step == "add":
         # a new project drop of mixed kinds (~1 % of the data) and new small files
-        top = "changes"
+        top = "changes" if rnd == 1 else f"changes-{rnd}"
         if (S / top).exists():
             raise SystemExit(f"error: {S / top} exists already — reset the tree first")
         j.add({"op": "remove", "path": top})
@@ -1805,6 +1822,8 @@ def change_step(S: pathlib.Path, step: str, man: dict, undo: pathlib.Path) -> di
             os.utime(S / p, ns=(s.st_atime_ns, s.st_mtime_ns + 86400 * 10**9))
             nt += 1
         rep.update(modes=nm, touched=nt, bytes=0)
+    if rnd > 1:
+        rep["round"] = rnd
     rep["at"] = _time.strftime("%Y-%m-%dT%H:%M:%SZ", _time.gmtime())
     return rep
 
@@ -1814,6 +1833,9 @@ def reset_tree(S: pathlib.Path, man: dict, undo: pathlib.Path) -> int:
     times and modes from the base index: the tree is the base again"""
     jp = undo / "journal.jsonl"
     ops = [_json.loads(l) for l in jp.read_text().splitlines()] if jp.exists() else []
+    for m in undo.glob("mark-*.index"):  # a mark is a state the reset leaves
+        m.unlink()
+    man.pop("marks", None)
     for op in reversed(ops):
         o = op["op"]
         p = S / op.get("path", op.get("from", ""))
@@ -1936,7 +1958,7 @@ def volume_main(a) -> int:
     undo = _undo_dir(mp)
     say = lambda m: print(f"{S}: {m}", file=sys.stderr, flush=True)
     save = lambda man: mp.write_text(_json.dumps(man, indent=1, ensure_ascii=False) + "\n")
-    if a.check or a.change or a.reset or a.change_report:
+    if a.check or a.change or a.reset or a.change_report or a.mark:
         if not mp.is_file():
             print(f"{S}: no manifest at {mp} — generate the tree with --size first", file=sys.stderr)
             return 1
@@ -1971,19 +1993,38 @@ def volume_main(a) -> int:
         print(_json.dumps({"reset": True, "undone": n, "entries": cmp["unchanged"],
                            "files": man["current"]["files"], "bytes": man["current"]["bytes"]}))
         return 0
+    if a.mark:
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", a.mark):
+            raise SystemExit(f"error: --mark {a.mark!r}: a name of letters, digits, '.', '_', '-'")
+        idx = tree_index(S)
+        save_index(idx, undo / f"mark-{a.mark}.index")
+        man.setdefault("marks", {})[a.mark] = {"at": _time.strftime("%Y-%m-%dT%H:%M:%SZ", _time.gmtime()),
+                                               "after": [c["step"] + (f"@{c['round']}" if c.get("round") else "")
+                                                         for c in man.get("applied", [])], "entries": len(idx)}
+        save(man)
+        print(_json.dumps({"mark": a.mark, **man["marks"][a.mark]}, ensure_ascii=False))
+        return 0
     if a.change_report:
-        cmp = compare_index(load_index(undo / "base.index"), tree_index(S))
+        ref = undo / (f"mark-{a.since}.index" if a.since else "base.index")
+        if not ref.is_file():
+            print(f"{S}: no mark {a.since!r} (set it with --mark {a.since})" if a.since else f"{S}: no base index", file=sys.stderr)
+            return 1
+        cmp = compare_index(load_index(ref), tree_index(S))
+        if a.since:
+            cmp["since"] = a.since
         cmp["steps"] = man.get("applied", [])
         print(_json.dumps(cmp, ensure_ascii=False))
         return 0
     if a.change:
         if a.change not in CHANGE_STEPS:
             raise SystemExit(f"error: --change must be one of {', '.join(CHANGE_STEPS)}")
-        done = [c for c in man.get("applied", []) if c["step"] == a.change]
+        if a.round < 1:
+            raise SystemExit("error: --round must be 1 or more")
+        done = [c for c in man.get("applied", []) if c["step"] == a.change and c.get("round", 1) == a.round]
         if done:
             print(_json.dumps({**done[0], "already_applied": True}, ensure_ascii=False))
             return 0
-        rep = change_step(S, a.change, man, undo)
+        rep = change_step(S, a.change, man, undo, a.round)
         man.setdefault("applied", []).append(rep)
         man["current"] = tree_stats(S)
         save(man)
@@ -2092,6 +2133,13 @@ def main() -> int:
     ap.add_argument("--change", metavar="STEP",
                     help="apply ONE deterministic change step to a volume tree, for a delta: "
                          "modify | add | delete | rename | attrs (together ~3%% of the data)")
+    ap.add_argument("--round", type=int, default=1, metavar="N",
+                    help="with --change: the round of change steps (default 1); a later round changes paths no "
+                         "earlier step touched, with a seed and a later mtime of its own")
+    ap.add_argument("--mark", metavar="NAME",
+                    help="save the volume tree's index as it is now under NAME (beside the base index)")
+    ap.add_argument("--since", metavar="NAME",
+                    help="with --change-report: compare with the mark NAME instead of the base")
     ap.add_argument("--change-report", action="store_true",
                     help="what a crawl diff must find: the volume tree compared with its base "
                          "(added, changed, deleted, unchanged entries) and the change steps applied")
@@ -2100,7 +2148,7 @@ def main() -> int:
             print(f"{i:2d}  {kind:<9} {what}")
         return 0
     a = ap.parse_args()
-    if a.size is not None or a.check or a.reset or a.change or a.change_report:
+    if a.size is not None or a.check or a.reset or a.change or a.change_report or a.mark:
         return volume_main(a)
     S = pathlib.Path(a.dir)
     if a.step is not None:
