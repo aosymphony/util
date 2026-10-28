@@ -16,13 +16,20 @@ Two forms live here:
   modify|add|delete|rename|attrs` / `--reset` the journalled change steps
   of a delta; `ao-demo-step` runs one step of a demo scenario as a run of
   its own (an operator's environment, keeping an operator's
-  `AO_PLUGIN_DIR`/`AO_*_WF_DIR`; `--need-free-gb N --plus-size SIZE`
+  `AO_PLUGIN_DIR`/`AO_*_WF_DIR`; `--need-free-gb N --plus-size SIZE` or `--plus-tree DIR`
   refuses a step that would not leave N GB beside the tree it writes)
   and `ao-demo-check` checks a delta
   against the change steps and reports a scenario's runs;
 * **`aoex-util`** — the family's Rust CLI (`aoex util <verb>`), for
-  utility verbs that need more than shell: today `assert` (field
-  assertions on a JSON document). Utility verbs are not test-only — an
+  utility verbs that need more than shell: `assert` (field
+  assertions on a JSON document) and `testdata` — the test data
+  generator as a command, every layout knob a parameter (`--target`,
+  `--size`, `--files`, `--mix KIND=W,…`, `--size-distribution
+  small=S,medium=M,large=L`, `--small-max`, `--medium-max`, `--depth`,
+  `--seed`, `--keep`, `--adopt`, `--need-free-gb`; a knob not given is the default
+  layout), with its run card `specs/run/wf/base/testdata.yaml`. The demos'
+  layouts are example cards of it in the families whose demos they serve
+  (ao-prot `testdata-demo-prot-1|2`, ao-pkmg `testdata-demo-pkmg-1`). Utility verbs are not test-only — an
   assertion is as at home in a verify step or any workflow as in a
   scenario.
 
@@ -68,7 +75,7 @@ git tag:
 - **rust-dependents:** none — no downstream repo (family) imports a
   `util` crate; consumers call the commands on PATH instead.
 
-Not part of the workflow graph — no cards here and no `aoex util`
-edges in the wf specs. The `bin/` commands do appear inside other
+One card here: `testdata` (the generator; group `prove`). The demo
+example cards of other families call `aoex util testdata`. The `bin/` commands do appear inside other
 repos' workflow steps by NAME (`ao-make-source …`), but those are
 PATH utility calls, not family-verb edges in the graph.

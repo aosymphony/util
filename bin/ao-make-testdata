@@ -1071,15 +1071,132 @@ NAMES_SET = ("names/" + "l" * 251 + ".txt",
              "names/UPPER.TXT", "names/upper.txt", "names/no-extension", "names/many.dots.in.the.name.tar.gz.txt")
 
 
-def plan_volume(total: int, seed: int, small_files: int) -> list:
+# ── THE LAYOUT: what the corpus is made of (2026-10-28, `aoex util testdata`) ──
+# Every knob is optional; a knob not given draws exactly what the generator
+# always drew, so a tree made without any keeps its manifest (and --check).
+MIX_GROUPS = {
+    "text": ("txt", "md", "csv", "tsv", "json", "jsonl", "yaml", "xml", "html", "log", "sql", "toml"),
+    "source": ("rs", "py", "c", "h", "go", "java", "js", "ts", "sh", "src"),
+    "binary": ("bin", "so", "dat"),
+    "image": ("png", "jpg"),
+    "office": ("docx", "xlsx", "pptx", "pdf"),
+    "archive": ("zip", "tar.gz", "tar.zst"),
+    "database": ("sqlite", "parquet"),
+}
+# kinds that are no extension: the shapes of the tree
+MIX_SHAPES = ("sparse", "empty", "hardlink", "symlink", "names", "deep", "every-type")
+
+
+def mix_kinds() -> list:
+    exts = {e for e, _ in SMALL_MIX} | {e for e, _, _ in MEDIUM_MIX}
+    return sorted(exts | set(MIX_GROUPS) | set(MIX_SHAPES))
+
+
+def parse_mix(spec: str) -> dict:
+    """`kind=weight,…` — a weight MULTIPLIES the kind's default amount (1 =
+    as always, 0 = none, 3 = three times as many); a kind is an extension
+    (csv, docx, sqlite …), a group (text source binary image office archive
+    database) or a shape (sparse empty hardlink symlink names deep
+    every-type). An extension's own weight wins over its group's."""
+    out = {}
+    known = set(mix_kinds())
+    for part in (x.strip() for x in spec.split(",") if x.strip()):
+        k, sep, w = part.partition("=")
+        k = k.strip().lower()
+        if not sep or k not in known:
+            raise SystemExit(f"error: --mix {part!r}: kind=weight with a kind of: {', '.join(mix_kinds())}")
+        try:
+            v = float(w)
+        except ValueError:
+            raise SystemExit(f"error: --mix {part!r}: the weight is a number (0, 0.5, 1, 3)")
+        if v < 0:
+            raise SystemExit(f"error: --mix {part!r}: a weight is 0 or more")
+        out[k] = v
+    return out
+
+
+def parse_dist(spec: str) -> dict:
+    """`small=S,medium=M,large=L` — the shares of the bytes (normalized)."""
+    out = {}
+    for part in (x.strip() for x in spec.split(",") if x.strip()):
+        k, sep, w = part.partition("=")
+        k = k.strip().lower()
+        if not sep or k not in ("small", "medium", "large"):
+            raise SystemExit(f"error: --size-distribution {part!r}: small=S,medium=M,large=L (shares of the bytes)")
+        try:
+            out[k] = float(w)
+        except ValueError:
+            raise SystemExit(f"error: --size-distribution {part!r}: a share is a number")
+        if out[k] < 0:
+            raise SystemExit(f"error: --size-distribution {part!r}: a share is 0 or more")
+    t = sum(out.values())
+    if not out or t <= 0:
+        raise SystemExit("error: --size-distribution: give at least one share above 0")
+    return {k: out.get(k, 0.0) / t for k in ("small", "medium", "large")}
+
+
+class Layout:
+    """The layout knobs of a volume tree; `params()` names only those given."""
+
+    def __init__(self, small_files: int = 0, small_max: int = 0, medium_max: int = 0, files: int = 0,
+                 mix: str = "", dist: str = "", depth: int = 0):
+        self.small_files, self.small_max, self.medium_max, self.files = small_files, small_max, medium_max, files
+        self.mix_spec = ",".join(f"{k}={v:g}" for k, v in sorted(parse_mix(mix).items())) if mix else ""
+        self.mix = parse_mix(self.mix_spec) if self.mix_spec else {}
+        self.dist = parse_dist(dist) if dist else None
+        self.dist_spec = ",".join(f"{k}={v:.4g}" for k, v in self.dist.items()) if self.dist else ""
+        self.depth = depth
+
+    def w(self, kind: str) -> float:
+        """the multiplier of a kind: its own, else its group's, else 1"""
+        if kind in self.mix:
+            return self.mix[kind]
+        for g, members in MIX_GROUPS.items():
+            if kind in members and g in self.mix:
+                return self.mix[g]
+        return 1.0
+
+    def params(self) -> dict:
+        return {**({"small_max": self.small_max} if self.small_max else {}),
+                **({"medium_max": self.medium_max} if self.medium_max else {}),
+                **({"files": self.files} if self.files else {}),
+                **({"mix": self.mix_spec} if self.mix_spec else {}),
+                **({"size_distribution": self.dist_spec} if self.dist_spec else {}),
+                **({"depth": self.depth} if self.depth else {})}
+
+
+def _small_cap(mean: float) -> int:
+    """the cap c of a log-uniform draw over [48, c] whose mean is `mean`"""
+    import math
+    lo, hi = 64.0, float(64 << 20)
+    m = lambda c: (c - 48) / math.log(c / 48)
+    if m(lo) >= mean:
+        return int(lo)
+    for _ in range(80):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if m(mid) < mean else (lo, mid)
+    return int(lo)
+
+
+def plan_volume(total: int, seed: int, small_files: int, small_max: int = 0, medium_max: int = 0,
+                lay: "Layout" = None) -> list:
     """THE PLAN: every file of the corpus as (op, rel, size, arg, mode),
-    drawn from the seed in a fixed order. Executing an item depends on
+    drawn from the seed in a fixed order. The LAYOUT (`lay`, every knob
+    optional) says what it is made of: `small_max` / `medium_max` cap the
+    drawn size of a small / a medium file (more files of the same bytes),
+    `mix` weighs the kinds, `dist` shares the bytes between small, medium
+    and large files, `depth` is the deep chain's. A knob not given draws
+    exactly what the generator always drew. Executing an item depends on
     the item alone (its own generator, seeded by its path), so the plan
     can be written by any number of workers and comes out the same."""
+    lay = lay or Layout(small_files, small_max, medium_max)
+    small_files, small_max, medium_max = lay.small_files, lay.small_max, lay.medium_max
     r = random.Random(f"{seed}:volume")
     f = total / (20 * GB)
     items = []
-    big = lambda b: max(8 << 20, int(b * f))
+    # the large files' scale: the volume's (f), or their share of the bytes
+    g = f if lay.dist is None else lay.dist["large"] * total / (7.5 * (1 << 30))
+    big = lambda b: max(8 << 20, int(b * g))
     # large: a few files of 1–4 GB at 20G
     disk = big(2 << 30)
     # a VM's disk: a REAL xfs filesystem image (sparse) — what a filesystem
@@ -1094,16 +1211,27 @@ def plan_volume(total: int, seed: int, small_files: int) -> list:
     items.append(("text", "large/telemetry-2026.csv", big(1 << 30), "csv", 0o644))
     # small: very many small files — a wide directory, a fan-out tree, a deep chain
     n_small = small_files if small_files > 0 else max(2000, int(220_000 * f))
-    exts = [e for e, w in SMALL_MIX for _ in range(w)]
+    if lay.mix:
+        exts = [e for e, w in SMALL_MIX for _ in range(round(w * lay.w(e) * 4))]
+        if not exts:
+            raise SystemExit("error: --mix leaves no kind for the small files (give one a weight above 0)")
+    else:
+        exts = [e for e, w in SMALL_MIX for _ in range(w)]
     wide = min(20_000, n_small // 10)
-    deep = 64
+    deep = lay.depth or 64
+    if lay.w("deep") == 0:
+        deep = 0
+    n_small = max(n_small, deep + 1)
+    if lay.dist is not None and not small_max:
+        # the small files' share of the bytes sets how large one is drawn
+        small_max = _small_cap(max(48.0, lay.dist["small"] * total / max(1, n_small - deep)))
     leaves = [f"small/tree/{a:02x}/{b:x}/{c}" for a in range(32) for b in range(16) for c in "abcdefgh"]
     modes = (0o644,) * 12 + (0o600, 0o640, 0o444)
     for i in range(n_small - deep):
         d = "small/wide" if i < wide else leaves[(i - wide) % len(leaves)]
         ext = r.choice(exts)
         name = f"{r.choice(_IDENT)}-{r.choice(_IDENT)}-{i:06d}"
-        n = _log_uniform(r, 48, 32 << 10)
+        n = _log_uniform(r, 48, small_max or (32 << 10))
         mode = r.choice(modes)
         if ext == "empty":
             items.append(("empty", f"{d}/{name}.txt", 0, None, 0o644))
@@ -1119,16 +1247,24 @@ def plan_volume(total: int, seed: int, small_files: int) -> list:
     for k in range(1, deep + 1):
         d += f"/level-{k:02d}"
         items.append(("text", f"{d}/at-depth-{k:02d}.txt", 40 + k, "txt", 0o644))
-    for rel in NAMES_SET:
-        items.append(("text", rel, r.randint(10, 4000), "txt", 0o644))
+    if lay.w("names") > 0:
+        for rel in NAMES_SET:
+            items.append(("text", rel, r.randint(10, 4000), "txt", 0o644))
     # medium: every kind, 256 KB … its cap
+    sparse_on = lay.w("sparse") > 0
     planned = sum(it[2] for it in items) + 3 * (1 << 20)
-    budget = max(0, total - planned - int(900_000_000 * f))  # the sparse/ files below
+    budget = max(0, total - planned - (int(900_000_000 * f) if sparse_on else 0))  # the sparse/ files below
+    shares = {ext: share for ext, share, _ in MEDIUM_MIX}
+    if lay.mix:
+        w = {ext: share * lay.w("sparse" if ext == "img" else ext) for ext, share in shares.items()}
+        t = sum(w.values())
+        shares = {ext: v * sum(shares.values()) / t for ext, v in w.items()} if t > 0 else {e: 0.0 for e in w}
     med = []
-    for ext, share, cap in MEDIUM_MIX:
+    for ext, _share, cap in MEDIUM_MIX:
+        share = shares[ext]
         left = int(budget * share)
         while left > 0:
-            n = min(_log_uniform(r, 256 << 10, 192 << 20), cap, max(left, 64 << 10))
+            n = min(_log_uniform(r, 256 << 10, medium_max or (192 << 20)), cap, max(left, 64 << 10))
             med.append((ext, n))
             left -= n
     r.shuffle(med)
@@ -1160,6 +1296,8 @@ def plan_volume(total: int, seed: int, small_files: int) -> list:
             items.append(("sparse", f"{sub}/images-vm/{name}.img", n,
                           sorted(((r.randrange(0, max(1, n - (1 << 20)))) & ~0xFFF, 64 << 10, "noise") for _ in range(4)), 0o644))
     # sparse: holes only, data at the end, scattered
+    if not sparse_on:
+        return items
     hs, ts, ss = (max(1 << 20, int(b * f)) for b in (256 << 20, 128 << 20, 512 << 20))
     items.append(("sparse", "sparse/holes-only.img", hs, [], 0o644))
     items.append(("sparse", "sparse/tail-only.img", ts, [(ts - 4096, 4096, "end")], 0o644))
@@ -1239,10 +1377,13 @@ def _worker_run(batch):
     return n, len(batch), sorted(_WORKER.notes)
 
 
-def build_volume(S: pathlib.Path, total: int, seed: int, small_files: int, jobs: int, say) -> dict:
+def build_volume(S: pathlib.Path, total: int, seed: int, small_files: int, jobs: int, say,
+                 lay: "Layout" = None) -> dict:
     t0 = _time.time()
+    lay = lay or Layout(small_files)
     # 1. the every-type tree — every shape a filesystem has
-    build(S / "every-type", SCALES["demo"], seed)
+    if lay.w("every-type") > 0:
+        build(S / "every-type", SCALES["demo"], seed)
     for dp, dn, fn in os.walk(S / "every-type"):  # its files' times from the seed too
         for n in fn:
             p = os.path.join(dp, n)
@@ -1250,7 +1391,25 @@ def build_volume(S: pathlib.Path, total: int, seed: int, small_files: int, jobs:
                 t = EPOCH_2026 + random.Random(f"{seed}:mtime:{os.path.relpath(p, S)}").randrange(300 * 86400)
                 os.utime(p, (t, t))
     # 2. the corpus, from its plan, by `jobs` workers (biggest first)
-    items = plan_volume(total, seed, small_files)
+    nh = round(200 * lay.w("hardlink"))
+    nsym = lay.w("symlink")
+    if lay.files:
+        # ABOUT N FILES: the small files are what is left once the fixed
+        # sets (the every-type tree, the hard links' extra names) and the
+        # medium and large files are counted — the medium count depends on
+        # the small files' bytes, so the count settles in a few rounds
+        fixed = sum(len(fn) for _, _, fn in os.walk(S / "every-type")) + nh
+        n = max(2000, lay.files - fixed)
+        for _ in range(4):
+            lay.small_files = n
+            items = plan_volume(total, seed, 0, lay=lay)
+            others = len(items) - n
+            nxt = max(100, lay.files - fixed - others)
+            if nxt == n:
+                break
+            n = nxt
+        lay.small_files = n
+    items = plan_volume(total, seed, 0, lay=lay)
     order = sorted(range(len(items)), key=lambda i: -items[i][2] if items[i][2] >= (8 << 20) else 0)
     batches, cur = [], []
     for i in order:
@@ -1282,28 +1441,29 @@ def build_volume(S: pathlib.Path, total: int, seed: int, small_files: int, jobs:
     # 3. links: hard links and symlinks of every kind (on the written tree)
     files = sorted(str(p.relative_to(S)) for p in (S / "small/tree").rglob("*") if p.is_file())
     lr = random.Random(f"{seed}:links")
-    for k, rel in enumerate(lr.sample(files, min(200, len(files)))):
+    for k, rel in enumerate(lr.sample(files, min(nh, len(files)))):
         q = S / f"links/hard/{k:03d}-{os.path.basename(rel)}"
         q.parent.mkdir(parents=True, exist_ok=True)
         os.link(S / rel, q)
-    for k, rel in enumerate(lr.sample(files, min(500, len(files)))):
+    for k, rel in enumerate(lr.sample(files, min(round(500 * nsym), len(files)))):
         q = S / f"links/rel/{k:03d}-{os.path.basename(rel)}"
         q.parent.mkdir(parents=True, exist_ok=True)
         q.symlink_to(os.path.relpath(S / rel, q.parent))
-    for a in range(0, 32, 2):
+    for a in range(0, 32 if nsym > 0 else 0, 2):
         q = S / f"links/dirs/tree-{a:02x}"
         q.parent.mkdir(parents=True, exist_ok=True)
         q.symlink_to(f"../../small/tree/{a:02x}")
-    for k, rel in enumerate(lr.sample(files, min(10, len(files)))):
+    for k, rel in enumerate(lr.sample(files, min(round(10 * nsym), len(files)))):
         q = S / f"links/abs/{k:02d}-{os.path.basename(rel)}"
         q.parent.mkdir(parents=True, exist_ok=True)
         q.symlink_to((S / rel).resolve())
-    for k in range(10):
+    for k in range(round(10 * nsym)):
         q = S / f"links/dangling/gone-{k:02d}"
         q.parent.mkdir(parents=True, exist_ok=True)
         q.symlink_to(f"../nowhere/missing-{k:02d}.txt")
-    (S / "empty-dirs/a/b/c").mkdir(parents=True, exist_ok=True)
-    (S / "empty-dirs/d").mkdir(parents=True, exist_ok=True)
+    if lay.w("empty") > 0:
+        (S / "empty-dirs/a/b/c").mkdir(parents=True, exist_ok=True)
+        (S / "empty-dirs/d").mkdir(parents=True, exist_ok=True)
     os.chmod(S / "small/tree/00", 0o750)
     os.chmod(S / "small/wide", 0o2775)
     # 4. the directories' times, fixed: a tree written twice reads the same
@@ -1311,7 +1471,8 @@ def build_volume(S: pathlib.Path, total: int, seed: int, small_files: int, jobs:
         t = EPOCH_2026 + random.Random(f"{seed}:dir:{os.path.relpath(dp, S)}").randrange(300 * 86400)
         os.utime(dp, (t, t))
     say(f"written: {done / GB:.2f} GB in {_time.time() - t0:.0f}s")
-    return {"notes": sorted(notes), "generate_secs": round(_time.time() - t0, 1), "jobs": jobs}
+    return {"notes": sorted(notes), "generate_secs": round(_time.time() - t0, 1), "jobs": jobs,
+            **({"small_files_drawn": lay.small_files} if lay.files else {})}
 
 
 def tree_stats(S: pathlib.Path, full: bool = True) -> dict:
@@ -1381,9 +1542,11 @@ def _undo_dir(mp: pathlib.Path) -> pathlib.Path:
     return mp.with_name(mp.name[: -len(".manifest.json")] + ".undo" if mp.name.endswith(".manifest.json") else mp.name + ".undo")
 
 
-def volume_params(total: int, seed: int, small_files: int) -> dict:
+def volume_params(total: int, seed: int, small_files: int, lay: "Layout" = None) -> dict:
+    # the layout knobs only when given: a tree made without them keeps the
+    # manifest it always had (its --check still passes)
     return {"generator": "ao-make-testdata", "volume_version": VOLUME_VERSION, "size": total, "seed": seed,
-            "small_files": small_files}
+            "small_files": small_files, **(lay.params() if lay else {})}
 
 
 # ── THE INDEX: what a crawl diff compares ───────────────────────────
@@ -1686,6 +1849,87 @@ def reset_tree(S: pathlib.Path, man: dict, undo: pathlib.Path) -> int:
     return len(ops)
 
 
+def adopt_tree(S: pathlib.Path, mp: pathlib.Path, undo: pathlib.Path, params: dict, say) -> dict:
+    """TAKE AN EXISTING TREE AS THE ONE THESE PARAMETERS DESCRIBE (2026-10-28:
+    the 20 GB demo-1 was trimmed to 5 GB by hand; a demo's --keep must reuse
+    it, not regenerate it). The change steps its journal records are undone
+    where they still can be — a journalled file that is no longer there (the
+    trim took it) stays gone — then the tree AS IT IS becomes the base: a new
+    base index, no change steps applied, a manifest with these parameters
+    (and a record of the adoption). The tree is not regenerated: its bytes
+    are what they are, so the same parameters on an empty target would
+    write another tree."""
+    if not S.is_dir():
+        raise SystemExit(f"error: --adopt: {S} is no tree to adopt")
+    old = _json.loads(mp.read_text()) if mp.is_file() else {}
+    jp = undo / "journal.jsonl"
+    ops = [_json.loads(l) for l in jp.read_text().splitlines()] if jp.exists() else []
+    undone = kept_gone = 0
+    for op in reversed(ops):
+        o = op["op"]
+        p = S / op.get("path", op.get("from", ""))
+        if o == "restore":
+            if not (p.is_symlink() or p.exists()):
+                kept_gone += 1
+                continue
+            p.unlink()
+            _shutil.copy2(undo / op["backup"], p, follow_symlinks=False)
+        elif o == "symlink":
+            if not p.is_symlink():
+                kept_gone += 1
+                continue
+            p.unlink()
+            p.symlink_to(op["target"])
+        elif o == "remove":
+            if p.exists():
+                _shutil.rmtree(p)
+        elif o == "rename":
+            if not (S / op["from"]).exists():
+                kept_gone += 1
+                continue
+            os.rename(S / op["from"], S / op["to"])
+        elif o == "chmod" and p.exists():
+            os.chmod(p, op["mode"])
+        elif o == "utime" and p.exists():
+            os.utime(p, ns=(op["atime_ns"], op["mtime_ns"]))
+        undone += 1
+    if jp.exists():
+        jp.unlink()
+    _shutil.rmtree(undo / "files", ignore_errors=True)
+    say(f"adopt: {undone} journalled change(s) undone, {kept_gone} on paths no longer there left as they are")
+    save_index(tree_index(S), undo / "base.index")
+    stats = tree_stats(S)
+    man = {"params": params, "built_at": old.get("built_at"),
+           "adopted": {"at": _time.strftime("%Y-%m-%dT%H:%M:%SZ", _time.gmtime()), "from_params": old.get("params"),
+                       "undone": undone, "left": kept_gone},
+           "notes": old.get("notes", []), "base": stats, "current": stats, "applied": []}
+    mp.write_text(_json.dumps(man, indent=1, ensure_ascii=False) + "\n")
+    return stats
+
+
+def _layout(a) -> "Layout":
+    """the layout knobs of the command line (not given = the default draw)"""
+    given = lambda v: v not in (None, "", "0")
+    sm = parse_size(a.small_max) if given(a.small_max) else 0
+    mm = parse_size(a.medium_max) if given(a.medium_max) else 0
+    if sm and sm <= 48:
+        raise SystemExit("error: --small-max must be more than 48 bytes")
+    if mm and mm <= (256 << 10):
+        raise SystemExit("error: --medium-max must be more than 256K (a medium file is 256 KB at least)")
+    if a.depth and not 1 <= a.depth <= 400:
+        raise SystemExit("error: --depth is 1 … 400 (the deep chain's levels)")
+    if a.files and a.small_files:
+        raise SystemExit("error: --files and --small-files both count files — give one")
+    return Layout(a.small_files, sm, mm, a.files, a.mix or "", a.size_distribution or "", a.depth)
+
+
+def _free_gb(p: pathlib.Path) -> int:
+    while not p.exists():
+        p = p.parent
+    st = os.statvfs(p)
+    return st.f_bavail * st.f_frsize // (1 << 30)
+
+
 def volume_main(a) -> int:
     S = pathlib.Path(a.dir)
     mp = _manifest_path(S, a.manifest)
@@ -1699,7 +1943,7 @@ def volume_main(a) -> int:
         man = _json.loads(mp.read_text())
     if a.check:
         if a.size is not None:
-            want = volume_params(parse_size(a.size), a.seed, a.small_files)
+            want = volume_params(parse_size(a.size), a.seed, a.small_files, _layout(a))
             if man.get("params") != want:
                 print(f"{S}: the manifest was made with other parameters: {man.get('params')} ≠ {want}", file=sys.stderr)
                 return 1
@@ -1747,17 +1991,37 @@ def volume_main(a) -> int:
         print(_json.dumps(rep, ensure_ascii=False))
         return 0
     total = parse_size(a.size)
-    if a.clean and S.exists():
+    _layout(a)  # a wrong knob refuses before anything is touched
+    if a.adopt:
+        stats = adopt_tree(S, mp, undo, volume_params(total, a.seed, a.small_files, _layout(a)), say)
+        print(f"{S}: adopted as --size {a.size} --seed {a.seed}: {stats['files']} files, "
+              f"{stats['bytes'] / GB:.2f} GB apparent — manifest {mp}")
+        return 0
+    if a.keep and mp.is_file() and S.is_dir():
+        a.check = True
+        if volume_main(a) == 0:
+            return 0
+        a.check = False
+        say("not the tree these parameters make — generating it anew")
+    if a.need_free_gb:
+        need = a.need_free_gb + -(-total // (1 << 30))
+        free = _free_gb(S if S.exists() else S.parent)
+        if free < need:
+            print(f"{S}: refused — {free} GB free, generating {a.size} needs {need} "
+                  f"({a.need_free_gb} GB stay free beside the tree)", file=sys.stderr)
+            return 3
+    if (a.clean or a.keep) and S.exists():
         _shutil.rmtree(S)
     for p in (mp,):
         if p.exists():
             p.unlink()
     _shutil.rmtree(undo, ignore_errors=True)
     S.mkdir(parents=True, exist_ok=True)
-    info = build_volume(S, total, a.seed, a.small_files, a.jobs or min(8, os.cpu_count() or 1), say)
+    lay = _layout(a)
+    info = build_volume(S, total, a.seed, a.small_files, a.jobs or min(8, os.cpu_count() or 1), say, lay)
     stats = tree_stats(S)
     save_index(tree_index(S), undo / "base.index")
-    man = {"params": volume_params(total, a.seed, a.small_files), "built_at": _time.strftime("%Y-%m-%dT%H:%M:%SZ", _time.gmtime()),
+    man = {"params": volume_params(total, a.seed, a.small_files, _layout(a)), "built_at": _time.strftime("%Y-%m-%dT%H:%M:%SZ", _time.gmtime()),
            **info, "base": stats, "current": stats, "applied": []}
     save(man)
     print(f"{S}: {stats['files']} files, {stats['dirs']} dirs, {stats['symlinks']} symlinks ({stats['dangling']} dangling), "
@@ -1771,8 +2035,10 @@ def main() -> int:
     ap = argparse.ArgumentParser(
         prog="ao-make-testdata",
         usage=("ao-make-testdata <dir> [--scale tiny|small|demo|big] [--seed N] [--clean]\n"
-               "       ao-make-testdata <dir> --size 20G [--small-files N] [--seed N] [--clean] [--manifest F]\n"
-               "       ao-make-testdata <dir> --check [--size 20G --seed N] | --reset | --change STEP | --change-report"),
+               "       ao-make-testdata <dir> --size 20G [--files N | --small-files N] [--small-max SIZE] [--medium-max SIZE]\n"
+               "                        [--mix KIND=W,…] [--size-distribution small=S,medium=M,large=L] [--depth N]\n"
+               "                        [--seed N] [--clean | --keep | --adopt] [--need-free-gb N] [--manifest F]\n"
+               "       ao-make-testdata <dir> --check [--size 20G --seed N …] | --reset | --change STEP | --change-report"),
         description="create a test source tree with shape and variety",
     )
     ap.add_argument("dir", help="where the tree is written")
@@ -1789,6 +2055,32 @@ def main() -> int:
                          "many file types and sizes, with a manifest beside it")
     ap.add_argument("--small-files", type=int, default=0, metavar="N",
                     help="with --size: how many small files (default: 220000 per 20 GB, at least 2000)")
+    ap.add_argument("--small-max", metavar="SIZE", default="0",
+                    help="with --size: the largest a small file is drawn (16K, 4K; default 32K) — "
+                         "smaller small files leave room for more of them")
+    ap.add_argument("--medium-max", metavar="SIZE", default="0",
+                    help="with --size: the largest a medium file is drawn (4M, 32M; default 192M) — "
+                         "the medium budget becomes more files of every kind")
+    ap.add_argument("--files", type=int, default=0, metavar="N",
+                    help="with --size: about N files in all (the small files are what the rest leaves); "
+                         "instead of --small-files")
+    ap.add_argument("--mix", metavar="KIND=W,…", default="",
+                    help="with --size: weigh the kinds — W multiplies a kind's default amount (0 = none); "
+                         "KIND = an extension (csv, docx, sqlite …), a group (text source binary image office "
+                         "archive database) or a shape (sparse empty hardlink symlink names deep every-type)")
+    ap.add_argument("--size-distribution", metavar="small=S,medium=M,large=L", default="",
+                    help="with --size: the shares of the bytes in small, medium and large files (normalized)")
+    ap.add_argument("--depth", type=int, default=0, metavar="N",
+                    help="with --size: the deep chain's levels (default 64)")
+    ap.add_argument("--keep", action="store_true",
+                    help="with --size: keep the tree when it is the one these parameters make (its manifest "
+                         "says so), else generate it anew (--clean)")
+    ap.add_argument("--adopt", action="store_true",
+                    help="with --size: take the EXISTING tree as the one these parameters describe (its "
+                         "journalled change steps undone where they can be, its current state the new base, "
+                         "a manifest with these parameters) — nothing is generated")
+    ap.add_argument("--need-free-gb", type=int, default=0, metavar="N",
+                    help="with --size: refuse (exit 3) unless N GB stay free beside the tree it writes")
     ap.add_argument("--manifest", metavar="FILE", help="the volume manifest (default: <dir>.manifest.json)")
     ap.add_argument("--check", action="store_true",
                     help="exit 0 when the volume tree is the one its manifest describes (with --size/--seed: "

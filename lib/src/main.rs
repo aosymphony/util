@@ -56,6 +56,189 @@ enum Cmd {
     /// `--path` is dotted, with integers indexing arrays: `targets.0`,
     /// `per_package.2.package_id`. Exactly one comparison must be given.
     Assert(AssertArgs),
+    /// Generate a test data tree whose LAYOUT the parameters define.
+    ///
+    /// A volume tree of `--size` bytes: the every-type tree (every shape a
+    /// filesystem has: symlinks relative/absolute/dangling/to a directory,
+    /// hard links, a fifo, sparse files, setuid/setgid/sticky, xattrs,
+    /// unicode, 200-character names, deep paths) plus a corpus of many file
+    /// kinds and sizes — small source/text/binary files in a wide directory
+    /// and a fan-out tree, medium files of every kind (csv, log, json, xml,
+    /// sql, docx, xlsx, pptx, pdf, png, jpg, zip, tar.gz, tar.zst, sqlite,
+    /// parquet, .so, raw data, sparse images), a few large ones (a VM disk
+    /// that is a real xfs image, media, a log, an SQL dump, a csv). A
+    /// manifest is written beside it (`<target>.manifest.json`).
+    ///
+    /// The same parameters and seed make the same tree, byte for byte. A
+    /// parameter not given is the generator's default (the 20 GB demo
+    /// layout, scaled to `--size`). The change steps of a delta (modify ·
+    /// add · delete · rename · attrs) and `--reset` stay `ao-make-testdata`'s.
+    Testdata(TestdataArgs),
+}
+
+/// The layout of a test data tree — every field optional but the target;
+/// an empty value is "not given" (a card passes `--files ""`).
+#[derive(clap::Args)]
+struct TestdataArgs {
+    /// Where the tree is written (a directory; its manifest goes beside it).
+    #[arg(long)]
+    target: String,
+    /// How large the tree is: 1G, 500M, 20G, 2GiB.
+    #[arg(long, default_value = "1G")]
+    size: String,
+    /// About this many files in all; the small files are what the medium
+    /// and large files and the fixed sets leave. Empty = 11 000 per GB.
+    #[arg(long, default_value = "")]
+    files: String,
+    /// Exactly this many small files (instead of --files).
+    #[arg(long, default_value = "")]
+    small_files: String,
+    /// Weigh the kinds: `KIND=W,…`, W multiplies the kind's default amount
+    /// (0 = none, 3 = three times as many). KIND is an extension (csv,
+    /// docx, sqlite, png …), a group (text, source, binary, image, office,
+    /// archive, database) or a shape (sparse, empty, hardlink, symlink,
+    /// names = the long/unicode/special-character names, deep, every-type).
+    #[arg(long, default_value = "")]
+    mix: String,
+    /// The shares of the bytes: `small=S,medium=M,large=L` (normalized).
+    /// Empty = the default split (large files scale with --size, the
+    /// small files are drawn up to 32K, the medium files take the rest).
+    #[arg(long, default_value = "")]
+    size_distribution: String,
+    /// The largest a small file is drawn (4K, 16K; default 32K).
+    #[arg(long, default_value = "")]
+    small_max: String,
+    /// The largest a medium file is drawn (2M, 32M; default 192M).
+    #[arg(long, default_value = "")]
+    medium_max: String,
+    /// The deep chain's levels (default 64).
+    #[arg(long, default_value = "")]
+    depth: String,
+    /// The seed: the same seed and parameters, the same tree.
+    #[arg(long, default_value = "20260902")]
+    seed: String,
+    /// Writer processes (the tree does not depend on it; default: the
+    /// cores, at most 8).
+    #[arg(long, default_value = "")]
+    jobs: String,
+    /// true = keep the tree when its manifest says these parameters made
+    /// it, else generate it anew (a demo's source step).
+    #[arg(long, default_value = "false")]
+    keep: String,
+    /// true = empty the target first.
+    #[arg(long, default_value = "false")]
+    clean: String,
+    /// true = take the EXISTING tree at the target as the one these
+    /// parameters describe: its journalled change steps undone where they
+    /// can be, its current state the new base, a manifest with these
+    /// parameters. Nothing is generated (a tree trimmed or grown by hand
+    /// is reused as it is).
+    #[arg(long, default_value = "false")]
+    adopt: String,
+    /// Refuse (exit 3) unless this many GB stay free beside the tree it
+    /// writes (the tree's size on top). Empty = no check.
+    #[arg(long, default_value = "")]
+    need_free_gb: String,
+    /// The manifest (default: `<target>.manifest.json`).
+    #[arg(long, default_value = "")]
+    manifest: String,
+}
+
+/// The generator (`ao-make-testdata`, ao-util's `bin/`): AO_UTIL_BIN, then
+/// beside this binary, the install's `util/bin`, this checkout's `bin/`,
+/// then PATH.
+fn generator() -> Option<std::path::PathBuf> {
+    let name = "ao-make-testdata";
+    let mut dirs: Vec<std::path::PathBuf> = Vec::new();
+    if let Some(d) = std::env::var_os("AO_UTIL_BIN") {
+        dirs.push(d.into());
+    }
+    if let Some(exe) = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.to_path_buf())) {
+        dirs.push(exe.clone());
+        dirs.push(exe.join("../util/bin"));
+    }
+    if let Some(h) = std::env::var_os("AO_HOME") {
+        dirs.push(std::path::PathBuf::from(h).join("util/bin"));
+    }
+    dirs.push(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../bin"));
+    if let Some(p) = std::env::var_os("PATH") {
+        dirs.extend(std::env::split_paths(&p));
+    }
+    dirs.into_iter().map(|d| d.join(name)).find(|p| p.is_file())
+}
+
+/// The generator's command line for these arguments.
+fn testdata_argv(a: &TestdataArgs) -> Result<Vec<String>, String> {
+    if a.target.trim().is_empty() {
+        return Err("--target is a must: the directory the tree is written to".into());
+    }
+    let mut v = vec![a.target.clone(), "--size".into(), if a.size.is_empty() { "1G".into() } else { a.size.clone() }];
+    let truth = |name: &str, s: &str| -> Result<bool, String> {
+        match s {
+            "" | "false" | "no" | "0" => Ok(false),
+            "true" | "yes" | "1" => Ok(true),
+            o => Err(format!("--{name} {o}: true or false")),
+        }
+    };
+    let num = |name: &str, s: &str| -> Result<(), String> {
+        s.parse::<u64>().map(|_| ()).map_err(|_| format!("--{name} {s}: a whole number"))
+    };
+    for (flag, val, numeric) in [
+        ("files", &a.files, true),
+        ("small-files", &a.small_files, true),
+        ("mix", &a.mix, false),
+        ("size-distribution", &a.size_distribution, false),
+        ("small-max", &a.small_max, false),
+        ("medium-max", &a.medium_max, false),
+        ("depth", &a.depth, true),
+        ("seed", &a.seed, true),
+        ("jobs", &a.jobs, true),
+        ("need-free-gb", &a.need_free_gb, true),
+        ("manifest", &a.manifest, false),
+    ] {
+        if val.is_empty() {
+            continue;
+        }
+        if numeric {
+            num(flag, val)?;
+        }
+        v.push(format!("--{flag}"));
+        v.push(val.clone());
+    }
+    if truth("keep", &a.keep)? {
+        v.push("--keep".into());
+    }
+    if truth("clean", &a.clean)? {
+        v.push("--clean".into());
+    }
+    if truth("adopt", &a.adopt)? {
+        if truth("keep", &a.keep)? || truth("clean", &a.clean)? {
+            return Err("--adopt takes the tree as it is: not with --keep or --clean".into());
+        }
+        v.push("--adopt".into());
+    }
+    Ok(v)
+}
+
+fn testdata(a: &TestdataArgs) -> i32 {
+    let argv = match testdata_argv(a) {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("testdata: {e}");
+            return 2;
+        }
+    };
+    let Some(g) = generator() else {
+        eprintln!("testdata: ao-make-testdata not found (AO_UTIL_BIN, beside aoex-util, $AO_HOME/util/bin, PATH) — install ao-util");
+        return 2;
+    };
+    match std::process::Command::new(&g).args(&argv).status() {
+        Ok(st) => st.code().unwrap_or(1),
+        Err(e) => {
+            eprintln!("testdata: run {}: {e}", g.display());
+            2
+        }
+    }
 }
 
 #[derive(clap::Args)]
@@ -225,6 +408,7 @@ fn main() {
             }
             return;
         }
+        Cmd::Testdata(t) => std::process::exit(testdata(t)),
         Cmd::Assert(a) => a,
     };
     // A comparison must be named. Without this an `assert` with no predicate
@@ -281,6 +465,50 @@ mod tests {
         assert_eq!(as_text(&json!("pkg-000001")), "pkg-000001");
         assert_eq!(as_text(&json!(true)), "true");
         assert_eq!(as_text(&json!(3)), "3");
+    }
+
+    fn td(target: &str) -> TestdataArgs {
+        TestdataArgs {
+            target: target.into(), size: "1G".into(), files: String::new(), small_files: String::new(),
+            mix: String::new(), size_distribution: String::new(), small_max: String::new(),
+            medium_max: String::new(), depth: String::new(), seed: "20260902".into(), jobs: String::new(),
+            keep: "false".into(), clean: "false".into(), adopt: "false".into(), need_free_gb: String::new(), manifest: String::new(),
+        }
+    }
+
+    #[test]
+    fn testdata_empty_values_are_not_given() {
+        // a card passes every flag; the empty ones must not reach the generator
+        let v = testdata_argv(&td("/x")).unwrap();
+        assert_eq!(v, ["/x", "--size", "1G", "--seed", "20260902"]);
+    }
+
+    #[test]
+    fn testdata_passes_the_layout() {
+        let mut a = td("/x");
+        a.files = "60000".into();
+        a.mix = "office=3".into();
+        a.keep = "true".into();
+        let v = testdata_argv(&a).unwrap();
+        assert!(v.windows(2).any(|w| w == ["--files", "60000"]));
+        assert!(v.windows(2).any(|w| w == ["--mix", "office=3"]));
+        assert!(v.contains(&"--keep".to_string()) && !v.contains(&"--clean".to_string()));
+    }
+
+    #[test]
+    fn testdata_refuses_what_it_cannot_pass() {
+        assert!(testdata_argv(&td("")).is_err(), "the target is a must");
+        let mut a = td("/x");
+        a.files = "many".into();
+        assert!(testdata_argv(&a).is_err());
+        let mut a = td("/x");
+        a.keep = "maybe".into();
+        assert!(testdata_argv(&a).is_err());
+        let mut a = td("/x");
+        a.adopt = "true".into();
+        assert!(testdata_argv(&a).unwrap().contains(&"--adopt".to_string()));
+        a.clean = "true".into();
+        assert!(testdata_argv(&a).is_err(), "adopt keeps the tree: no clean");
     }
 
     #[test]

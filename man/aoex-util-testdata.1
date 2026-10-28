@@ -1,0 +1,65 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH testdata 1  "testdata " 
+.SH NAME
+testdata \- Generate a test data tree whose LAYOUT the parameters define
+.SH SYNOPSIS
+\fBtestdata\fR <\fB\-\-target\fR> [\fB\-\-size\fR] [\fB\-\-files\fR] [\fB\-\-small\-files\fR] [\fB\-\-mix\fR] [\fB\-\-size\-distribution\fR] [\fB\-\-small\-max\fR] [\fB\-\-medium\-max\fR] [\fB\-\-depth\fR] [\fB\-\-seed\fR] [\fB\-\-jobs\fR] [\fB\-\-keep\fR] [\fB\-\-clean\fR] [\fB\-\-adopt\fR] [\fB\-\-need\-free\-gb\fR] [\fB\-\-manifest\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+Generate a test data tree whose LAYOUT the parameters define.
+.PP
+A volume tree of `\-\-size` bytes: the every\-type tree (every shape a filesystem has: symlinks relative/absolute/dangling/to a directory, hard links, a fifo, sparse files, setuid/setgid/sticky, xattrs, unicode, 200\-character names, deep paths) plus a corpus of many file kinds and sizes — small source/text/binary files in a wide directory and a fan\-out tree, medium files of every kind (csv, log, json, xml, sql, docx, xlsx, pptx, pdf, png, jpg, zip, tar.gz, tar.zst, sqlite, parquet, .so, raw data, sparse images), a few large ones (a VM disk that is a real xfs image, media, a log, an SQL dump, a csv). A manifest is written beside it (`<target>.manifest.json`).
+.PP
+The same parameters and seed make the same tree, byte for byte. A parameter not given is the generator\*(Aqs default (the 20 GB demo layout, scaled to `\-\-size`). The change steps of a delta (modify · add · delete · rename · attrs) and `\-\-reset` stay `ao\-make\-testdata`\*(Aqs.
+.SH OPTIONS
+.TP
+\fB\-\-target\fR \fI<TARGET>\fR
+Where the tree is written (a directory; its manifest goes beside it)
+.TP
+\fB\-\-size\fR \fI<SIZE>\fR [default: 1G]
+How large the tree is: 1G, 500M, 20G, 2GiB
+.TP
+\fB\-\-files\fR \fI<FILES>\fR [default: ]
+About this many files in all; the small files are what the medium and large files and the fixed sets leave. Empty = 11 000 per GB
+.TP
+\fB\-\-small\-files\fR \fI<SMALL_FILES>\fR [default: ]
+Exactly this many small files (instead of \-\-files)
+.TP
+\fB\-\-mix\fR \fI<MIX>\fR [default: ]
+Weigh the kinds: `KIND=W,…`, W multiplies the kind\*(Aqs default amount (0 = none, 3 = three times as many). KIND is an extension (csv, docx, sqlite, png …), a group (text, source, binary, image, office, archive, database) or a shape (sparse, empty, hardlink, symlink, names = the long/unicode/special\-character names, deep, every\-type)
+.TP
+\fB\-\-size\-distribution\fR \fI<SIZE_DISTRIBUTION>\fR [default: ]
+The shares of the bytes: `small=S,medium=M,large=L` (normalized). Empty = the default split (large files scale with \-\-size, the small files are drawn up to 32K, the medium files take the rest)
+.TP
+\fB\-\-small\-max\fR \fI<SMALL_MAX>\fR [default: ]
+The largest a small file is drawn (4K, 16K; default 32K)
+.TP
+\fB\-\-medium\-max\fR \fI<MEDIUM_MAX>\fR [default: ]
+The largest a medium file is drawn (2M, 32M; default 192M)
+.TP
+\fB\-\-depth\fR \fI<DEPTH>\fR [default: ]
+The deep chain\*(Aqs levels (default 64)
+.TP
+\fB\-\-seed\fR \fI<SEED>\fR [default: 20260902]
+The seed: the same seed and parameters, the same tree
+.TP
+\fB\-\-jobs\fR \fI<JOBS>\fR [default: ]
+Writer processes (the tree does not depend on it; default: the cores, at most 8)
+.TP
+\fB\-\-keep\fR \fI<KEEP>\fR [default: false]
+true = keep the tree when its manifest says these parameters made it, else generate it anew (a demo\*(Aqs source step)
+.TP
+\fB\-\-clean\fR \fI<CLEAN>\fR [default: false]
+true = empty the target first
+.TP
+\fB\-\-adopt\fR \fI<ADOPT>\fR [default: false]
+true = take the EXISTING tree at the target as the one these parameters describe: its journalled change steps undone where they can be, its current state the new base, a manifest with these parameters. Nothing is generated (a tree trimmed or grown by hand is reused as it is)
+.TP
+\fB\-\-need\-free\-gb\fR \fI<NEED_FREE_GB>\fR [default: ]
+Refuse (exit 3) unless this many GB stay free beside the tree it writes (the tree\*(Aqs size on top). Empty = no check
+.TP
+\fB\-\-manifest\fR \fI<MANIFEST>\fR [default: ]
+The manifest (default: `<target>.manifest.json`)
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)

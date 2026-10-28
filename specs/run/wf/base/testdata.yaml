@@ -1,0 +1,75 @@
+# AO workflow — util/testdata
+#
+# THE TEST DATA GENERATOR AS A COMMAND (user-asked 2026-10-28: "add a test
+# data generator workflow with parameters which define the test data layout
+# to console, store"). Its one step is the compiled `aoex util testdata`
+# (the generator behind it is ao-util's `bin/ao-make-testdata`); every
+# parameter is a layout knob, and one not given is the generator's default
+# — the demo layout, scaled to SIZE. The same parameters and SEED make the
+# same tree, byte for byte, with its manifest beside it.
+#
+# The demos' parameter sets are EXAMPLES of this command, in the family
+# whose demo they serve: ao-prot specs/example/wf/testdata-demo-prot-1 and
+# -2, ao-pkmg specs/example/wf/testdata-demo-pkmg-1.
+name: testdata
+kind: atomic
+# it writes the means a proof runs over (a source to back up, pack, restore
+# and compare) — the fleet's `prove`
+group: prove
+description: |-
+  Generate a test data tree whose layout the parameters define: the
+  every-type tree plus a corpus of many file kinds and sizes, with a
+  manifest beside it. The same parameters and seed make the same tree.
+
+  Parameters:
+    TARGET - the directory the tree is written to. Required.
+    SIZE - how large: 1G, 500M, 20G.
+    FILES - about this many files in all (the small files are the rest).
+    SMALL_FILES - exactly this many small files (instead of FILES).
+    MIX - KIND=W,… weights multiplying a kind's default amount (0 = none):
+    an extension (csv, docx, sqlite …), a group (text source binary image
+    office archive database) or a shape (sparse empty hardlink symlink
+    names deep every-type).
+    SIZE_DISTRIBUTION - small=S,medium=M,large=L shares of the bytes.
+    SMALL_MAX / MEDIUM_MAX - the largest a small / medium file is drawn.
+    DEPTH - the deep chain's levels (default 64).
+    SEED - the same seed, the same tree.
+    JOBS - writer processes (the tree does not depend on it).
+    KEEP - true = keep a tree these parameters made, else generate anew.
+    CLEAN - true = empty the target first.
+    ADOPT - true = take the existing tree as the one these parameters
+    describe (nothing generated; a tree trimmed by hand is reused).
+    NEED_FREE_GB - refuse unless this many GB stay free beside the tree.
+    MANIFEST - the manifest file (default <TARGET>.manifest.json).
+runner: shell
+# WHICH ARE MUSTS (card steps carry no shell logic, user-ruled 2026-10-21):
+# an empty optional one is "not given" — the command drops it
+parameters:
+  TARGET: {required: true}
+variables:
+  WORKFLOW: 'wfen'             # wfen | queue — the workflow engine that runs this card
+  WORKLOAD: 'wlen'             # wlen | slurm — the workload engine that places its work
+  TARGET: ''                   # the directory the tree is written to. Required.
+  SIZE: '1G'                   # how large the tree is: 1G, 500M, 20G
+  FILES: ''                    # about this many files in all; empty = 11 000 per GB
+  SMALL_FILES: ''              # exactly this many small files (instead of FILES)
+  MIX: ''                      # KIND=W,… — e.g. office=3,image=2,sparse=0; empty = the default mix
+  SIZE_DISTRIBUTION: ''        # small=S,medium=M,large=L — the shares of the bytes; empty = the default split
+  SMALL_MAX: ''                # the largest small file drawn (4K, 16K); empty = 32K
+  MEDIUM_MAX: ''               # the largest medium file drawn (2M, 32M); empty = 192M
+  DEPTH: ''                    # the deep chain's levels; empty = 64
+  SEED: '20260902'             # the same seed and parameters, the same tree
+  JOBS: ''                     # writer processes; empty = the cores, at most 8
+  KEEP: 'false'                # true = keep a tree these parameters made (its manifest says so)
+  CLEAN: 'false'               # true = empty the target first
+  ADOPT: 'false'               # true = take the existing tree as these parameters' tree (nothing generated)
+  NEED_FREE_GB: ''             # refuse unless this many GB stay free beside the tree; empty = no check
+  MANIFEST: ''                 # the manifest; empty = <TARGET>.manifest.json
+tasks:
+- name: generate
+  command: >-
+    aoex util testdata --target "${TARGET}" --size "${SIZE}" --files "${FILES}" --small-files "${SMALL_FILES}"
+    --mix "${MIX}" --size-distribution "${SIZE_DISTRIBUTION}" --small-max "${SMALL_MAX}" --medium-max "${MEDIUM_MAX}"
+    --depth "${DEPTH}" --seed "${SEED}" --jobs "${JOBS}" --keep "${KEEP}" --clean "${CLEAN}" --adopt "${ADOPT}"
+    --need-free-gb "${NEED_FREE_GB}" --manifest "${MANIFEST}"
+  timeout_secs: 21600

@@ -16,7 +16,7 @@
 # AO_<FAMILY>_WF_DIR — a checkout's build instead of the install), nothing
 # else.
 #
-#   ao-demo-step <work> <label> [--need-free-gb N [--plus-size SIZE]…] [--disk PATH] -- <command…>
+#   ao-demo-step <work> <label> [--need-free-gb N [--plus-size SIZE | --plus-tree DIR]…] [--disk PATH] -- <command…>
 #
 # <work>/logs/<label>.log   the run's output (it is also this step's output)
 # <work>/runs.tsv           label · run id · exit · started · ended — one line
@@ -27,11 +27,17 @@
 # --plus-size SIZE  … plus SIZE (20G, 1500M, 1T; repeatable): what the step
 #                   itself writes there — a restored or staged tree of the
 #                   source's size — on top of the N GB that must stay free
+# --plus-tree DIR   … plus the size of the tree DIR (a generated test data
+#                   tree: what its manifest DIR.manifest.json says — the
+#                   larger of the size asked for and the bytes held; else its
+#                   apparent size) — the scenario names its source, not a
+#                   size it would have to keep in step with the source's
+#                   layout
 #
 # Exit: the command's own.
 set -uo pipefail
-work="${1:?usage: ao-demo-step <work> <label> [--need-free-gb N [--plus-size SIZE]…] [--disk PATH] -- <command…>}"
-label="${2:?usage: ao-demo-step <work> <label> [--need-free-gb N [--plus-size SIZE]…] [--disk PATH] -- <command…>}"
+work="${1:?usage: ao-demo-step <work> <label> [--need-free-gb N [--plus-size SIZE | --plus-tree DIR]…] [--disk PATH] -- <command…>}"
+label="${2:?usage: ao-demo-step <work> <label> [--need-free-gb N [--plus-size SIZE | --plus-tree DIR]…] [--disk PATH] -- <command…>}"
 shift 2
 need=0
 disk="$work"
@@ -49,6 +55,11 @@ while [ $# -gt 0 ]; do
                 [Gg]|'') ;;
             esac
             need=$(( need + n )); shift 2 ;;
+        --plus-tree)
+            # the tree's size in GB, rounded up: its manifest's, else du's
+            n=$(python3 -I -c 'import json, sys; m = json.load(open(sys.argv[1])); print(-(-max(m["params"]["size"], m.get("current", {}).get("bytes", 0)) // 1073741824))' "${2%/}.manifest.json" 2>/dev/null) \
+                || n=$(du -s --apparent-size -BG "$2" 2>/dev/null | awk '{ gsub("G", "", $1); print $1 }')
+            need=$(( need + ${n:-0} )); shift 2 ;;
         --disk) disk="$2"; shift 2 ;;
         --) shift; break ;;
         *) break ;;
