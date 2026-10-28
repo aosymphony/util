@@ -16,6 +16,8 @@ description: |-
 runner: shell
 variables:
   SCRATCH: ''     # the pretend live estate, the probe repo, captured output. Required.
+  FIXTURES: ''    # the probe scenario and the guard script (sandbox-guard/). The case runner exports it.
+  _fleet: ''      # the fleet directory the runner and the shell-test core are taken from. The case runner exports it.
 tier: single
 tasks:
 - name: probe-repo

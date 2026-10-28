@@ -21,9 +21,9 @@ variables:
   LE: ''  # Numeric: the field must be <= this
   LEN: ''  # The field must be an array or object of exactly this length
   NE: ''  # The field must NOT equal this
-  PATH_ARG: ''  # Dotted path to the field. Empty selects the whole document
+  JSON_PATH: ''  # Dotted path to the field. Empty selects the whole document
 tasks:
 - name: assert
   command: >-
-    aoex util assert --contains "${CONTAINS}" --eq "${EQ}" --exists "${EXISTS}" --file "${FILE}" --ge "${GE}" --le "${LE}" --len "${LEN}" --ne "${NE}" --path "${PATH_ARG}"
+    aoex util assert --contains "${CONTAINS}" --eq "${EQ}" --exists "${EXISTS}" --file "${FILE}" --ge "${GE}" --le "${LE}" --len "${LEN}" --ne "${NE}" --path "${JSON_PATH}"
   timeout_secs: 28800
