@@ -28,8 +28,9 @@ Two forms live here:
   small=S,medium=M,large=L`, `--small-max`, `--medium-max`, `--depth`,
   `--seed`, `--keep`, `--adopt`, `--need-free-gb`; a knob not given is the default
   layout), with its run card `specs/run/wf/base/testdata.yaml`. The demos'
-  layouts are example cards of it in the families whose demos they serve
-  (ao-prot `testdata-demo-prot-1|2`, ao-pkmg `testdata-demo-pkmg-1`). Utility verbs are not test-only — an
+  layouts are parameter policies of it that the demos set (`demo-source-1`
+  for pkmg's demo-pkmg-1 and prot's demo-prot-ba-re-vf-1, `demo-source-2`
+  for demo-prot-ba-re-vf-2, `demo-source-ba-sy-vf` for demo-prot-ba-sy-vf). Utility verbs are not test-only — an
   assertion is as at home in a verify step or any workflow as in a
   scenario.
 

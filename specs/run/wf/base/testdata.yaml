@@ -8,9 +8,11 @@
 # — the demo layout, scaled to SIZE. The same parameters and SEED make the
 # same tree, byte for byte, with its manifest beside it.
 #
-# The demos' parameter sets are EXAMPLES of this command, in the family
-# whose demo they serve: ao-prot specs/example/wf/testdata-demo-prot-1 and
-# -2, ao-pkmg specs/example/wf/testdata-demo-pkmg-1.
+# The demos' parameter sets are PARAMETER POLICIES of this command, which
+# the demos set from their DEMO_LAYOUT (user-ruled 2026-10-28, replacing
+# the example cards): demo-source-1 (pkmg demo-pkmg-1, prot
+# demo-prot-ba-re-vf-1), demo-source-2 (demo-prot-ba-re-vf-2),
+# demo-source-ba-sy-vf (demo-prot-ba-sy-vf).
 name: testdata
 kind: atomic
 # it writes the means a proof runs over (a source to back up, pack, restore

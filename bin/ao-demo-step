@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ao-demo-step — ONE STEP OF A DEMO SCENARIO AS ITS OWN RUN.
 #
-# A scenario workflow (pkmg's demo-pkmg-1, prot's demo-prot-1) is a list
+# A scenario workflow (pkmg's demo-pkmg-1, prot's demo-prot-ba-re-vf-1) is a list
 # of family commands — pack, unpack, backup, restore, … — that must each
 # show in the GUI's runs window as a run of its own, exactly as if an
 # operator had typed it: launched from a shell (wfen, `cli`), its work on
