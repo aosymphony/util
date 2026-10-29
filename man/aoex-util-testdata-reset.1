@@ -1,0 +1,16 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH reset 1  "reset " 
+.SH NAME
+reset \- Undo every change step of every round: the tree is its base again (content, modes, times); the marks are dropped. Prints a JSON report
+.SH SYNOPSIS
+\fBreset\fR <\fB\-\-target\fR> [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+Undo every change step of every round: the tree is its base again (content, modes, times); the marks are dropped. Prints a JSON report
+.SH OPTIONS
+.TP
+\fB\-\-target\fR \fI<TARGET>\fR
+The test data tree (made by `aoex util testdata`)
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help

@@ -1,0 +1,119 @@
+# AO workflow — scenario: testdata
+#
+# THE WHOLE SCENARIO (doctrine: ao-pkmg wf/pack-verify-unpack.yaml).
+# `aoex util testdata` and its subcommands (2026-10-29: the demos' helper
+# script became the command's subcommands): a small tree generated, the five
+# change steps of a round run IN PARALLEL (each waits for the tree only;
+# the report waits for all five), the report counts them, a mark and a second
+# round, then reset gives the base back. The same round run one step after
+# the other makes the same tree and the same report as the parallel run —
+# the steps own disjoint paths, so their order changes nothing. `check`
+# refuses a chain it cannot read (the pack → check round trip needs a chain:
+# the pkmg demos and ao-pkmg's scenarios run it).
+name: testdata
+description: |-
+  Scenario: the test data command — generate, the five change steps in parallel, report, mark, a second round, reset; parallel and serial rounds make the same tree and report.
+runner: shell
+variables:
+  SCRATCH: ''     # the tree, its manifest and undo journals, the captured reports. Required.
+sandbox:
+  env:
+    # the generator under test is this checkout's (bin/ao-make-testdata), not
+    # an installed one the command would find first
+    AO_UTIL_BIN: $_repo/bin
+tier: single
+tasks:
+- name: generate
+  command: >-
+    aoex util testdata --target "${SCRATCH}"/src --tree-size 40M --tree-seed 11 --jobs 2
+    && test -f "${SCRATCH}"/src.manifest.json
+  timeout_secs: 900
+- name: modify
+  command: aoex util testdata change --target "${SCRATCH}"/src --step modify --round 1
+  timeout_secs: 600
+- name: add
+  command: aoex util testdata change --target "${SCRATCH}"/src --step add --round 1
+  timeout_secs: 600
+- name: delete
+  command: aoex util testdata change --target "${SCRATCH}"/src --step delete --round 1
+  timeout_secs: 600
+- name: rename
+  command: aoex util testdata change --target "${SCRATCH}"/src --step rename --round 1
+  timeout_secs: 600
+- name: attrs
+  command: aoex util testdata change --target "${SCRATCH}"/src --step attrs --round 1
+  timeout_secs: 600
+- name: report-counts-the-round
+  # every step journalled apart, the report finds what they did
+  command: >-
+    for s in modify add delete rename attrs; do test -s "${SCRATCH}"/src.undo/journal-$s.jsonl || exit 1; done
+    && aoex util testdata report --target "${SCRATCH}"/src > "${SCRATCH}"/parallel.json
+    && aoex util assert --file "${SCRATCH}"/parallel.json --path added --ge 1
+    && aoex util assert --file "${SCRATCH}"/parallel.json --path changed --ge 1
+    && aoex util assert --file "${SCRATCH}"/parallel.json --path deleted --ge 1
+    && aoex util assert --file "${SCRATCH}"/parallel.json --path steps --len 5
+    && aoex util assert --file "${SCRATCH}"/parallel.json --path steps.0.step --eq modify
+    && aoex util testdata --target "${SCRATCH}"/src --tree-size 40M --tree-seed 11 --tree-keep true
+    && aoex util assert --file "${SCRATCH}"/src.manifest.json --path applied --len 5
+  timeout_secs: 600
+- name: mark-and-a-second-round
+  command: >-
+    aoex util testdata mark --target "${SCRATCH}"/src --name round-1
+    && for s in modify add delete rename attrs; do aoex util testdata change --target "${SCRATCH}"/src --step $s --round 2 || exit 1; done
+    && aoex util testdata report --target "${SCRATCH}"/src --since round-1 > "${SCRATCH}"/round2.json
+    && aoex util assert --file "${SCRATCH}"/round2.json --path since --eq round-1
+    && aoex util assert --file "${SCRATCH}"/round2.json --path added --ge 1
+    && test -s "${SCRATCH}"/src.undo/journal-attrs-2.jsonl
+  timeout_secs: 900
+- name: reset-gives-the-base
+  command: >-
+    aoex util testdata reset --target "${SCRATCH}"/src > "${SCRATCH}"/reset.json
+    && aoex util assert --file "${SCRATCH}"/reset.json --path reset --eq true
+    && aoex util testdata report --target "${SCRATCH}"/src > "${SCRATCH}"/base.json
+    && aoex util assert --file "${SCRATCH}"/base.json --path added --eq 0
+    && aoex util assert --file "${SCRATCH}"/base.json --path changed --eq 0
+    && aoex util assert --file "${SCRATCH}"/base.json --path deleted --eq 0
+    && ! ls "${SCRATCH}"/src.undo/journal-*.jsonl 2>/dev/null
+  timeout_secs: 600
+- name: serial-is-parallel
+  # the same round, one step after the other in the reverse order: the
+  # same counts (the step reports' times aside)
+  command: >-
+    for s in attrs rename delete add modify; do aoex util testdata change --target "${SCRATCH}"/src --step $s || exit 1; done
+    && aoex util testdata report --target "${SCRATCH}"/src > "${SCRATCH}"/serial.json
+    && python3 -c 'import json,sys; n=lambda f: {k: v for k, v in json.load(open(f)).items() if k != "steps"}; a, b = n(sys.argv[1]), n(sys.argv[2]); sys.exit(0 if a == b else "parallel %s != serial %s" % (a, b))' "${SCRATCH}"/parallel.json "${SCRATCH}"/serial.json
+  timeout_secs: 600
+- name: check-needs-a-chain
+  # no chain there: refused (exit 2), nothing compared
+  command: >-
+    aoex util testdata check --target "${SCRATCH}"/src --chain "${SCRATCH}"/no-chain; test $? -eq 2
+  timeout_secs: 300
+edges:
+- from: generate
+  to: modify
+- from: generate
+  to: add
+- from: generate
+  to: delete
+- from: generate
+  to: rename
+- from: generate
+  to: attrs
+- from: modify
+  to: report-counts-the-round
+- from: add
+  to: report-counts-the-round
+- from: delete
+  to: report-counts-the-round
+- from: rename
+  to: report-counts-the-round
+- from: attrs
+  to: report-counts-the-round
+- from: report-counts-the-round
+  to: mark-and-a-second-round
+- from: mark-and-a-second-round
+  to: reset-gives-the-base
+- from: reset-gives-the-base
+  to: serial-is-parallel
+- from: serial-is-parallel
+  to: check-needs-a-chain

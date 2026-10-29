@@ -9,3 +9,4 @@
 assert         single  wf/assert.yaml
 fixtures       single  wf/fixtures.yaml
 sandbox-guard  single  wf/sandbox-guard.yaml
+testdata       single  wf/testdata.yaml

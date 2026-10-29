@@ -529,21 +529,29 @@ def summary(S: pathlib.Path) -> str:
 # five separate, recorded parts (~3 % of the data together) — edits (sizes
 # change: a same-size rewrite in the same second is invisible to a crawl
 # diff), adds, deletes, renames (a directory and single files), modes and
-# mtimes. Each is deterministic for the base tree and the steps before it,
-# each is JOURNALLED (`<dir>.undo/`, beside the manifest), so `--reset`
+# mtimes. THE STEPS OF A ROUND ARE INDEPENDENT (user 2026-10-29: "these
+# can be run in parallel"): every path of the base tree belongs to exactly
+# one step, by a fixed partition of path and seed (`owner`; a leaf of the
+# fan-out tree with everything below it, so a renamed directory takes its
+# files along), so the five may run in any order or all at once and make
+# the same tree. Each is deterministic for the base tree and the rounds
+# before it, each is JOURNALLED in a journal of its own (`<dir>.undo/
+# journal-<step>[-<round>].jsonl`, beside the manifest), so `--reset`
 # puts the base back — content, modes, times — and a scenario run twice
 # packs the same delta twice. `--change-report` compares the tree with its
 # base index: the added · changed · deleted entries a delta must find.
 #
 # LATER ROUNDS (`--round N`, N ≥ 2; 2026-10-28, for a delta on top of a
 # delta — a synthetic full and the increments after it): the five steps
-# again, each on paths no earlier step touched, with a seed, a later mtime
-# and an add directory (`changes-N`) of the round's own; journalled like
-# round 1, so `--reset` undoes every round. `--mark NAME` saves the tree's
+# again, each on paths of its own share no earlier round touched, with a
+# seed, a later mtime and an add directory (`changes-N`) of the round's
+# own; journalled like round 1, so `--reset` undoes every round. `--mark NAME` saves the tree's
 # index as it is now (beside the base index), and `--change-report --since
 # NAME` compares the tree with that mark instead of the base: what a delta
 # backed up after the mark must find. `--reset` drops the marks.
 
+import fcntl as _fcntl
+import hashlib as _hashlib
 import json as _json
 import shutil as _shutil
 import stat as _stat
@@ -1498,7 +1506,14 @@ def tree_stats(S: pathlib.Path, full: bool = True) -> dict:
     while stack:
         d, depth = stack.pop()
         st["max_depth"] = max(st["max_depth"], depth)
-        with os.scandir(d) as it:
+        # a change step running beside this one may rename or delete what
+        # the walk is about to read: what is gone is not counted (the last
+        # step to finish counts again, after every other one is done)
+        try:
+            it = os.scandir(d)
+        except FileNotFoundError:
+            continue
+        with it:
             for e in it:
                 st["longest_name"] = max(st["longest_name"], len(e.name.encode()))
                 if e.is_symlink():
@@ -1510,7 +1525,10 @@ def tree_stats(S: pathlib.Path, full: bool = True) -> dict:
                     st["dirs"] += 1
                     stack.append((e.path, depth + 1))
                     continue
-                s = e.stat(follow_symlinks=False)
+                try:
+                    s = e.stat(follow_symlinks=False)
+                except FileNotFoundError:
+                    continue
                 if not _stat.S_ISREG(s.st_mode):
                     st["special"] += 1
                     continue
@@ -1628,27 +1646,98 @@ def compare_index(base: dict, cur: dict) -> dict:
 # ── THE CHANGE STEPS: a delta in five recorded parts ────────────────
 # modify · add · delete · rename · attrs — each a separate invocation (a
 # separate step of a scenario), each deterministic for the base tree and
-# the steps before it, each journalled so `--reset` puts the base back
+# the rounds before it, each journalled so `--reset` puts the base back
 # byte for byte, mode for mode, time for time. A step already applied
-# reports what it did and changes nothing more (a re-run is idempotent).
+# reports what it did and changes nothing more (a re-run is idempotent);
+# a step that died half way undoes its own journal first and runs anew.
+#
+# ORDER-INDEPENDENT (user 2026-10-29: "these can be run in parallel"): a
+# step draws its paths from the BASE index (never from the live tree,
+# which the other steps of its round are changing) and only among the
+# paths it OWNS — every base path belongs to exactly one of modify,
+# delete, rename and attrs by a fixed partition of path and seed (`owner`;
+# add writes a new directory and owns none). Paths an earlier round
+# touched are left out (their journals are complete when a later round
+# runs). Each step writes its own journal, so no two steps of a round
+# write one file but the manifest, and that under a lock.
 CHANGE_STEPS = ("modify", "add", "delete", "rename", "attrs")
+
+# the shares of the partition, in percent (modify grows ~1.5 % of the data
+# out of the medium text files, the others need fewer paths)
+OWNERS = (("modify", 40), ("delete", 20), ("rename", 20), ("attrs", 20))
+
+
+def owner_key(rel: str) -> str:
+    """what a path is owned through: a leaf directory of the fan-out tree
+    (small/tree/<a>/<b>/<c>) for itself and everything below it — rename
+    moves such a leaf whole, so no other step may touch a file in it —
+    any other path for itself"""
+    parts = rel.split("/")
+    if len(parts) >= 5 and parts[0] == "small" and parts[1] == "tree":
+        return "/".join(parts[:5])
+    return rel
+
+
+def owner(seed: int, rel: str) -> str:
+    """the ONE change step a base path belongs to: fixed by the path and
+    the seed, the same in every round and every order"""
+    h = int.from_bytes(_hashlib.blake2b(f"{seed}:{owner_key(rel)}".encode(), digest_size=8).digest(), "big") % 100
+    acc = 0
+    for step, share in OWNERS:
+        acc += share
+        if h < acc:
+            return step
+    return OWNERS[-1][0]
+
+
+def _journal_name(step: str, rnd: int) -> str:
+    return f"journal-{step}.jsonl" if rnd == 1 else f"journal-{step}-{rnd}.jsonl"
+
+
+def _journals(undo: pathlib.Path) -> list:
+    """every journal under undo, NEWEST FIRST: the later rounds before the
+    earlier ones (a later round may change what an earlier one wrote: the
+    add directory, a renamed file); within a round the steps own disjoint
+    paths, in the reverse of CHANGE_STEPS for a fixed order; the one
+    journal of a tree changed before the steps had their own (`journal.jsonl`)
+    last. Each as (round, step, path)."""
+    out = []
+    for jp in undo.glob("journal-*.jsonl"):
+        m = re.fullmatch(r"journal-([a-z]+)(?:-(\d+))?\.jsonl", jp.name)
+        if m and m.group(1) in CHANGE_STEPS:
+            out.append((int(m.group(2) or 1), m.group(1), jp))
+    out.sort(key=lambda t: (-t[0], -CHANGE_STEPS.index(t[1])))
+    legacy = undo / "journal.jsonl"
+    if legacy.exists():
+        out.append((0, "", legacy))
+    return out
+
+
+def _read_ops(jp: pathlib.Path) -> list:
+    ops = []
+    for line in jp.read_text().splitlines():
+        try:
+            ops.append(_json.loads(line))
+        except ValueError:  # a line a dead step left half written
+            break
+    return ops
 
 
 class Journal:
-    def __init__(self, undo: pathlib.Path):
+    """ONE step's journal (of one round): its undo records and the backups
+    of the files it changed, apart from every other step's"""
+    def __init__(self, undo: pathlib.Path, step: str, rnd: int = 1):
         self.undo = undo
-        self.files = undo / "files"
-        self.path = undo / "journal.jsonl"
+        tag = step if rnd == 1 else f"{step}-{rnd}"
+        self.files = undo / "files" / tag
+        self.path = undo / _journal_name(step, rnd)
         self.files.mkdir(parents=True, exist_ok=True)
         self.seen = set()
         self.n = 0
         if self.path.exists():
-            for line in self.path.read_text().splitlines():
-                op = _json.loads(line)
+            for op in _read_ops(self.path):
                 self.n += 1
-                for k in ("path", "from", "to"):
-                    if k in op:
-                        self.seen.add(op[k])
+                self.seen.update(op[k] for k in ("path", "from", "to") if k in op)
 
     def add(self, op: dict) -> None:
         self.n += 1
@@ -1656,33 +1745,79 @@ class Journal:
             f.write(_json.dumps(op, ensure_ascii=False) + "\n")
             f.flush()
             os.fsync(f.fileno())
-        for k in ("path", "from", "to"):
-            if k in op:
-                self.seen.add(op[k])
+        self.seen.update(op[k] for k in ("path", "from", "to") if k in op)
 
     def backup(self, S: pathlib.Path, rel: str) -> None:
-        b = f"files/{self.n:07d}"
+        b = f"{self.files.relative_to(self.undo)}/{self.n:07d}"
         _shutil.copy2(S / rel, self.undo / b, follow_symlinks=False)
         self.add({"op": "restore", "path": rel, "backup": b})
 
+
+class Touched:
+    """the paths the journals of the EARLIER rounds name, and every
+    directory above them: what a later round leaves alone"""
+    def __init__(self, undo: pathlib.Path, rnd: int):
+        self.paths, self.dirs = set(), set()
+        for r, _, jp in _journals(undo):
+            if r < rnd:  # the legacy journal (0) too
+                for op in _read_ops(jp):
+                    for k in ("path", "from", "to"):
+                        if k in op:
+                            self.paths.add(op[k])
+                            parts = op[k].split("/")
+                            self.dirs.update("/".join(parts[:i]) for i in range(1, len(parts)))
+
     def touched(self, rel: str) -> bool:
-        """this path, or a directory above it, is already another step's"""
-        if rel in self.seen:
+        """this path, or a directory above it, an earlier round's"""
+        if rel in self.paths:
             return True
         parts = rel.split("/")
-        return any("/".join(parts[:i]) in self.seen for i in range(1, len(parts)))
+        return any("/".join(parts[:i]) in self.paths for i in range(1, len(parts)))
+
+    def below(self, d: str) -> bool:
+        """an earlier round touched something below this directory"""
+        return d in self.dirs
 
 
-def _walk_files(S: pathlib.Path):
-    out = []
-    for dp, dn, fn in os.walk(S):
-        dn.sort()
-        for n in sorted(fn):
-            p = os.path.join(dp, n)
-            s = os.lstat(p)
-            if _stat.S_ISREG(s.st_mode):
-                out.append((os.path.relpath(p, S), s.st_size, s.st_nlink))
-    return out
+def _undo_ops(S: pathlib.Path, undo: pathlib.Path, ops: list, tolerant: bool = False) -> tuple:
+    """undo one journal's records, newest first. `tolerant` (adopt): a
+    record whose path is no longer there is left as it is. (undone, left)"""
+    undone = left = 0
+    for op in reversed(ops):
+        o = op["op"]
+        p = S / op.get("path", op.get("from", ""))
+        if o == "restore":
+            if tolerant and not (p.is_symlink() or p.exists()):
+                left += 1
+                continue
+            if p.is_symlink() or p.exists():
+                p.unlink()
+            p.parent.mkdir(parents=True, exist_ok=True)
+            _shutil.copy2(undo / op["backup"], p, follow_symlinks=False)
+        elif o == "symlink":
+            if tolerant and not p.is_symlink():
+                left += 1
+                continue
+            if p.is_symlink() or p.exists():
+                p.unlink()
+            p.symlink_to(op["target"])
+        elif o == "remove":
+            if p.exists():
+                _shutil.rmtree(p)
+        elif o == "rename":
+            if (S / op["from"]).exists():
+                os.rename(S / op["from"], S / op["to"])
+            elif tolerant:
+                left += 1
+                continue
+        elif o == "chmod":
+            if p.exists():
+                os.chmod(p, op["mode"])
+        elif o == "utime":
+            if p.exists():
+                os.utime(p, ns=(op["atime_ns"], op["mtime_ns"]))
+        undone += 1
+    return undone, left
 
 
 def change_step(S: pathlib.Path, step: str, man: dict, undo: pathlib.Path, rnd: int = 1) -> dict:
@@ -1690,12 +1825,38 @@ def change_step(S: pathlib.Path, step: str, man: dict, undo: pathlib.Path, rnd: 
     total = man["params"]["size"]
     # round 1 draws as it always did; a later round draws anew
     r = random.Random(f"{seed}:change:{step}" if rnd == 1 else f"{seed}:change:{step}:{rnd}")
-    j = Journal(undo)
+    jp = undo / _journal_name(step, rnd)
+    if jp.exists():
+        # THIS step died half way before (no record in the manifest): its
+        # own journal undone, so it starts from where it started
+        _undo_ops(S, undo, _read_ops(jp))
+        jp.unlink()
+        _shutil.rmtree(undo / "files" / (step if rnd == 1 else f"{step}-{rnd}"), ignore_errors=True)
+    j = Journal(undo, step, rnd)
+    prior = Touched(undo, rnd)
     # after every base mtime, fixed — a later round a week later each
     now = EPOCH_2026 + 330 * 86400 + (rnd - 1) * 7 * 86400 + CHANGE_STEPS.index(step) * 3600
-    files = [(p, n) for p, n, links in _walk_files(S) if links == 1 and not j.touched(p)]
+    # WHAT THE STEP DRAWS FROM: the base index — fixed, whatever the other
+    # steps of the round have done so far — its own share of it, less what
+    # an earlier round touched. The counts that size a step are the whole
+    # base's, so a share draws as much as the whole tree did.
+    base = load_index(undo / "base.index")
+    all_files = [k for k, v in base.items() if v[0] == "f"]
+    is_small = lambda p: p.startswith(("small/tree/", "small/wide/"))
+    n_files = len(all_files)
+    n_small = sum(1 for p in all_files if is_small(p))
+    files = []
+    for p in all_files:
+        if owner(seed, p) != step or prior.touched(p):
+            continue
+        try:
+            s = os.lstat(S / p)
+        except FileNotFoundError:
+            continue
+        if _stat.S_ISREG(s.st_mode) and s.st_nlink == 1:
+            files.append((p, s.st_size))
     medium = [(p, n) for p, n in files if p.startswith("projects/") and not p.endswith(".img")]
-    small = [(p, n) for p, n in files if p.startswith(("small/tree/", "small/wide/"))]
+    small = [(p, n) for p, n in files if is_small(p)]
     rep = {"step": step}
     if step == "modify":
         # medium text files grow by a block (~1.5 % of the data), 1 % of the
@@ -1723,7 +1884,7 @@ def change_step(S: pathlib.Path, step: str, man: dict, undo: pathlib.Path, rnd: 
             nf += 1
         editable = [(p, n) for p, n in small if p.endswith((".rs", ".py", ".c", ".h", ".go", ".java", ".js", ".ts", ".sh",
                                                             ".toml", ".md", ".txt", ".log", ".csv"))]
-        for p, n in r.sample(editable, min(len(editable), max(1, len(small) // 100))):
+        for p, n in r.sample(editable, min(len(editable), max(1, n_small // 100))):
             j.backup(S, p)
             _writable(S / p)
             line = f"\n# edited by the change set's modify step\n".encode() + b"x" * r.randint(1, 512)
@@ -1733,9 +1894,10 @@ def change_step(S: pathlib.Path, step: str, man: dict, undo: pathlib.Path, rnd: 
             before += n
             grown += len(line)
             nf += 1
-        links = sorted(q.name for q in (S / "links/rel").iterdir()) if (S / "links/rel").is_dir() else []
-        if rnd > 1:  # a link an earlier round retargeted would show no change
-            links = [n for n in links if not j.touched(f"links/rel/{n}")]
+        # the relative symlinks are modify's alone (no other step touches a
+        # symlink); one an earlier round retargeted would show no change
+        links = sorted(k.rsplit("/", 1)[1] for k, v_ in base.items()
+                       if v_[0] == "l" and k.startswith("links/rel/") and k.count("/") == 2 and not prior.touched(k))
         for name in r.sample(links, min(5, len(links))):
             rel = f"links/rel/{name}"
             j.add({"op": "symlink", "path": rel, "target": os.readlink(S / rel)})
@@ -1759,7 +1921,7 @@ def change_step(S: pathlib.Path, step: str, man: dict, undo: pathlib.Path, rnd: 
             items.append((op, rel, n, kind if op in ("text", "archive") else None, 0o644))
             planned += n
             k += 1
-        for i in range(max(10, len(small) // 200)):
+        for i in range(max(10, n_small // 200)):
             ext = r.choice(("rs", "py", "md", "json", "yaml"))
             rel = f"{top}/added/small/{i % 7}/{r.choice(_IDENT)}-{i:05d}.{ext}"
             items.append(("src" if ext in SRC_EXT else "text", rel, r.randint(64, 16 << 10), ext, 0o644))
@@ -1773,7 +1935,7 @@ def change_step(S: pathlib.Path, step: str, man: dict, undo: pathlib.Path, rnd: 
         rep.update(files=len(items), dirs=ndirs, bytes=nbytes)
     elif step == "delete":
         # 1 % of the small files, two medium ones
-        pick = r.sample(small, max(1, len(small) // 100)) + r.sample(medium, min(2, len(medium)))
+        pick = r.sample(small, min(len(small), max(1, n_small // 100))) + r.sample(medium, min(2, len(medium)))
         nbytes = 0
         for p, n in pick:
             j.backup(S, p)
@@ -1782,14 +1944,16 @@ def change_step(S: pathlib.Path, step: str, man: dict, undo: pathlib.Path, rnd: 
         rep.update(files=len(pick), bytes=nbytes)
     elif step == "rename":
         # one leaf directory of the fan-out tree and five medium files move
-        leaves = sorted(str(q.relative_to(S)) for q in (S / "small/tree").glob("*/*/*") if q.is_dir())
-        leaves = [d for d in leaves if not j.touched(d) and not any(s.startswith(d + "/") for s in j.seen)]
+        leaves = sorted(k for k, v_ in base.items()
+                        if v_[0] == "d" and k.startswith("small/tree/") and k.count("/") == 4
+                        and owner(seed, k) == step and not prior.touched(k) and not prior.below(k)
+                        and (S / k).is_dir())
         moved_files = moved_bytes = 0
         ndirs = 0
         if leaves:
             d = r.choice(leaves)
             new = f"{os.path.dirname(d)}/renamed-{os.path.basename(d)}"
-            for q in (S / d).rglob("*"):
+            for q in sorted((S / d).rglob("*")):
                 if q.is_file() and not q.is_symlink():
                     moved_files += 1
                     moved_bytes += q.stat().st_size
@@ -1808,13 +1972,13 @@ def change_step(S: pathlib.Path, step: str, man: dict, undo: pathlib.Path, rnd: 
         # 0.5 % of the files get another mode, 20 small files a later mtime
         nm = 0
         modable = [(p, n) for p, n in files if n < (64 << 20)]  # a mode change is a changed file a delta carries
-        for p, n in r.sample(modable, min(len(modable), max(1, len(files) // 200))):
+        for p, n in r.sample(modable, min(len(modable), max(1, n_files // 200))):
             m = _stat.S_IMODE(os.lstat(S / p).st_mode)
             new = r.choice([x for x in (0o600, 0o640, 0o444, 0o755) if x != m])
             j.add({"op": "chmod", "path": p, "mode": m})
             os.chmod(S / p, new)
             nm += 1
-        rest = [(p, n) for p, n in small if not j.touched(p)]
+        rest = [(p, n) for p, n in small if p not in j.seen]
         nt = 0
         for p, n in r.sample(rest, min(20, len(rest))):
             s = os.lstat(S / p)
@@ -1828,47 +1992,57 @@ def change_step(S: pathlib.Path, step: str, man: dict, undo: pathlib.Path, rnd: 
     return rep
 
 
+def _applied_order(c: dict) -> tuple:
+    """the manifest lists the applied steps by round, then in CHANGE_STEPS
+    order — whatever order they finished in"""
+    return (c.get("round", 1), CHANGE_STEPS.index(c["step"]) if c["step"] in CHANGE_STEPS else 99)
+
+
+class ManifestLock:
+    """the steps of a round running at once share ONE file, the manifest:
+    every read-change-write of it holds this lock (`<dir>.undo/lock`)"""
+    def __init__(self, undo: pathlib.Path):
+        undo.mkdir(parents=True, exist_ok=True)
+        self.path = undo / "lock"
+
+    def __enter__(self):
+        self.f = open(self.path, "a")
+        _fcntl.flock(self.f.fileno(), _fcntl.LOCK_EX)
+        return self
+
+    def __exit__(self, *exc):
+        _fcntl.flock(self.f.fileno(), _fcntl.LOCK_UN)
+        self.f.close()
+
+
+def save_manifest(mp: pathlib.Path, man: dict) -> None:
+    """atomically (a step reading it beside a step writing it never sees half)"""
+    tmp = mp.with_name(f".{mp.name}.{os.getpid()}.tmp")
+    tmp.write_text(_json.dumps(man, indent=1, ensure_ascii=False) + "\n")
+    os.replace(tmp, mp)
+
+
 def reset_tree(S: pathlib.Path, man: dict, undo: pathlib.Path) -> int:
-    """undo every journalled change, newest first, then the directories'
-    times and modes from the base index: the tree is the base again"""
-    jp = undo / "journal.jsonl"
-    ops = [_json.loads(l) for l in jp.read_text().splitlines()] if jp.exists() else []
+    """undo every journalled change — every step's journal, the later
+    rounds first — then the directories' times and modes from the base
+    index: the tree is the base again"""
     for m in undo.glob("mark-*.index"):  # a mark is a state the reset leaves
         m.unlink()
     man.pop("marks", None)
-    for op in reversed(ops):
-        o = op["op"]
-        p = S / op.get("path", op.get("from", ""))
-        if o == "restore":
-            if p.is_symlink() or p.exists():
-                p.unlink()
-            p.parent.mkdir(parents=True, exist_ok=True)
-            _shutil.copy2(undo / op["backup"], p, follow_symlinks=False)
-        elif o == "symlink":
-            if p.is_symlink() or p.exists():
-                p.unlink()
-            p.symlink_to(op["target"])
-        elif o == "remove":
-            if p.exists():
-                _shutil.rmtree(p)
-        elif o == "rename":
-            if (S / op["from"]).exists():
-                os.rename(S / op["from"], S / op["to"])
-        elif o == "chmod":
-            if p.exists():
-                os.chmod(p, op["mode"])
-        elif o == "utime":
-            if p.exists():
-                os.utime(p, ns=(op["atime_ns"], op["mtime_ns"]))
+    n = 0
+    for _, _, jp in _journals(undo):
+        ops = _read_ops(jp)
+        _undo_ops(S, undo, ops)
+        n += len(ops)
     base = load_index(undo / "base.index")
     for rel, (t, size, mode, mtime, _) in sorted(base.items(), key=lambda kv: -kv[0].count("/")):
         if t == "d" and (S / rel).is_dir():
             os.chmod(S / rel, mode)
             os.utime(S / rel, ns=(mtime, mtime))
-    if jp.exists():
+    for _, _, jp in _journals(undo):
         jp.unlink()
     _shutil.rmtree(undo / "files", ignore_errors=True)
-    return len(ops)
+    return n
 
 
 def adopt_tree(S: pathlib.Path, mp: pathlib.Path, undo: pathlib.Path, params: dict, say) -> dict:
@@ -1884,38 +2058,11 @@ def adopt_tree(S: pathlib.Path, mp: pathlib.Path, undo: pathlib.Path, params: di
     if not S.is_dir():
         raise SystemExit(f"error: --adopt: {S} is no tree to adopt")
     old = _json.loads(mp.read_text()) if mp.is_file() else {}
-    jp = undo / "journal.jsonl"
-    ops = [_json.loads(l) for l in jp.read_text().splitlines()] if jp.exists() else []
     undone = kept_gone = 0
-    for op in reversed(ops):
-        o = op["op"]
-        p = S / op.get("path", op.get("from", ""))
-        if o == "restore":
-            if not (p.is_symlink() or p.exists()):
-                kept_gone += 1
-                continue
-            p.unlink()
-            _shutil.copy2(undo / op["backup"], p, follow_symlinks=False)
-        elif o == "symlink":
-            if not p.is_symlink():
-                kept_gone += 1
-                continue
-            p.unlink()
-            p.symlink_to(op["target"])
-        elif o == "remove":
-            if p.exists():
-                _shutil.rmtree(p)
-        elif o == "rename":
-            if not (S / op["from"]).exists():
-                kept_gone += 1
-                continue
-            os.rename(S / op["from"], S / op["to"])
-        elif o == "chmod" and p.exists():
-            os.chmod(p, op["mode"])
-        elif o == "utime" and p.exists():
-            os.utime(p, ns=(op["atime_ns"], op["mtime_ns"]))
-        undone += 1
-    if jp.exists():
+    for _, _, jp in _journals(undo) if undo.is_dir() else []:
+        u, k = _undo_ops(S, undo, _read_ops(jp), tolerant=True)
+        undone += u
+        kept_gone += k
         jp.unlink()
     _shutil.rmtree(undo / "files", ignore_errors=True)
     say(f"adopt: {undone} journalled change(s) undone, {kept_gone} on paths no longer there left as they are")
@@ -1925,7 +2072,7 @@ def adopt_tree(S: pathlib.Path, mp: pathlib.Path, undo: pathlib.Path, params: di
            "adopted": {"at": _time.strftime("%Y-%m-%dT%H:%M:%SZ", _time.gmtime()), "from_params": old.get("params"),
                        "undone": undone, "left": kept_gone},
            "notes": old.get("notes", []), "base": stats, "current": stats, "applied": []}
-    mp.write_text(_json.dumps(man, indent=1, ensure_ascii=False) + "\n")
+    save_manifest(mp, man)
     return stats
 
 
@@ -1957,7 +2104,7 @@ def volume_main(a) -> int:
     mp = _manifest_path(S, a.manifest)
     undo = _undo_dir(mp)
     say = lambda m: print(f"{S}: {m}", file=sys.stderr, flush=True)
-    save = lambda man: mp.write_text(_json.dumps(man, indent=1, ensure_ascii=False) + "\n")
+    save = lambda man: save_manifest(mp, man)
     if a.check or a.change or a.reset or a.change_report or a.mark:
         if not mp.is_file():
             print(f"{S}: no manifest at {mp} — generate the tree with --size first", file=sys.stderr)
@@ -1998,10 +2145,12 @@ def volume_main(a) -> int:
             raise SystemExit(f"error: --mark {a.mark!r}: a name of letters, digits, '.', '_', '-'")
         idx = tree_index(S)
         save_index(idx, undo / f"mark-{a.mark}.index")
-        man.setdefault("marks", {})[a.mark] = {"at": _time.strftime("%Y-%m-%dT%H:%M:%SZ", _time.gmtime()),
-                                               "after": [c["step"] + (f"@{c['round']}" if c.get("round") else "")
-                                                         for c in man.get("applied", [])], "entries": len(idx)}
-        save(man)
+        with ManifestLock(undo):
+            man = _json.loads(mp.read_text())
+            man.setdefault("marks", {})[a.mark] = {"at": _time.strftime("%Y-%m-%dT%H:%M:%SZ", _time.gmtime()),
+                                                   "after": [c["step"] + (f"@{c['round']}" if c.get("round") else "")
+                                                             for c in man.get("applied", [])], "entries": len(idx)}
+            save(man)
         print(_json.dumps({"mark": a.mark, **man["marks"][a.mark]}, ensure_ascii=False))
         return 0
     if a.change_report:
@@ -2025,9 +2174,17 @@ def volume_main(a) -> int:
             print(_json.dumps({**done[0], "already_applied": True}, ensure_ascii=False))
             return 0
         rep = change_step(S, a.change, man, undo, a.round)
-        man.setdefault("applied", []).append(rep)
-        man["current"] = tree_stats(S)
-        save(man)
+        # THE MANIFEST UNDER THE LOCK: read anew (a step beside this one may
+        # have recorded itself meanwhile), this step added, the tree's
+        # statistics taken now — the last step of a round to get here takes
+        # them after every other one is done, so they are the tree's
+        with ManifestLock(undo):
+            man = _json.loads(mp.read_text())
+            man["applied"] = sorted([c for c in man.get("applied", [])
+                                     if not (c["step"] == a.change and c.get("round", 1) == a.round)] + [rep],
+                                    key=_applied_order)
+            man["current"] = tree_stats(S)
+            save(man)
         say(", ".join(f"{k} {v}" for k, v in rep.items() if k not in ("step", "at")))
         print(_json.dumps(rep, ensure_ascii=False))
         return 0

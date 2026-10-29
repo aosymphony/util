@@ -77,8 +77,10 @@ enum Cmd {
     ///
     /// The same parameters and seed make the same tree, byte for byte. A
     /// parameter not given is the generator's default (the 20 GB demo
-    /// layout, scaled to `--tree-size`). The change steps of a delta (modify ·
-    /// add · delete · rename · attrs) and `--reset` stay `ao-make-testdata`'s.
+    /// layout, scaled to `--tree-size`). What is done to a tree once it is
+    /// there are the subcommands: `change` (one recorded change step of a
+    /// delta), `reset` (the base again), `mark`, `report` (what a crawl
+    /// diff must find) and `check` (did a package find exactly that).
     Testdata(TestdataArgs),
 }
 
@@ -93,10 +95,16 @@ enum Cmd {
 /// by the NAME's kind. One name, one meaning: the tree's own are TREE_*.
 /// (`ao-make-testdata` keeps its own flags; testdata_argv maps them.)
 #[derive(clap::Args)]
+#[command(args_conflicts_with_subcommands = true, subcommand_negates_reqs = true)]
 struct TestdataArgs {
+    /// What is done to a tree that is there (none = generate it).
+    #[command(subcommand)]
+    op: Option<TestdataOp>,
     /// Where the tree is written (a directory; its manifest goes beside it).
-    #[arg(long)]
-    target: String,
+    // (an Option only so a subcommand may stand without it; clap requires
+    // it of the generating call)
+    #[arg(long, required = true)]
+    target: Option<String>,
     /// How large the tree is: 1G, 500M, 20G, 2GiB.
     #[arg(long, value_name = "TREE_SIZE", default_value = "1G")]
     tree_size: String,
@@ -158,6 +166,288 @@ struct TestdataArgs {
     manifest: String,
 }
 
+/// WHAT IS DONE TO A TREE THAT IS THERE (user 2026-10-29: "create a command
+/// make-testdata in util; then the command can be executed like aoex util
+/// make-testdata" — `testdata` is that tool's command already, so its
+/// operations are its subcommands: one name for one tool). The demos' change
+/// steps, mark and checks call these instead of the generator's script and
+/// `ao-demo-check`. Every value may be given empty (a card passes every flag):
+/// empty is "not given".
+#[derive(Subcommand)]
+enum TestdataOp {
+    /// Apply ONE recorded change step of a delta to the tree.
+    ///
+    /// modify · add · delete · rename · attrs — each deterministic for the
+    /// seed, each journalled apart (`<target>.undo/journal-<step>[-<round>].jsonl`)
+    /// so `reset` puts the base back. The steps of a round own disjoint paths
+    /// (a fixed partition of path and seed): they may run in any order or all
+    /// at once and make the same tree. A step already applied changes nothing
+    /// more. Prints the step's report (JSON).
+    Change(TdChange),
+    /// Undo every change step of every round: the tree is its base again
+    /// (content, modes, times); the marks are dropped. Prints a JSON report.
+    Reset(TdTarget),
+    /// Remember the tree as it is now under a name: `report --since NAME`
+    /// and `check --since NAME` compare with it instead of the base.
+    Mark(TdMark),
+    /// What a crawl diff must find now: the tree compared with its base (or
+    /// a mark) — added, changed, deleted, unchanged entries — and the change
+    /// steps applied. JSON.
+    Report(TdReport),
+    /// Did the package find exactly the changes? The tree's change report
+    /// (since its base, or `--since` a mark) against the crawl diff the
+    /// package recorded — its added, changed and deleted counts, read from the
+    /// chain (the package metadata pack's diff wrote them into). Exit 1 when
+    /// they differ (an `unchanged` difference is noted, not failed: the
+    /// crawl does not carry every entry the tree holds), 2 when the package
+    /// recorded no diff (a full, or packed before the counts were recorded).
+    /// A JSON report.
+    Check(TdCheck),
+}
+
+#[derive(clap::Args)]
+struct TdTarget {
+    /// The test data tree (made by `aoex util testdata`).
+    #[arg(long, value_name = "TARGET")]
+    target: String,
+}
+
+#[derive(clap::Args)]
+struct TdChange {
+    /// The test data tree (made by `aoex util testdata`).
+    #[arg(long, value_name = "TARGET")]
+    target: String,
+    /// The change step: modify (files grow, symlinks retargeted) · add (a new
+    /// directory of files) · delete · rename (a directory and files) · attrs
+    /// (modes and mtimes).
+    #[arg(long, value_name = "TREE_STEP", value_parser = ["modify", "add", "delete", "rename", "attrs"])]
+    step: String,
+    /// The round of change steps (empty = 1): a later round changes paths no
+    /// earlier round touched, with a seed and a later mtime of its own.
+    #[arg(long, value_name = "TREE_ROUND", default_value = "")]
+    round: String,
+}
+
+#[derive(clap::Args)]
+struct TdMark {
+    /// The test data tree (made by `aoex util testdata`).
+    #[arg(long, value_name = "TARGET")]
+    target: String,
+    /// The mark's name (letters, digits, `.`, `_`, `-`).
+    #[arg(long, value_name = "TREE_MARK")]
+    name: String,
+}
+
+#[derive(clap::Args)]
+struct TdReport {
+    /// The test data tree (made by `aoex util testdata`).
+    #[arg(long, value_name = "TARGET")]
+    target: String,
+    /// Compare with this mark instead of the base (empty = the base).
+    #[arg(long, value_name = "TREE_MARK", default_value = "")]
+    since: String,
+}
+
+#[derive(clap::Args)]
+struct TdCheck {
+    /// The test data tree the package was packed from.
+    #[arg(long, value_name = "TARGET")]
+    target: String,
+    /// Compare with this mark instead of the base (empty = the base): the
+    /// tree as the pack before this package saw it.
+    #[arg(long, value_name = "TREE_MARK", default_value = "")]
+    since: String,
+    /// The chain the package is in (a directory holding `packages/`).
+    #[arg(long, value_name = "CHAIN")]
+    chain: String,
+    /// The package (empty = the chain's head, the newest package).
+    #[arg(long, value_name = "PACKAGE_ID", default_value = "")]
+    package_id: String,
+}
+
+/// The generator's command line for a subcommand.
+fn testdata_op_argv(op: &TestdataOp) -> Result<Vec<String>, String> {
+    let must = |name: &str, v: &str| -> Result<String, String> {
+        if v.trim().is_empty() {
+            Err(format!("--{name} is a must"))
+        } else {
+            Ok(v.to_string())
+        }
+    };
+    Ok(match op {
+        TestdataOp::Change(c) => {
+            let round = if c.round.trim().is_empty() { "1".to_string() } else { c.round.trim().to_string() };
+            if !round.parse::<u32>().is_ok_and(|n| n >= 1) {
+                return Err(format!("--round {round}: a whole number, 1 or more"));
+            }
+            vec![must("target", &c.target)?, "--change".into(), must("step", &c.step)?, "--round".into(), round]
+        }
+        TestdataOp::Reset(t) => vec![must("target", &t.target)?, "--reset".into()],
+        TestdataOp::Mark(m) => vec![must("target", &m.target)?, "--mark".into(), must("name", &m.name)?],
+        TestdataOp::Report(r) => report_argv(&r.target, &r.since)?,
+        TestdataOp::Check(c) => report_argv(&c.target, &c.since)?,
+    })
+}
+
+fn report_argv(target: &str, since: &str) -> Result<Vec<String>, String> {
+    if target.trim().is_empty() {
+        return Err("--target is a must".into());
+    }
+    let mut v = vec![target.to_string(), "--change-report".into()];
+    if !since.trim().is_empty() {
+        v.push("--since".into());
+        v.push(since.trim().to_string());
+    }
+    Ok(v)
+}
+
+/// THE CRAWL DIFF A PACKAGE RECORDED: `pkmg.diff.added|changed|deleted|unchanged`
+/// among the properties of its `source` section (`package-meta.msgpack`,
+/// written by pack's finalize from its diff). The package is `id`, or the
+/// chain's head (the highest-numbered `packages/<n>`). Returns its id and the
+/// counts (`None` when it recorded none).
+fn package_diff(chain: &std::path::Path, id: &str) -> Result<(String, Option<serde_json::Map<String, Value>>), String> {
+    let packages = chain.join("packages");
+    let mut dirs: Vec<(u64, std::path::PathBuf)> = std::fs::read_dir(&packages)
+        .map_err(|e| format!("{}: {e} — no chain there", packages.display()))?
+        .filter_map(|e| e.ok())
+        .filter_map(|e| Some((e.file_name().to_str()?.parse::<u64>().ok()?, e.path())))
+        .filter(|(_, p)| p.join("package-meta.msgpack").is_file())
+        .collect();
+    dirs.sort();
+    if dirs.is_empty() {
+        return Err(format!("{}: no package in the chain", chain.display()));
+    }
+    let read = |dir: &std::path::Path| -> Result<rmpv::Value, String> {
+        let p = dir.join("package-meta.msgpack");
+        let b = std::fs::read(&p).map_err(|e| format!("read {}: {e}", p.display()))?;
+        rmpv::decode::read_value(&mut &b[..]).map_err(|e| format!("decode {}: {e}", p.display()))
+    };
+    let get = |v: &rmpv::Value, path: &[&str]| -> Option<rmpv::Value> {
+        let mut cur = v.clone();
+        for k in path {
+            cur = cur.as_map()?.iter().find(|(key, _)| key.as_str() == Some(k))?.1.clone();
+        }
+        Some(cur)
+    };
+    let id = id.trim();
+    let mut found = None;
+    for (_, d) in dirs.iter().rev() {
+        let meta = read(d)?;
+        let pid = get(&meta, &["package", "id"]).and_then(|v| v.as_str().map(str::to_string)).unwrap_or_default();
+        if id.is_empty() || pid == id {
+            found = Some((pid, meta));
+            break;
+        }
+    }
+    let Some((pid, meta)) = found else {
+        return Err(format!("{}: no package {id} in the chain", chain.display()));
+    };
+    let props = get(&meta, &["source", "fs", "additional_props"]);
+    let mut counts = serde_json::Map::new();
+    for k in ["added", "changed", "deleted", "unchanged"] {
+        let v = props.as_ref().and_then(|p| get(p, &[&format!("pkmg.diff.{k}")])).and_then(|v| v.as_str().and_then(|s| s.parse::<u64>().ok()));
+        if let Some(n) = v {
+            counts.insert(k.into(), Value::from(n));
+        }
+    }
+    Ok((pid, (counts.len() == 4).then_some(counts)))
+}
+
+/// Compare the tree's change report with the package's recorded diff: the
+/// JSON report and whether they agree (added, changed and deleted; an
+/// unchanged difference is a note).
+fn compare_diff(report: &Value, package_id: &str, recorded: &serde_json::Map<String, Value>, since: &str) -> (Value, bool) {
+    let n = |v: Option<&Value>| v.and_then(Value::as_u64).unwrap_or(0);
+    let mut differences = Vec::new();
+    for k in ["added", "changed", "deleted"] {
+        let (want, got) = (n(report.get(k)), n(recorded.get(k)));
+        if want != got {
+            differences.push(serde_json::json!({"count": k, "change_report": want, "package": got}));
+        }
+    }
+    let (want_u, got_u) = (n(report.get("unchanged")), n(recorded.get("unchanged")));
+    let ok = differences.is_empty();
+    let mut notes = Vec::new();
+    if want_u != got_u {
+        notes.push(format!("unchanged {got_u} ≠ {want_u} (entries the crawl does not carry)"));
+    }
+    let out = serde_json::json!({
+        "package_id": package_id,
+        "since": if since.trim().is_empty() { Value::Null } else { Value::from(since.trim()) },
+        "change_report": {"added": n(report.get("added")), "changed": n(report.get("changed")),
+                          "deleted": n(report.get("deleted")), "unchanged": want_u},
+        "package": recorded,
+        "steps": report.get("steps").cloned().unwrap_or(Value::Null),
+        "differences": differences,
+        "notes": notes,
+        "matches": ok,
+    });
+    (out, ok)
+}
+
+fn testdata_op(op: &TestdataOp) -> i32 {
+    let argv = match testdata_op_argv(op) {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("testdata: {e}");
+            return 2;
+        }
+    };
+    let Some(g) = generator() else {
+        eprintln!("testdata: ao-make-testdata not found (AO_UTIL_BIN, beside aoex-util, $AO_HOME/util/bin, PATH) — install ao-util");
+        return 2;
+    };
+    let TestdataOp::Check(c) = op else {
+        return match std::process::Command::new(&g).args(&argv).status() {
+            Ok(st) => st.code().unwrap_or(1),
+            Err(e) => {
+                eprintln!("testdata: run {}: {e}", g.display());
+                2
+            }
+        };
+    };
+    if c.chain.trim().is_empty() {
+        eprintln!("testdata check: --chain is a must");
+        return 2;
+    }
+    let out = match std::process::Command::new(&g).args(&argv).stderr(std::process::Stdio::inherit()).output() {
+        Ok(o) if o.status.success() => o.stdout,
+        Ok(o) => return o.status.code().unwrap_or(1),
+        Err(e) => {
+            eprintln!("testdata: run {}: {e}", g.display());
+            return 2;
+        }
+    };
+    let report: Value = match serde_json::from_slice(&out) {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("testdata check: the change report is no JSON: {e}");
+            return 2;
+        }
+    };
+    let (pid, recorded) = match package_diff(std::path::Path::new(c.chain.trim()), &c.package_id) {
+        Ok(x) => x,
+        Err(e) => {
+            eprintln!("testdata check: {e}");
+            return 2;
+        }
+    };
+    let Some(recorded) = recorded else {
+        eprintln!(
+            "testdata check: package {pid} recorded no crawl diff (pkmg.diff.* in its package metadata) —              a full, or a delta packed before pack recorded its diff"
+        );
+        return 2;
+    };
+    let (rep, ok) = compare_diff(&report, &pid, &recorded, &c.since);
+    println!("{rep}");
+    if !ok {
+        eprintln!("testdata check: package {pid} did not find exactly the change steps' changes");
+        return 1;
+    }
+    0
+}
+
 /// The generator (`ao-make-testdata`, ao-util's `bin/`): AO_UTIL_BIN, then
 /// beside this binary, the install's `util/bin`, this checkout's `bin/`,
 /// then PATH.
@@ -183,10 +473,11 @@ fn generator() -> Option<std::path::PathBuf> {
 
 /// The generator's command line for these arguments.
 fn testdata_argv(a: &TestdataArgs) -> Result<Vec<String>, String> {
-    if a.target.trim().is_empty() {
+    let target = a.target.as_deref().unwrap_or("");
+    if target.trim().is_empty() {
         return Err("--target is a must: the directory the tree is written to".into());
     }
-    let mut v = vec![a.target.clone(), "--size".into(), if a.tree_size.is_empty() { "1G".into() } else { a.tree_size.clone() }];
+    let mut v = vec![target.to_string(), "--size".into(), if a.tree_size.is_empty() { "1G".into() } else { a.tree_size.clone() }];
     let truth = |name: &str, s: &str| -> Result<bool, String> {
         match s {
             "" | "false" | "no" | "0" => Ok(false),
@@ -236,6 +527,9 @@ fn testdata_argv(a: &TestdataArgs) -> Result<Vec<String>, String> {
 }
 
 fn testdata(a: &TestdataArgs) -> i32 {
+    if let Some(op) = &a.op {
+        return testdata_op(op);
+    }
     let argv = match testdata_argv(a) {
         Ok(v) => v,
         Err(e) => {
@@ -422,14 +716,13 @@ fn gen_man(out: &std::path::Path) -> Result<(), String> {
             .map_err(|e| format!("write {name}.1: {e}"))
     };
     write("aoex-util", &cmd)?;
-    // a hidden verb (gen-specs-cli, the generator seam) has no page
+    // a hidden verb (gen-specs-cli, the generator seam) has no page; a
+    // command's subcommands have theirs (the policy's set | get, testdata's
+    // change | reset | mark | report | check)
     for sub in cmd.get_subcommands().filter(|s| !s.is_hide_set()) {
         write(&format!("aoex-util-{}", sub.get_name()), sub)?;
-        // the policy's set | get (the parse hook's, no subcommand of util's own)
-        if sub.get_name() == "policy" {
-            for s in sub.get_subcommands().filter(|s| !s.is_hide_set()) {
-                write(&format!("aoex-util-policy-{}", s.get_name()), s)?;
-            }
+        for s in sub.get_subcommands().filter(|s| !s.is_hide_set() && s.get_name() != "help") {
+            write(&format!("aoex-util-{}-{}", sub.get_name(), s.get_name()), s)?;
         }
     }
     Ok(())
@@ -521,7 +814,8 @@ mod tests {
 
     fn td(target: &str) -> TestdataArgs {
         TestdataArgs {
-            target: target.into(), tree_size: "1G".into(), tree_files: String::new(), small_files: String::new(),
+            op: None,
+            target: Some(target.into()), tree_size: "1G".into(), tree_files: String::new(), small_files: String::new(),
             mix: String::new(), size_distribution: String::new(), small_max: String::new(),
             medium_max: String::new(), tree_depth: String::new(), tree_seed: "20260902".into(), jobs: String::new(),
             tree_keep: "false".into(), clean: "false".into(), adopt: "false".into(), need_free_gb: String::new(), manifest: String::new(),
@@ -561,6 +855,84 @@ mod tests {
         assert!(testdata_argv(&a).unwrap().contains(&"--adopt".to_string()));
         a.clean = "true".into();
         assert!(testdata_argv(&a).is_err(), "adopt keeps the tree: no clean");
+    }
+
+    fn parse(args: &[&str]) -> Result<Cli, clap::Error> {
+        use clap::Parser;
+        Cli::try_parse_from(std::iter::once("aoex-util").chain(args.iter().copied()))
+    }
+
+    #[test]
+    fn testdata_subcommands_parse_without_the_layout() {
+        let c = parse(&["testdata", "change", "--target", "/t", "--step", "rename", "--round", "2"]).unwrap();
+        let Cmd::Testdata(t) = c.command else { panic!() };
+        let op = t.op.expect("a subcommand");
+        assert_eq!(testdata_op_argv(&op).unwrap(), ["/t", "--change", "rename", "--round", "2"]);
+        // a card passes every flag, empty ones too
+        let c = parse(&["testdata", "change", "--target", "/t", "--step", "add", "--round", ""]).unwrap();
+        let Cmd::Testdata(t) = c.command else { panic!() };
+        assert_eq!(testdata_op_argv(&t.op.unwrap()).unwrap(), ["/t", "--change", "add", "--round", "1"]);
+        assert!(parse(&["testdata", "change", "--target", "/t", "--step", "shuffle"]).is_err(), "five steps only");
+        let c = parse(&["testdata", "report", "--target", "/t", "--since", ""]).unwrap();
+        let Cmd::Testdata(t) = c.command else { panic!() };
+        assert_eq!(testdata_op_argv(&t.op.unwrap()).unwrap(), ["/t", "--change-report"]);
+        let c = parse(&["testdata", "mark", "--target", "/t", "--name", "delta-1"]).unwrap();
+        let Cmd::Testdata(t) = c.command else { panic!() };
+        assert_eq!(testdata_op_argv(&t.op.unwrap()).unwrap(), ["/t", "--mark", "delta-1"]);
+        let c = parse(&["testdata", "reset", "--target", "/t"]).unwrap();
+        let Cmd::Testdata(t) = c.command else { panic!() };
+        assert_eq!(testdata_op_argv(&t.op.unwrap()).unwrap(), ["/t", "--reset"]);
+        // generating still needs its target; a subcommand does not take the layout
+        assert!(parse(&["testdata"]).is_err());
+        assert!(parse(&["testdata", "--tree-size", "1G", "reset", "--target", "/t"]).is_err());
+        let c = parse(&["testdata", "--target", "/t", "--tree-size", "2G"]).unwrap();
+        let Cmd::Testdata(t) = c.command else { panic!() };
+        assert!(t.op.is_none() && testdata_argv(&t).unwrap()[..3] == ["/t", "--size", "2G"]);
+    }
+
+    /// A chain of two packages whose package-meta carries `props` in its
+    /// `source` section (named-field msgpack, as finalize writes it).
+    fn chain_with(dir: &std::path::Path, props: &[(&str, &str)]) {
+        use rmpv::Value as M;
+        for (n, id) in [(1, "pkg-000001"), (2, "pkg-000002")] {
+            let d = dir.join(format!("packages/{n}"));
+            std::fs::create_dir_all(&d).unwrap();
+            let p: Vec<(M, M)> = if n == 2 { props.iter().map(|(k, v)| (M::from(*k), M::from(*v))).collect() } else { vec![] };
+            let meta = M::Map(vec![
+                (M::from("format_version"), M::from(1)),
+                (M::from("package"), M::Map(vec![(M::from("id"), M::from(id))])),
+                (M::from("source"), M::Map(vec![(M::from("fs"), M::Map(vec![(M::from("additional_props"), M::Map(p))]))])),
+            ]);
+            let mut b = Vec::new();
+            rmpv::encode::write_value(&mut b, &meta).unwrap();
+            std::fs::write(d.join("package-meta.msgpack"), b).unwrap();
+        }
+    }
+
+    #[test]
+    fn check_reads_the_recorded_diff_of_the_head_or_a_named_package() {
+        let dir = std::env::temp_dir().join(format!("util-check-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        chain_with(&dir, &[("pkmg.diff.added", "24"), ("pkmg.diff.changed", "74"), ("pkmg.diff.deleted", "21"), ("pkmg.diff.unchanged", "4800")]);
+        let (pid, c) = package_diff(&dir, "").unwrap();
+        assert_eq!(pid, "pkg-000002", "the head");
+        let c = c.expect("the head recorded its diff");
+        assert_eq!(c["changed"], 74);
+        let (pid, c) = package_diff(&dir, "pkg-000001").unwrap();
+        assert_eq!((pid.as_str(), c), ("pkg-000001", None), "the full recorded none");
+        assert!(package_diff(&dir, "pkg-000009").is_err());
+        assert!(package_diff(&dir.join("nope"), "").is_err());
+        let rep = json!({"added": 24, "changed": 74, "deleted": 21, "unchanged": 4807, "steps": []});
+        let (_, rec) = package_diff(&dir, "").unwrap();
+        let (out, ok) = compare_diff(&rep, "pkg-000002", rec.as_ref().unwrap(), "");
+        assert!(ok, "{out}");
+        assert_eq!(out["notes"].as_array().unwrap().len(), 1, "unchanged differs: a note");
+        let rep = json!({"added": 24, "changed": 75, "deleted": 21, "unchanged": 4807});
+        let (out, ok) = compare_diff(&rep, "pkg-000002", rec.as_ref().unwrap(), "delta-1");
+        assert!(!ok);
+        assert_eq!(out["differences"][0]["count"], "changed");
+        assert_eq!(out["since"], "delta-1");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

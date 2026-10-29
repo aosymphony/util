@@ -213,9 +213,12 @@ commands:
 
       The same parameters and seed make the same tree, byte for byte.
       A parameter not given is the generator's default (the 20 GB demo
-      layout, scaled to `--tree-size`). The change steps of a delta
-      (modify · add · delete · rename · attrs) and `--reset` stay
-      `ao-make-testdata`'s.
+      layout, scaled to `--tree-size`). What is done to a tree once it
+      is there are the subcommands: `change` (one recorded change step
+      of a delta), `reset` (the base again), `mark`, `report` (what a
+      crawl diff must find) and `check` (did a package find exactly
+      that).
+    compiled: true
     parameters:
       adopt:
         help: |-
@@ -336,3 +339,133 @@ commands:
         type: string
         value: TREE_SIZE
         default: 1G
+    commands:
+      change:
+        about: Apply ONE recorded change step of a delta to the tree
+        about_long: |-
+          Apply ONE recorded change step of a delta to the tree.
+
+          modify · add · delete · rename · attrs — each
+          deterministic for the seed, each journalled apart
+          (`<target>.undo/journal-<step>[-<round>].jsonl`) so `reset` puts
+          the base back. The steps of a round own disjoint paths (a fixed
+          partition of path and seed): they may run in any order or all at
+          once and make the same tree. A step already applied changes
+          nothing more. Prints the step's report (JSON).
+        parameters:
+          round:
+            help: |-
+              The round of change steps (empty = 1): a later round
+              changes paths no earlier round touched, with a seed and
+              a later mtime of its own
+            type: string
+            value: TREE_ROUND
+            default: ''
+          step:
+            help: |-
+              The change step: modify (files grow, symlinks
+              retargeted) · add (a new directory of files) · delete
+              · rename (a directory and files) · attrs (modes and
+              mtimes)
+            type: enum
+            value: TREE_STEP
+            required: true
+            possible_values:
+            - modify
+            - add
+            - delete
+            - rename
+            - attrs
+          target:
+            help: |-
+              The test data tree (made by `aoex util testdata`)
+            type: string
+            value: TARGET
+            required: true
+      check:
+        about: |-
+          Did the package find exactly the changes? The tree's change
+          report (since its base, or `--since` a mark) against the crawl
+          diff the package recorded — its added, changed and deleted
+          counts, read from the chain (the package metadata pack's diff
+          wrote them into). Exit 1 when they differ (an `unchanged`
+          difference is noted, not failed: the crawl does not carry every
+          entry the tree holds), 2 when the package recorded no diff (a
+          full, or packed before the counts were recorded). A JSON report
+        parameters:
+          chain:
+            help: |-
+              The chain the package is in (a directory holding
+              `packages/`)
+            type: string
+            value: CHAIN
+            required: true
+          package-id:
+            help: |-
+              The package (empty = the chain's head, the newest
+              package)
+            type: string
+            value: PACKAGE_ID
+            default: ''
+          since:
+            help: |-
+              Compare with this mark instead of the base (empty = the
+              base): the tree as the pack before this package saw it
+            type: string
+            value: TREE_MARK
+            default: ''
+          target:
+            help: |-
+              The test data tree the package was packed from
+            type: string
+            value: TARGET
+            required: true
+      mark:
+        about: |-
+          Remember the tree as it is now under a name: `report --since
+          NAME` and `check --since NAME` compare with it instead of the
+          base
+        parameters:
+          name:
+            help: |-
+              The mark's name (letters, digits, `.`, `_`, `-`)
+            type: string
+            value: TREE_MARK
+            required: true
+          target:
+            help: |-
+              The test data tree (made by `aoex util testdata`)
+            type: string
+            value: TARGET
+            required: true
+      report:
+        about: |-
+          What a crawl diff must find now: the tree compared with its base
+          (or a mark) — added, changed, deleted, unchanged entries —
+          and the change steps applied. JSON
+        parameters:
+          since:
+            help: |-
+              Compare with this mark instead of the base (empty = the
+              base)
+            type: string
+            value: TREE_MARK
+            default: ''
+          target:
+            help: |-
+              The test data tree (made by `aoex util testdata`)
+            type: string
+            value: TARGET
+            required: true
+      reset:
+        about: |-
+          Undo every change step of every round: the tree is its base
+          again (content, modes, times); the marks are dropped. Prints a
+          JSON report
+        parameters:
+          target:
+            help: |-
+              The test data tree (made by `aoex util testdata`)
+            type: string
+            value: TARGET
+            required: true
