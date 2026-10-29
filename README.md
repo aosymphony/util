@@ -15,12 +15,11 @@ Two forms live here:
   size, ≥ 200 000 small files, a manifest beside it) and `--change
   modify|add|delete|rename|attrs` / `--reset` the journalled change steps
   of a delta (the engine of `aoex util testdata` and its subcommands);
-  `ao-demo-step` runs one step of a demo scenario as a run of
-  its own (an operator's environment, keeping an operator's
-  `AO_PLUGIN_DIR`/`AO_*_WF_DIR`; `--need-free-gb N --plus-size SIZE` or `--plus-tree DIR`
-  refuses a step that would not leave N GB beside the tree it writes)
-  and `ao-demo-check report` reports a scenario's runs (its checks are
-  commands now: `aoex util testdata check`, `aoex pkmg verify
+  `ao-demo-step` and `ao-demo-check` are RETIRED (2026-10-29) stubs
+  that name their replacement and exit 2: a demo step is the family
+  command itself, which the workflow engine records as a CHILD RUN of
+  the demo's run, and the report is `aoex wfen history report RUN_ID`
+  (the checks: `aoex util testdata check`, `aoex pkmg verify
   --reference`, `aoex pkmg chain verify --head-from`);
 * **`aoex-util`** — the family's Rust CLI (`aoex util <verb>`), for
   utility verbs that need more than shell: `assert` (field
