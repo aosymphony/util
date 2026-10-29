@@ -14,12 +14,14 @@ Two forms live here:
   `ao-make-testdata --size 20G` writes a VOLUME tree (every file type and
   size, ≥ 200 000 small files, a manifest beside it) and `--change
   modify|add|delete|rename|attrs` / `--reset` the journalled change steps
-  of a delta; `ao-demo-step` runs one step of a demo scenario as a run of
+  of a delta (the engine of `aoex util testdata` and its subcommands);
+  `ao-demo-step` runs one step of a demo scenario as a run of
   its own (an operator's environment, keeping an operator's
   `AO_PLUGIN_DIR`/`AO_*_WF_DIR`; `--need-free-gb N --plus-size SIZE` or `--plus-tree DIR`
   refuses a step that would not leave N GB beside the tree it writes)
-  and `ao-demo-check` checks a delta
-  against the change steps and reports a scenario's runs;
+  and `ao-demo-check report` reports a scenario's runs (its checks are
+  commands now: `aoex util testdata check`, `aoex pkmg verify
+  --reference`, `aoex pkmg chain verify --head-from`);
 * **`aoex-util`** — the family's Rust CLI (`aoex util <verb>`), for
   utility verbs that need more than shell: `assert` (field
   assertions on a JSON document) and `testdata` — the test data
@@ -27,7 +29,13 @@ Two forms live here:
   `--size`, `--files`, `--mix KIND=W,…`, `--size-distribution
   small=S,medium=M,large=L`, `--small-max`, `--medium-max`, `--depth`,
   `--seed`, `--keep`, `--adopt`, `--need-free-gb`; a knob not given is the default
-  layout), with its run card `specs/run/wf/base/testdata.yaml`. The demos'
+  layout), with its run card `specs/run/wf/base/testdata.yaml`, and
+  what is done to a tree that is there as its subcommands: `change
+  --step modify|add|delete|rename|attrs [--round N]` (one recorded change
+  step; the five of a round own disjoint paths and journals, so they run
+  in parallel), `reset`, `mark --name`, `report [--since]` and `check
+  --chain [--package-id] [--since]` (the change report against the crawl
+  diff a package recorded). The demos'
   layouts are parameter policies of it that the demos set (`demo-source-1`
   for the 5 GB demos, `-5`, and `demo-source-2` for their 1 GB presets,
   `-1`: prot's demo-prot-ba-re-vf and demo-prot-ba-sy-ba-re-vf, pkmg's

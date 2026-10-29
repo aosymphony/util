@@ -1,0 +1,19 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH report 1  "report " 
+.SH NAME
+report \- What a crawl diff must find now: the tree compared with its base (or a mark) — added, changed, deleted, unchanged entries — and the change steps applied. JSON
+.SH SYNOPSIS
+\fBreport\fR <\fB\-\-target\fR> [\fB\-\-since\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+What a crawl diff must find now: the tree compared with its base (or a mark) — added, changed, deleted, unchanged entries — and the change steps applied. JSON
+.SH OPTIONS
+.TP
+\fB\-\-target\fR \fI<TARGET>\fR
+The test data tree (made by `aoex util testdata`)
+.TP
+\fB\-\-since\fR \fI<TREE_MARK>\fR [default: ]
+Compare with this mark instead of the base (empty = the base)
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help

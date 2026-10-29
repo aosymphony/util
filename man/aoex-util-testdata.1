@@ -4,13 +4,13 @@
 .SH NAME
 testdata \- Generate a test data tree whose LAYOUT the parameters define
 .SH SYNOPSIS
-\fBtestdata\fR <\fB\-\-target\fR> [\fB\-\-tree\-size\fR] [\fB\-\-tree\-files\fR] [\fB\-\-small\-files\fR] [\fB\-\-mix\fR] [\fB\-\-size\-distribution\fR] [\fB\-\-small\-max\fR] [\fB\-\-medium\-max\fR] [\fB\-\-tree\-depth\fR] [\fB\-\-tree\-seed\fR] [\fB\-\-jobs\fR] [\fB\-\-tree\-keep\fR] [\fB\-\-clean\fR] [\fB\-\-adopt\fR] [\fB\-\-need\-free\-gb\fR] [\fB\-\-manifest\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+\fBtestdata\fR <\fB\-\-target\fR> [\fB\-\-tree\-size\fR] [\fB\-\-tree\-files\fR] [\fB\-\-small\-files\fR] [\fB\-\-mix\fR] [\fB\-\-size\-distribution\fR] [\fB\-\-small\-max\fR] [\fB\-\-medium\-max\fR] [\fB\-\-tree\-depth\fR] [\fB\-\-tree\-seed\fR] [\fB\-\-jobs\fR] [\fB\-\-tree\-keep\fR] [\fB\-\-clean\fR] [\fB\-\-adopt\fR] [\fB\-\-need\-free\-gb\fR] [\fB\-\-manifest\fR] [\fB\-h\fR|\fB\-\-help\fR] [\fIsubcommands\fR]
 .SH DESCRIPTION
 Generate a test data tree whose LAYOUT the parameters define.
 .PP
 A volume tree of `\-\-tree\-size` bytes: the every\-type tree (every shape a filesystem has: symlinks relative/absolute/dangling/to a directory, hard links, a fifo, sparse files, setuid/setgid/sticky, xattrs, unicode, 200\-character names, deep paths) plus a corpus of many file kinds and sizes — small source/text/binary files in a wide directory and a fan\-out tree, medium files of every kind (csv, log, json, xml, sql, docx, xlsx, pptx, pdf, png, jpg, zip, tar.gz, tar.zst, sqlite, parquet, .so, raw data, sparse images), a few large ones (a VM disk that is a real xfs image, media, a log, an SQL dump, a csv). A manifest is written beside it (`<target>.manifest.json`).
 .PP
-The same parameters and seed make the same tree, byte for byte. A parameter not given is the generator\*(Aqs default (the 20 GB demo layout, scaled to `\-\-tree\-size`). The change steps of a delta (modify · add · delete · rename · attrs) and `\-\-reset` stay `ao\-make\-testdata`\*(Aqs.
+The same parameters and seed make the same tree, byte for byte. A parameter not given is the generator\*(Aqs default (the 20 GB demo layout, scaled to `\-\-tree\-size`). What is done to a tree once it is there are the subcommands: `change` (one recorded change step of a delta), `reset` (the base again), `mark`, `report` (what a crawl diff must find) and `check` (did a package find exactly that).
 .SH OPTIONS
 .TP
 \fB\-\-target\fR \fI<TARGET>\fR
@@ -63,3 +63,22 @@ The manifest (default: `<target>.manifest.json`)
 .TP
 \fB\-h\fR, \fB\-\-help\fR
 Print help (see a summary with \*(Aq\-h\*(Aq)
+.SH SUBCOMMANDS
+.TP
+testdata\-change(1)
+Apply ONE recorded change step of a delta to the tree
+.TP
+testdata\-reset(1)
+Undo every change step of every round: the tree is its base again (content, modes, times); the marks are dropped. Prints a JSON report
+.TP
+testdata\-mark(1)
+Remember the tree as it is now under a name: `report \-\-since NAME` and `check \-\-since NAME` compare with it instead of the base
+.TP
+testdata\-report(1)
+What a crawl diff must find now: the tree compared with its base (or a mark) — added, changed, deleted, unchanged entries — and the change steps applied. JSON
+.TP
+testdata\-check(1)
+Did the package find exactly the changes? The tree\*(Aqs change report (since its base, or `\-\-since` a mark) against the crawl diff the package recorded — its added, changed and deleted counts, read from the chain (the package metadata pack\*(Aqs diff wrote them into). Exit 1 when they differ (an `unchanged` difference is noted, not failed: the crawl does not carry every entry the tree holds), 2 when the package recorded no diff (a full, or packed before the counts were recorded). A JSON report
+.TP
+testdata\-help(1)
+Print this message or the help of the given subcommand(s)

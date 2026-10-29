@@ -1,0 +1,40 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH change 1  "change " 
+.SH NAME
+change \- Apply ONE recorded change step of a delta to the tree
+.SH SYNOPSIS
+\fBchange\fR <\fB\-\-target\fR> <\fB\-\-step\fR> [\fB\-\-round\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+Apply ONE recorded change step of a delta to the tree.
+.PP
+modify · add · delete · rename · attrs — each deterministic for the seed, each journalled apart (`<target>.undo/journal\-<step>[\-<round>].jsonl`) so `reset` puts the base back. The steps of a round own disjoint paths (a fixed partition of path and seed): they may run in any order or all at once and make the same tree. A step already applied changes nothing more. Prints the step\*(Aqs report (JSON).
+.SH OPTIONS
+.TP
+\fB\-\-target\fR \fI<TARGET>\fR
+The test data tree (made by `aoex util testdata`)
+.TP
+\fB\-\-step\fR \fI<TREE_STEP>\fR
+The change step: modify (files grow, symlinks retargeted) · add (a new directory of files) · delete · rename (a directory and files) · attrs (modes and mtimes)
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+modify
+.IP \(bu 2
+add
+.IP \(bu 2
+delete
+.IP \(bu 2
+rename
+.IP \(bu 2
+attrs
+.RE
+.TP
+\fB\-\-round\fR \fI<TREE_ROUND>\fR [default: ]
+The round of change steps (empty = 1): a later round changes paths no earlier round touched, with a seed and a later mtime of its own
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
