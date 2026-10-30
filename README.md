@@ -15,7 +15,7 @@ Two forms live here:
   size, ≥ 200 000 small files, a manifest beside it) and `--change
   modify|add|delete|rename|attrs` / `--reset` the journalled change steps
   of a delta (the engine of `aoex util testdata` and its subcommands);
-  `ao-demo-step` and `ao-demo-check` are RETIRED (2026-10-29) stubs
+  `ao-demo-step` and `ao-demo-check` are RETIRED stubs
   that name their replacement and exit 2: a demo step is the family
   command itself, which the workflow engine records as a CHILD RUN of
   the demo's run, and the report is `aoex wfen history report RUN_ID`
