@@ -6,8 +6,8 @@
 #
 # A chain is a directory that contains a chain (chain.meta or packages/),
 # any name — `chain` is the preferred one (user-ruled 2026-10-27) —
-# addressed by its path. A package by its id
-# (`pkg-000016` → `packages/16`; any other id by the id its directory
+# addressed by its path. A package by its id — its number (user-ruled
+# 2026-10-30: `16` → `packages/16`; a timestamp id by the id its directory
 # records); a container by its id (`containers/<k>/<id>.<ext>` — the archive
 # itself is printed).
 #
@@ -30,10 +30,11 @@ def chain_root(p):
     return None
 
 def package_dir(root, pid):
-    m = re.fullmatch(r"pkg-0*([1-9][0-9]*)", pid)
-    if m:
-        d = os.path.join(root, "packages", m.group(1))
+    if re.fullmatch(r"[1-9][0-9]*", pid):
+        d = os.path.join(root, "packages", pid)
         return d if os.path.isdir(d) else None
+    if re.fullmatch(r"pkg-[0-9]+", pid):
+        return None  # the spelling before the numbers is not a package id
     pk = os.path.join(root, "packages")
     for n in sorted((d for d in os.listdir(pk) if re.fullmatch(r"[1-9][0-9]*", d)), key=int) if os.path.isdir(pk) else []:
         d = os.path.join(pk, n)

@@ -15,7 +15,7 @@
 //! than in the one scenario that happened to assert them.
 //!
 //! ```text
-//! aoex util assert --file report.json --path package_id      --eq pkg-000001
+//! aoex util assert --file report.json --path package_id      --eq 1
 //! aoex util assert --file report.json --path orphans_deleted --ge 2
 //! aoex util assert --file report.json --path targets.0       --contains worm
 //! aoex util assert --file -           --path warnings        --len 0
@@ -602,8 +602,8 @@ fn lookup<'a>(doc: &'a Value, path: &str) -> Option<&'a Value> {
 }
 
 /// Render a scalar the way a caller would write it on the command line: a
-/// string unquoted, everything else as JSON. Without this, `--eq pkg-000001`
-/// would have to be written `--eq '"pkg-000001"'`.
+/// string unquoted, everything else as JSON. Without this, `--eq 1`
+/// would have to be written `--eq '"1"'`.
 fn as_text(v: &Value) -> String {
     match v {
         Value::String(s) => s.clone(),
@@ -805,9 +805,9 @@ mod tests {
 
     #[test]
     fn scalars_render_as_a_caller_would_type_them() {
-        // A string unquoted so `--eq pkg-000001` works; a bool and a number
+        // A string unquoted so `--eq 1` works; a bool and a number
         // as JSON so `--eq true` and `--eq 3` do too.
-        assert_eq!(as_text(&json!("pkg-000001")), "pkg-000001");
+        assert_eq!(as_text(&json!("1")), "1");
         assert_eq!(as_text(&json!(true)), "true");
         assert_eq!(as_text(&json!(3)), "3");
     }
@@ -894,12 +894,12 @@ mod tests {
     /// `source` section (named-field msgpack, as finalize writes it).
     fn chain_with(dir: &std::path::Path, props: &[(&str, &str)]) {
         use rmpv::Value as M;
-        for (n, id) in [(1, "pkg-000001"), (2, "pkg-000002")] {
+        for (n, id) in [(1, "1"), (2, "2")] {
             let d = dir.join(format!("packages/{n}"));
             std::fs::create_dir_all(&d).unwrap();
             let p: Vec<(M, M)> = if n == 2 { props.iter().map(|(k, v)| (M::from(*k), M::from(*v))).collect() } else { vec![] };
             let meta = M::Map(vec![
-                (M::from("format_version"), M::from(1)),
+                (M::from("format_version"), M::from(2)),
                 (M::from("package"), M::Map(vec![(M::from("id"), M::from(id))])),
                 (M::from("source"), M::Map(vec![(M::from("fs"), M::Map(vec![(M::from("additional_props"), M::Map(p))]))])),
             ]);
@@ -915,20 +915,20 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         chain_with(&dir, &[("pkmg.diff.added", "24"), ("pkmg.diff.changed", "74"), ("pkmg.diff.deleted", "21"), ("pkmg.diff.unchanged", "4800")]);
         let (pid, c) = package_diff(&dir, "").unwrap();
-        assert_eq!(pid, "pkg-000002", "the head");
+        assert_eq!(pid, "2", "the head");
         let c = c.expect("the head recorded its diff");
         assert_eq!(c["changed"], 74);
-        let (pid, c) = package_diff(&dir, "pkg-000001").unwrap();
-        assert_eq!((pid.as_str(), c), ("pkg-000001", None), "the full recorded none");
-        assert!(package_diff(&dir, "pkg-000009").is_err());
+        let (pid, c) = package_diff(&dir, "1").unwrap();
+        assert_eq!((pid.as_str(), c), ("1", None), "the full recorded none");
+        assert!(package_diff(&dir, "9").is_err());
         assert!(package_diff(&dir.join("nope"), "").is_err());
         let rep = json!({"added": 24, "changed": 74, "deleted": 21, "unchanged": 4807, "steps": []});
         let (_, rec) = package_diff(&dir, "").unwrap();
-        let (out, ok) = compare_diff(&rep, "pkg-000002", rec.as_ref().unwrap(), "");
+        let (out, ok) = compare_diff(&rep, "2", rec.as_ref().unwrap(), "");
         assert!(ok, "{out}");
         assert_eq!(out["notes"].as_array().unwrap().len(), 1, "unchanged differs: a note");
         let rep = json!({"added": 24, "changed": 75, "deleted": 21, "unchanged": 4807});
-        let (out, ok) = compare_diff(&rep, "pkg-000002", rec.as_ref().unwrap(), "delta-1");
+        let (out, ok) = compare_diff(&rep, "2", rec.as_ref().unwrap(), "delta-1");
         assert!(!ok);
         assert_eq!(out["differences"][0]["count"], "changed");
         assert_eq!(out["since"], "delta-1");
