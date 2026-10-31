@@ -42,7 +42,7 @@ Two forms live here:
   assertion is as at home in a verify step or any workflow as in a
   scenario.
 
-> **substrate · tool** · surfaces: **scripts** (`scripts/lib.sh`)
+> **utility** — used directly by a person, needed by no other family to run, not sold on its own · surfaces: **scripts** (`scripts/lib.sh`)
 
 ## Why commands and not a sourced library
 
