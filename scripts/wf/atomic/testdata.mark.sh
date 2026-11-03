@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # testdata mark.sh — standalone shell form of ../../../specs/run/wf/atomic/testdata.mark.yaml.
-# Remember the tree as it is now under a name: `report --since NAME`
-# and `check --since NAME` compare with it instead of the base
+# Remember the tree's current state under a name
 # 1 step(s).
 # Required (export as environment variables): TREE_MARK, TARGET
 # Optional (--flag, or environment variable): --workflow, --workload

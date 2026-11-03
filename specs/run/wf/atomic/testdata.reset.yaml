@@ -6,7 +6,7 @@ name: testdata reset
 kind: atomic
 group: prove
 description: |-
-  Undo every change step of every round: the tree is its base again (content, modes, times); the marks are dropped. Prints a JSON report
+  Undo every change step and return the tree to its base
 runner: shell
 parameters:
   TARGET: {required: true}

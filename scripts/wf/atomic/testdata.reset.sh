@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # testdata reset.sh — standalone shell form of ../../../specs/run/wf/atomic/testdata.reset.yaml.
-# Undo every change step of every round: the tree is its base again
-# (content, modes, times); the marks are dropped. Prints a JSON report
+# Undo every change step and return the tree to its base
 # 1 step(s).
 # Required (export as environment variables): TARGET
 # Optional (--flag, or environment variable): --workflow, --workload

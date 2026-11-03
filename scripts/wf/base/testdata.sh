@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # testdata.sh — standalone shell form of ../../../specs/run/wf/base/testdata.yaml.
-# Generate a test data tree whose layout the parameters define: the
-# every-type tree plus a corpus of many file kinds and sizes, with a
-# manifest beside it. The same parameters and seed make the same tree.
+# Generate a test data tree laid out by the parameters. Generate a
+# test data tree whose layout the parameters define: the every-type
+# tree plus a corpus of many file kinds and sizes, with a manifest
+# beside it. The same parameters and seed make the same tree.
 # Parameters:   TARGET - the directory the tree is written to.
 # Required.   TREE_SIZE - how large: 1G, 500M, 20G.   TREE_FILES -
 # about this many files in all (the small files are the rest).

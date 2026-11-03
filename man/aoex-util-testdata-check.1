@@ -2,11 +2,13 @@
 .el .ds Aq '
 .TH check 1  "check " 
 .SH NAME
-check \- Did the package find exactly the changes? The tree\*(Aqs change report (since its base, or `\-\-since` a mark) against the crawl diff the package recorded — its added, changed and deleted counts, read from the chain (the package metadata pack\*(Aqs diff wrote them into). Exit 1 when they differ (an `unchanged` difference is noted, not failed: the crawl does not carry every entry the tree holds), 2 when the package recorded no diff (a full, or packed before the counts were recorded). A JSON report
+check \- Check that a package found exactly the changes made to the tree
 .SH SYNOPSIS
 \fBcheck\fR <\fB\-\-target\fR> [\fB\-\-since\fR] <\fB\-\-chain\fR> [\fB\-\-package\-id\fR] [\fB\-h\fR|\fB\-\-help\fR] 
 .SH DESCRIPTION
-Did the package find exactly the changes? The tree\*(Aqs change report (since its base, or `\-\-since` a mark) against the crawl diff the package recorded — its added, changed and deleted counts, read from the chain (the package metadata pack\*(Aqs diff wrote them into). Exit 1 when they differ (an `unchanged` difference is noted, not failed: the crawl does not carry every entry the tree holds), 2 when the package recorded no diff (a full, or packed before the counts were recorded). A JSON report
+Check that a package found exactly the changes made to the tree.
+.PP
+Did the package find exactly the changes? The tree\*(Aqs change report (since its base, or `\-\-since` a mark) against the crawl diff the package recorded — its added, changed and deleted counts, read from the chain (the package metadata pack\*(Aqs diff wrote them into). Exit 1 when they differ (an `unchanged` difference is noted, not failed: the crawl does not carry every entry the tree holds), 2 when the package recorded no diff (a full, or packed before the counts were recorded). A JSON report.
 .SH OPTIONS
 .TP
 \fB\-\-target\fR \fI<TARGET>\fR

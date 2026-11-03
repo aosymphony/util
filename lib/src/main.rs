@@ -175,6 +175,8 @@ struct TestdataArgs {
 /// empty is "not given".
 #[derive(Subcommand)]
 enum TestdataOp {
+    /// Apply one recorded change step of a delta to the tree.
+    ///
     /// Apply ONE recorded change step of a delta to the tree.
     ///
     /// modify · add · delete · rename · attrs — each deterministic for the
@@ -184,16 +186,24 @@ enum TestdataOp {
     /// at once and make the same tree. A step already applied changes nothing
     /// more. Prints the step's report (JSON).
     Change(TdChange),
+    /// Undo every change step and return the tree to its base.
+    ///
     /// Undo every change step of every round: the tree is its base again
     /// (content, modes, times); the marks are dropped. Prints a JSON report.
     Reset(TdTarget),
+    /// Remember the tree's current state under a name.
+    ///
     /// Remember the tree as it is now under a name: `report --since NAME`
     /// and `check --since NAME` compare with it instead of the base.
     Mark(TdMark),
+    /// Report the changes a crawl diff must find in the tree now.
+    ///
     /// What a crawl diff must find now: the tree compared with its base (or
     /// a mark) — added, changed, deleted, unchanged entries — and the change
     /// steps applied. JSON.
     Report(TdReport),
+    /// Check that a package found exactly the changes made to the tree.
+    ///
     /// Did the package find exactly the changes? The tree's change report
     /// (since its base, or `--since` a mark) against the crawl diff the
     /// package recorded — its added, changed and deleted counts, read from the

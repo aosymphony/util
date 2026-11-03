@@ -19,6 +19,7 @@ kind: atomic
 # and compare) — the fleet's `prove`
 group: prove
 description: |-
+  Generate a test data tree laid out by the parameters.
   Generate a test data tree whose layout the parameters define: the
   every-type tree plus a corpus of many file kinds and sizes, with a
   manifest beside it. The same parameters and seed make the same tree.

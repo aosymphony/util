@@ -6,7 +6,7 @@ name: testdata mark
 kind: atomic
 group: prove
 description: |-
-  Remember the tree as it is now under a name: `report --since NAME` and `check --since NAME` compare with it instead of the base
+  Remember the tree's current state under a name
 runner: shell
 parameters:
   TREE_MARK: {required: true}

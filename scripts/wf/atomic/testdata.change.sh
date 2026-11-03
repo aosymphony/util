@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # testdata change.sh — standalone shell form of ../../../specs/run/wf/atomic/testdata.change.yaml.
-# Apply ONE recorded change step of a delta to the tree
+# Apply one recorded change step of a delta to the tree
 # 1 step(s).
 # Required (export as environment variables): TREE_STEP, TARGET
 # Optional (--flag, or environment variable): --workflow, --workload,

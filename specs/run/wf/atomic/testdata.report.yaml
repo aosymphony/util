@@ -6,7 +6,7 @@ name: testdata report
 kind: atomic
 group: prove
 description: |-
-  What a crawl diff must find now: the tree compared with its base (or a mark) — added, changed, deleted, unchanged entries — and the change steps applied. JSON
+  Report the changes a crawl diff must find in the tree now
 runner: shell
 parameters:
   TARGET: {required: true}
