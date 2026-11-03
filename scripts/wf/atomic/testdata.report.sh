@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
 # testdata report.sh — standalone shell form of ../../../specs/run/wf/atomic/testdata.report.yaml.
-# What a crawl diff must find now: the tree compared with its base (or
-# a mark) — added, changed, deleted, unchanged entries — and the
-# change steps applied. JSON
+# Report the changes a crawl diff must find in the tree now
 # 1 step(s).
 # Required (export as environment variables): TARGET
 # Optional (--flag, or environment variable): --workflow, --workload,

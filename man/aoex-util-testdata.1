@@ -66,19 +66,19 @@ Print help (see a summary with \*(Aq\-h\*(Aq)
 .SH SUBCOMMANDS
 .TP
 testdata\-change(1)
-Apply ONE recorded change step of a delta to the tree
+Apply one recorded change step of a delta to the tree
 .TP
 testdata\-reset(1)
-Undo every change step of every round: the tree is its base again (content, modes, times); the marks are dropped. Prints a JSON report
+Undo every change step and return the tree to its base
 .TP
 testdata\-mark(1)
-Remember the tree as it is now under a name: `report \-\-since NAME` and `check \-\-since NAME` compare with it instead of the base
+Remember the tree\*(Aqs current state under a name
 .TP
 testdata\-report(1)
-What a crawl diff must find now: the tree compared with its base (or a mark) — added, changed, deleted, unchanged entries — and the change steps applied. JSON
+Report the changes a crawl diff must find in the tree now
 .TP
 testdata\-check(1)
-Did the package find exactly the changes? The tree\*(Aqs change report (since its base, or `\-\-since` a mark) against the crawl diff the package recorded — its added, changed and deleted counts, read from the chain (the package metadata pack\*(Aqs diff wrote them into). Exit 1 when they differ (an `unchanged` difference is noted, not failed: the crawl does not carry every entry the tree holds), 2 when the package recorded no diff (a full, or packed before the counts were recorded). A JSON report
+Check that a package found exactly the changes made to the tree
 .TP
 testdata\-help(1)
 Print this message or the help of the given subcommand(s)

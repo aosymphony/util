@@ -6,7 +6,7 @@ name: testdata change
 kind: atomic
 group: prove
 description: |-
-  Apply ONE recorded change step of a delta to the tree
+  Apply one recorded change step of a delta to the tree
 runner: shell
 parameters:
   TREE_STEP: {required: true}

@@ -1,13 +1,6 @@
 #!/usr/bin/env bash
 # testdata check.sh — standalone shell form of ../../../specs/run/wf/atomic/testdata.check.yaml.
-# Did the package find exactly the changes? The tree's change report
-# (since its base, or `--since` a mark) against the crawl diff the
-# package recorded — its added, changed and deleted counts, read from
-# the chain (the package metadata pack's diff wrote them into). Exit 1
-# when they differ (an `unchanged` difference is noted, not failed:
-# the crawl does not carry every entry the tree holds), 2 when the
-# package recorded no diff (a full, or packed before the counts were
-# recorded). A JSON report
+# Check that a package found exactly the changes made to the tree
 # 1 step(s).
 # Required (export as environment variables): CHAIN, TARGET
 # Optional (--flag, or environment variable): --workflow, --workload,

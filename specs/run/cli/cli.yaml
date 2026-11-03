@@ -95,10 +95,13 @@ commands:
     compiled: true
     commands:
       get:
-        about: |-
+        about: Show the stored policies, or one of them by name
+        about_long: |-
+          Show the stored policies, or one of them by name.
+
           Show the stored policies — every one (name, command, version,
           the parameters it sets), or one with --name (`name`, or
-          `name@version` for a kept version). None stored is an error
+          `name@version` for a kept version). None stored is an error.
         parameters:
           command:
             help: |-
@@ -124,11 +127,14 @@ commands:
             type: string
             value: NAME
       set:
-        about: |-
+        about: Set a parameter policy as its next version
+        about_long: |-
+          Set a parameter policy as its next version.
+
           Set a parameter policy — its next version: the command
           (--command) and every parameter of it given a value; a parameter
           left out or given empty is not stored. `--help` lists every
-          parameter a policy of each command may hold
+          parameter a policy of each command may hold.
         parameters:
           command:
             help: |-
@@ -350,8 +356,10 @@ commands:
         default: 1G
     commands:
       change:
-        about: Apply ONE recorded change step of a delta to the tree
+        about: Apply one recorded change step of a delta to the tree
         about_long: |-
+          Apply one recorded change step of a delta to the tree.
+
           Apply ONE recorded change step of a delta to the tree.
 
           modify · add · delete · rename · attrs — each
@@ -392,7 +400,10 @@ commands:
             value: TARGET
             required: true
       check:
-        about: |-
+        about: Check that a package found exactly the changes made to the tree
+        about_long: |-
+          Check that a package found exactly the changes made to the tree.
+
           Did the package find exactly the changes? The tree's change
           report (since its base, or `--since` a mark) against the crawl
           diff the package recorded — its added, changed and deleted
@@ -400,7 +411,7 @@ commands:
           wrote them into). Exit 1 when they differ (an `unchanged`
           difference is noted, not failed: the crawl does not carry every
           entry the tree holds), 2 when the package recorded no diff (a
-          full, or packed before the counts were recorded). A JSON report
+          full, or packed before the counts were recorded). A JSON report.
         parameters:
           chain:
             help: |-
@@ -430,10 +441,13 @@ commands:
             value: TARGET
             required: true
       mark:
-        about: |-
+        about: Remember the tree's current state under a name
+        about_long: |-
+          Remember the tree's current state under a name.
+
           Remember the tree as it is now under a name: `report --since
           NAME` and `check --since NAME` compare with it instead of the
-          base
+          base.
         parameters:
           name:
             help: |-
@@ -448,10 +462,13 @@ commands:
             value: TARGET
             required: true
       report:
-        about: |-
+        about: Report the changes a crawl diff must find in the tree now
+        about_long: |-
+          Report the changes a crawl diff must find in the tree now.
+
           What a crawl diff must find now: the tree compared with its base
           (or a mark) — added, changed, deleted, unchanged entries —
-          and the change steps applied. JSON
+          and the change steps applied. JSON.
         parameters:
           since:
             help: |-
@@ -467,10 +484,13 @@ commands:
             value: TARGET
             required: true
       reset:
-        about: |-
+        about: Undo every change step and return the tree to its base
+        about_long: |-
+          Undo every change step and return the tree to its base.
+
           Undo every change step of every round: the tree is its base
           again (content, modes, times); the marks are dropped. Prints a
-          JSON report
+          JSON report.
         parameters:
           target:
             help: |-
