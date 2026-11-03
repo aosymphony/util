@@ -18,4 +18,3 @@ tasks:
 - name: reset
   command: >-
     aoex util testdata reset --target "${TARGET}"
-  timeout_secs: 28800

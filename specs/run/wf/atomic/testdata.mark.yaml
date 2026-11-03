@@ -20,4 +20,3 @@ tasks:
 - name: mark
   command: >-
     aoex util testdata mark --name "${TREE_MARK}" --target "${TARGET}"
-  timeout_secs: 28800

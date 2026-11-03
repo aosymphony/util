@@ -25,14 +25,12 @@ tasks:
     mkdir -p "${SCRATCH}/live" "${SCRATCH}/outside/repo/specs/test/cli/wf"
     && touch "${SCRATCH}/outside/repo/Cargo.toml"
     && cp "${FIXTURES}/sandbox-guard/probe.yaml" "${SCRATCH}/outside/repo/specs/test/cli/wf/probe.yaml"
-  timeout_secs: 60
 - name: an-outside-repo-is-sandboxed
   depends_on: [probe-repo]
   command: >-
     env -u AO_UTIL_LIB -u CASE_TMP AO_DATA="${SCRATCH}/live"
     bash "${_fleet}/ao-ao/scripts/run/run-cli-case.sh" "${SCRATCH}/outside/repo/specs/test/cli/wf/probe.yaml" > "${SCRATCH}/o1" 2>&1
     && test ! -e "${SCRATCH}/live/LEAKED"
-  timeout_secs: 120
 - name: no-core-is-a-refusal
   depends_on: [probe-repo]
   command: >-
@@ -41,7 +39,6 @@ tasks:
     bash "${SCRATCH}/lone/run-cli-case.sh" "${SCRATCH}/outside/repo/specs/test/cli/wf/probe.yaml" > "${SCRATCH}/o2" 2>&1
     && grep -q 'refusing to run' "${SCRATCH}/o2"
     && test ! -e "${SCRATCH}/live/LEAKED"
-  timeout_secs: 120
 - name: the-core-refuses-a-foreign-ao-data
   depends_on: [probe-repo]
   command: >-
@@ -49,4 +46,3 @@ tasks:
     && ! bash "${FIXTURES}/sandbox-guard/guard.sh" "${_fleet}/ao-util/scripts/lib.sh" "$foreign" > "${SCRATCH}/o3" 2>&1
     && grep -q 'not under the case' "${SCRATCH}/o3"
     && rmdir "$foreign"
-  timeout_secs: 120

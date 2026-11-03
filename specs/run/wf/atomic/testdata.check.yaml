@@ -22,4 +22,3 @@ tasks:
 - name: check
   command: >-
     aoex util testdata check --chain "${CHAIN}" --package-id "${PACKAGE_ID}" --since "${TREE_MARK}" --target "${TARGET}"
-  timeout_secs: 28800

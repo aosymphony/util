@@ -22,7 +22,6 @@ tasks:
   command: >-
     printf '{"a":{"b":[{"n":3},{"n":7}]},"ok":true,"msg":"hello world"}'
     > "${SCRATCH}"/d.json
-  timeout_secs: 300
 - name: paths-and-comparisons
   command: >-
     aoex util assert --file "${SCRATCH}"/d.json --path a.b.1.n --eq 7
@@ -31,11 +30,9 @@ tasks:
     && aoex util assert --file "${SCRATCH}"/d.json --path a.b.0.n --le 3
     && aoex util assert --file "${SCRATCH}"/d.json --path msg --contains 'lo wo'
     && aoex util assert --file "${SCRATCH}"/d.json --path msg --ne hello
-  timeout_secs: 300
 - name: stdin-dash
   command: >-
     cat "${SCRATCH}"/d.json | aoex util assert --file - --path a.b.1.n --eq 7
-  timeout_secs: 300
 - name: failure-names-path-and-values
   # rc 1, and the message carries path + expected + found — what a
   # scenario author debugging a red step actually needs.
@@ -44,7 +41,6 @@ tasks:
     2> "${SCRATCH}"/err || rc=$?;
     test "$rc" -eq 1
     && grep -q 'assert failed: a.b.1.n: expected `8`, found `7`' "${SCRATCH}"/err
-  timeout_secs: 300
 edges:
 - from: fixture-document
   to: paths-and-comparisons

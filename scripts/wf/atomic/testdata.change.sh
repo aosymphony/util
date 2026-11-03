@@ -29,6 +29,6 @@ done
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
 log "Step 1/1: change"
-timeout 28800 aoex util testdata change --round "${TREE_ROUND}" --step "${TREE_STEP}" --target "${TARGET}"
+aoex util testdata change --round "${TREE_ROUND}" --step "${TREE_STEP}" --target "${TARGET}"
 
 log "testdata change complete."

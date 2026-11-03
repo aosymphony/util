@@ -78,6 +78,6 @@ done
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
 log "Step 1/1: generate"
-timeout 21600 aoex util testdata --target "${TARGET}" --tree-size "${TREE_SIZE}" --tree-files "${TREE_FILES}" --small-files "${SMALL_FILES}" --mix "${MIX}" --size-distribution "${SIZE_DISTRIBUTION}" --small-max "${SMALL_MAX}" --medium-max "${MEDIUM_MAX}" --tree-depth "${TREE_DEPTH}" --tree-seed "${TREE_SEED}" --jobs "${JOBS}" --tree-keep "${TREE_KEEP}" --clean "${CLEAN}" --adopt "${ADOPT}" --need-free-gb "${NEED_FREE_GB}" --manifest "${MANIFEST}"
+aoex util testdata --target "${TARGET}" --tree-size "${TREE_SIZE}" --tree-files "${TREE_FILES}" --small-files "${SMALL_FILES}" --mix "${MIX}" --size-distribution "${SIZE_DISTRIBUTION}" --small-max "${SMALL_MAX}" --medium-max "${MEDIUM_MAX}" --tree-depth "${TREE_DEPTH}" --tree-seed "${TREE_SEED}" --jobs "${JOBS}" --tree-keep "${TREE_KEEP}" --clean "${CLEAN}" --adopt "${ADOPT}" --need-free-gb "${NEED_FREE_GB}" --manifest "${MANIFEST}"
 
 log "testdata complete."

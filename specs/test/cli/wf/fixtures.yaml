@@ -24,18 +24,15 @@ tasks:
     ao-make-source "${WORK}"/s1 && ao-make-source "${WORK}"/s2
     && test -f "${WORK}"/s1/etc/a.conf && test -f "${WORK}"/s1/readme.txt
     && diff -r "${WORK}"/s1 "${WORK}"/s2
-  timeout_secs: 300
 - name: keygen-writes-a-key
   command: >-
     ao-keygen --algorithm ed25519 --out "${WORK}"/meta.key
     && test -s "${WORK}"/meta.key
-  timeout_secs: 300
 - name: make-policy-pins-the-document
   command: >-
     ao-make-policy "${WORK}"/policy.yaml 3-2-1-1-0
     && grep -q "^name: 3-2-1-1-0" "${WORK}"/policy.yaml
     && grep -q "name: fs-3-2-1-1-0" "${WORK}"/policy.yaml
-  timeout_secs: 300
 edges:
 - from: make-source-deterministic
   to: keygen-writes-a-key

@@ -21,4 +21,3 @@ tasks:
 - name: change
   command: >-
     aoex util testdata change --round "${TREE_ROUND}" --step "${TREE_STEP}" --target "${TARGET}"
-  timeout_secs: 28800

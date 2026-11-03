@@ -26,4 +26,3 @@ tasks:
 - name: assert
   command: >-
     aoex util assert --contains "${CONTAINS}" --eq "${EQ}" --exists "${EXISTS}" --file "${FILE}" --ge "${GE}" --le "${LE}" --len "${LEN}" --ne "${NE}" --path "${JSON_PATH}"
-  timeout_secs: 28800

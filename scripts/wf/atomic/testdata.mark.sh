@@ -27,6 +27,6 @@ done
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
 log "Step 1/1: mark"
-timeout 28800 aoex util testdata mark --name "${TREE_MARK}" --target "${TARGET}"
+aoex util testdata mark --name "${TREE_MARK}" --target "${TARGET}"
 
 log "testdata mark complete."

@@ -42,6 +42,6 @@ done
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
 log "Step 1/1: assert"
-timeout 28800 aoex util assert --contains "${CONTAINS}" --eq "${EQ}" --exists "${EXISTS}" --file "${FILE}" --ge "${GE}" --le "${LE}" --len "${LEN}" --ne "${NE}" --path "${JSON_PATH}"
+aoex util assert --contains "${CONTAINS}" --eq "${EQ}" --exists "${EXISTS}" --file "${FILE}" --ge "${GE}" --le "${LE}" --len "${LEN}" --ne "${NE}" --path "${JSON_PATH}"
 
 log "assert complete."

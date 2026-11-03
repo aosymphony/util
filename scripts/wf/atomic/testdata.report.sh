@@ -30,6 +30,6 @@ done
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
 log "Step 1/1: report"
-timeout 28800 aoex util testdata report --since "${TREE_MARK}" --target "${TARGET}"
+aoex util testdata report --since "${TREE_MARK}" --target "${TARGET}"
 
 log "testdata report complete."

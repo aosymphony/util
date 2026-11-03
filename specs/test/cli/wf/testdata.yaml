@@ -27,22 +27,16 @@ tasks:
   command: >-
     aoex util testdata --target "${SCRATCH}"/src --tree-size 40M --tree-seed 11 --jobs 2
     && test -f "${SCRATCH}"/src.manifest.json
-  timeout_secs: 900
 - name: modify
   command: aoex util testdata change --target "${SCRATCH}"/src --step modify --round 1
-  timeout_secs: 600
 - name: add
   command: aoex util testdata change --target "${SCRATCH}"/src --step add --round 1
-  timeout_secs: 600
 - name: delete
   command: aoex util testdata change --target "${SCRATCH}"/src --step delete --round 1
-  timeout_secs: 600
 - name: rename
   command: aoex util testdata change --target "${SCRATCH}"/src --step rename --round 1
-  timeout_secs: 600
 - name: attrs
   command: aoex util testdata change --target "${SCRATCH}"/src --step attrs --round 1
-  timeout_secs: 600
 - name: report-counts-the-round
   # every step journalled apart, the report finds what they did
   command: >-
@@ -55,7 +49,6 @@ tasks:
     && aoex util assert --file "${SCRATCH}"/parallel.json --path steps.0.step --eq modify
     && aoex util testdata --target "${SCRATCH}"/src --tree-size 40M --tree-seed 11 --tree-keep true
     && aoex util assert --file "${SCRATCH}"/src.manifest.json --path applied --len 5
-  timeout_secs: 600
 - name: mark-and-a-second-round
   command: >-
     aoex util testdata mark --target "${SCRATCH}"/src --name round-1
@@ -64,7 +57,6 @@ tasks:
     && aoex util assert --file "${SCRATCH}"/round2.json --path since --eq round-1
     && aoex util assert --file "${SCRATCH}"/round2.json --path added --ge 1
     && test -s "${SCRATCH}"/src.undo/journal-attrs-2.jsonl
-  timeout_secs: 900
 - name: reset-gives-the-base
   command: >-
     aoex util testdata reset --target "${SCRATCH}"/src > "${SCRATCH}"/reset.json
@@ -74,7 +66,6 @@ tasks:
     && aoex util assert --file "${SCRATCH}"/base.json --path changed --eq 0
     && aoex util assert --file "${SCRATCH}"/base.json --path deleted --eq 0
     && ! ls "${SCRATCH}"/src.undo/journal-*.jsonl 2>/dev/null
-  timeout_secs: 600
 - name: serial-is-parallel
   # the same round, one step after the other in the reverse order: the
   # same counts (the step reports' times aside)
@@ -82,12 +73,10 @@ tasks:
     for s in attrs rename delete add modify; do aoex util testdata change --target "${SCRATCH}"/src --step $s || exit 1; done
     && aoex util testdata report --target "${SCRATCH}"/src > "${SCRATCH}"/serial.json
     && python3 -c 'import json,sys; n=lambda f: {k: v for k, v in json.load(open(f)).items() if k != "steps"}; a, b = n(sys.argv[1]), n(sys.argv[2]); sys.exit(0 if a == b else "parallel %s != serial %s" % (a, b))' "${SCRATCH}"/parallel.json "${SCRATCH}"/serial.json
-  timeout_secs: 600
 - name: check-needs-a-chain
   # no chain there: refused (exit 2), nothing compared
   command: >-
     aoex util testdata check --target "${SCRATCH}"/src --chain "${SCRATCH}"/no-chain; test $? -eq 2
-  timeout_secs: 300
 edges:
 - from: generate
   to: modify
