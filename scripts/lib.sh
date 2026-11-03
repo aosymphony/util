@@ -60,7 +60,10 @@ esac
 _fleet="${_fleet:-$(cd "$_lib_home/.." && pwd)}"
 _repo="${_repo:-$(cd "$_script_dir/../.." && pwd)}"
 if [ "$_installed" = 1 ]; then
-  AO_TEST_FAMILY="${AO_TEST_FAMILY:-$(basename "$_repo")}"
+  # the installed subtree is named for its family (`pkmg`), a checkout for its
+  # repo (`ao-pkmg`): the family either way
+  _repo_base="$(basename "$_repo")"
+  AO_TEST_FAMILY="${AO_TEST_FAMILY:-${_repo_base#ao-}}"
   AO_TEST_BIN="${AO_TEST_BIN:-$_ao_home/bin/aoex-$AO_TEST_FAMILY}"
 else
   AO_TEST_FAMILY="${AO_TEST_FAMILY:-${_repo##*/ao-}}"
