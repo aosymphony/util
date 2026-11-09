@@ -207,7 +207,8 @@ enum TestdataOp {
     /// Did the package find exactly the changes? The tree's change report
     /// (since its base, or `--since` a mark) against the crawl diff the
     /// package recorded — its added, changed and deleted counts, read from the
-    /// chain (the package metadata pack's diff wrote them into). Exit 1 when
+    /// chain by `aoex pkmg report` (a chain in a directory or in a bucket;
+    /// the package metadata pack's diff wrote them into). Exit 1 when
     /// they differ (an `unchanged` difference is noted, not failed: the
     /// crawl does not carry every entry the tree holds), 2 when the package
     /// recorded no diff (a full, or packed before the counts were recorded).
@@ -267,7 +268,9 @@ struct TdCheck {
     /// tree as the pack before this package saw it.
     #[arg(long, value_name = "TREE_MARK", default_value = "")]
     since: String,
-    /// The chain the package is in (a directory holding `packages/`).
+    /// The chain the package is in: a directory that contains a chain, or
+    /// an object chain (`s3://<bucket>/<prefix>?endpoint=<url>`) — read
+    /// through `aoex pkmg report`.
     #[arg(long, value_name = "CHAIN")]
     chain: String,
     /// The package (empty = the chain's head, the newest package).
@@ -312,53 +315,45 @@ fn report_argv(target: &str, since: &str) -> Result<Vec<String>, String> {
 }
 
 /// THE CRAWL DIFF A PACKAGE RECORDED: `pkmg.diff.added|changed|deleted|unchanged`
-/// among the properties of its `source` section (`package-meta.msgpack`,
-/// written by pack's finalize from its diff). The package is `id`, or the
-/// chain's head (the highest-numbered `packages/<n>`). Returns its id and the
-/// counts (`None` when it recorded none).
-fn package_diff(chain: &std::path::Path, id: &str) -> Result<(String, Option<serde_json::Map<String, Value>>), String> {
-    let packages = chain.join("packages");
-    let mut dirs: Vec<(u64, std::path::PathBuf)> = std::fs::read_dir(&packages)
-        .map_err(|e| format!("{}: {e} — no chain there", packages.display()))?
-        .filter_map(|e| e.ok())
-        .filter_map(|e| Some((e.file_name().to_str()?.parse::<u64>().ok()?, e.path())))
-        .filter(|(_, p)| p.join("package-meta.msgpack").is_file())
-        .collect();
-    dirs.sort();
-    if dirs.is_empty() {
-        return Err(format!("{}: no package in the chain", chain.display()));
+/// among the properties of its `source` section, written by pack's finalize
+/// from its diff — READ BY THE CHAIN'S OWN READER, `aoex pkmg report --target
+/// <chain> --package-id <id>` (its `diff`): a chain in a directory and a
+/// chain in a bucket (`s3://…?endpoint=…`, read through pkcm's object-chain
+/// store, its keys from the environment or `$AO_DATA/pkmg/s3-credentials`)
+/// alike — util keeps no chain reader of its own. The package is `id`, or
+/// the chain's head. Returns its id and the counts (`None` when it recorded
+/// none).
+fn package_diff(chain: &str, id: &str) -> Result<(String, Option<serde_json::Map<String, Value>>), String> {
+    let aoex = std::env::var("AO_AOEX").ok().filter(|a| !a.trim().is_empty()).unwrap_or_else(|| "aoex".to_string());
+    let mut cmd = std::process::Command::new(&aoex);
+    cmd.args(["pkmg", "report", "--target", chain]);
+    if !id.trim().is_empty() {
+        cmd.args(["--package-id", id.trim()]);
     }
-    let read = |dir: &std::path::Path| -> Result<rmpv::Value, String> {
-        let p = dir.join("package-meta.msgpack");
-        let b = std::fs::read(&p).map_err(|e| format!("read {}: {e}", p.display()))?;
-        rmpv::decode::read_value(&mut &b[..]).map_err(|e| format!("decode {}: {e}", p.display()))
-    };
-    let get = |v: &rmpv::Value, path: &[&str]| -> Option<rmpv::Value> {
-        let mut cur = v.clone();
-        for k in path {
-            cur = cur.as_map()?.iter().find(|(key, _)| key.as_str() == Some(k))?.1.clone();
-        }
-        Some(cur)
-    };
-    let id = id.trim();
-    let mut found = None;
-    for (_, d) in dirs.iter().rev() {
-        let meta = read(d)?;
-        let pid = get(&meta, &["package", "id"]).and_then(|v| v.as_str().map(str::to_string)).unwrap_or_default();
-        if id.is_empty() || pid == id {
-            found = Some((pid, meta));
-            break;
-        }
+    // the report is the JSON; the report's own messages stay on stderr
+    let out = cmd
+        .stderr(std::process::Stdio::inherit())
+        .output()
+        .map_err(|e| format!("run {aoex} pkmg report: {e} — install ao-pkmg"))?;
+    if !out.status.success() {
+        return Err(format!("{aoex} pkmg report --target {chain} exited {} — no package{} to read there", out.status.code().unwrap_or(-1), if id.trim().is_empty() { String::new() } else { format!(" {}", id.trim()) }));
     }
-    let Some((pid, meta)) = found else {
-        return Err(format!("{}: no package {id} in the chain", chain.display()));
-    };
-    let props = get(&meta, &["source", "fs", "additional_props"]);
+    let text = String::from_utf8_lossy(&out.stdout);
+    let line = text.lines().rev().find(|l| l.trim_start().starts_with('{')).ok_or_else(|| format!("{aoex} pkmg report printed no report"))?;
+    let report: Value = serde_json::from_str(line).map_err(|e| format!("the package report is no JSON: {e}"))?;
+    diff_of_report(&report)
+}
+
+/// The package id and the recorded diff (`None` when none, or not all four
+/// counts) of a `pkmg report`.
+fn diff_of_report(report: &Value) -> Result<(String, Option<serde_json::Map<String, Value>>), String> {
+    let pid = report.get("package_id").and_then(Value::as_str).ok_or("the package report names no package")?.to_string();
     let mut counts = serde_json::Map::new();
-    for k in ["added", "changed", "deleted", "unchanged"] {
-        let v = props.as_ref().and_then(|p| get(p, &[&format!("pkmg.diff.{k}")])).and_then(|v| v.as_str().and_then(|s| s.parse::<u64>().ok()));
-        if let Some(n) = v {
-            counts.insert(k.into(), Value::from(n));
+    if let Some(d) = report.get("diff").and_then(Value::as_object) {
+        for k in ["added", "changed", "deleted", "unchanged"] {
+            if let Some(n) = d.get(k).and_then(Value::as_u64) {
+                counts.insert(k.into(), Value::from(n));
+            }
         }
     }
     Ok((pid, (counts.len() == 4).then_some(counts)))
@@ -436,7 +431,7 @@ fn testdata_op(op: &TestdataOp) -> i32 {
             return 2;
         }
     };
-    let (pid, recorded) = match package_diff(std::path::Path::new(c.chain.trim()), &c.package_id) {
+    let (pid, recorded) = match package_diff(c.chain.trim(), &c.package_id) {
         Ok(x) => x,
         Err(e) => {
             eprintln!("testdata check: {e}");
@@ -900,49 +895,34 @@ mod tests {
         assert!(t.op.is_none() && testdata_argv(&t).unwrap()[..3] == ["/t", "--size", "2G"]);
     }
 
-    /// A chain of two packages whose package-meta carries `props` in its
-    /// `source` section (named-field msgpack, as finalize writes it).
-    fn chain_with(dir: &std::path::Path, props: &[(&str, &str)]) {
-        use rmpv::Value as M;
-        for (n, id) in [(1, "1"), (2, "2")] {
-            let d = dir.join(format!("packages/{n}"));
-            std::fs::create_dir_all(&d).unwrap();
-            let p: Vec<(M, M)> = if n == 2 { props.iter().map(|(k, v)| (M::from(*k), M::from(*v))).collect() } else { vec![] };
-            let meta = M::Map(vec![
-                (M::from("format_version"), M::from(2)),
-                (M::from("package"), M::Map(vec![(M::from("id"), M::from(id))])),
-                (M::from("source"), M::Map(vec![(M::from("fs"), M::Map(vec![(M::from("additional_props"), M::Map(p))]))])),
-            ]);
-            let mut b = Vec::new();
-            rmpv::encode::write_value(&mut b, &meta).unwrap();
-            std::fs::write(d.join("package-meta.msgpack"), b).unwrap();
-        }
-    }
-
     #[test]
-    fn check_reads_the_recorded_diff_of_the_head_or_a_named_package() {
-        let dir = std::env::temp_dir().join(format!("util-check-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        chain_with(&dir, &[("pkmg.diff.added", "24"), ("pkmg.diff.changed", "74"), ("pkmg.diff.deleted", "21"), ("pkmg.diff.unchanged", "4800")]);
-        let (pid, c) = package_diff(&dir, "").unwrap();
-        assert_eq!(pid, "2", "the head");
-        let c = c.expect("the head recorded its diff");
-        assert_eq!(c["changed"], 74);
-        let (pid, c) = package_diff(&dir, "1").unwrap();
-        assert_eq!((pid.as_str(), c), ("1", None), "the full recorded none");
-        assert!(package_diff(&dir, "9").is_err());
-        assert!(package_diff(&dir.join("nope"), "").is_err());
-        let rep = json!({"added": 24, "changed": 74, "deleted": 21, "unchanged": 4807, "steps": []});
-        let (_, rec) = package_diff(&dir, "").unwrap();
-        let (out, ok) = compare_diff(&rep, "2", rec.as_ref().unwrap(), "");
+    fn check_reads_the_recorded_diff_from_the_package_report() {
+        let rep = json!({"package_id": "2", "delta": true, "diff": {"added": 24, "changed": 74, "deleted": 21, "unchanged": 4800}});
+        let (pid, c) = diff_of_report(&rep).unwrap();
+        assert_eq!(pid, "2");
+        let rec = c.expect("the delta recorded its diff");
+        assert_eq!(rec["changed"], 74);
+        // a full records none; a partial record is none either
+        assert_eq!(diff_of_report(&json!({"package_id": "1", "diff": null})).unwrap(), ("1".to_string(), None));
+        assert_eq!(diff_of_report(&json!({"package_id": "1", "diff": {"added": 1}})).unwrap().1, None);
+        assert!(diff_of_report(&json!({"diff": null})).is_err(), "no package named");
+        let tree = json!({"added": 24, "changed": 74, "deleted": 21, "unchanged": 4807, "steps": []});
+        let (out, ok) = compare_diff(&tree, "2", &rec, "");
         assert!(ok, "{out}");
         assert_eq!(out["notes"].as_array().unwrap().len(), 1, "unchanged differs: a note");
-        let rep = json!({"added": 24, "changed": 75, "deleted": 21, "unchanged": 4807});
-        let (out, ok) = compare_diff(&rep, "2", rec.as_ref().unwrap(), "delta-1");
+        let tree = json!({"added": 24, "changed": 75, "deleted": 21, "unchanged": 4807});
+        let (out, ok) = compare_diff(&tree, "2", &rec, "delta-1");
         assert!(!ok);
         assert_eq!(out["differences"][0]["count"], "changed");
         assert_eq!(out["since"], "delta-1");
-        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn check_says_why_when_the_report_cannot_run() {
+        std::env::set_var("AO_AOEX", "/nonexistent/aoex");
+        let e = package_diff("/no/chain", "").unwrap_err();
+        std::env::remove_var("AO_AOEX");
+        assert!(e.contains("pkmg report"), "{e}");
     }
 
     #[test]

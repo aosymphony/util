@@ -15,6 +15,3 @@ clap = { version = "4", features = ["derive"] }
 command-spec = { git = "https://github.com/bs2910/ao-clap.git", tag = "v1.0.73", features = ["clap-bridge"] }
 clap_mangen = "0.2"
 serde_json = "1"
-# the package metadata a `testdata check` reads its crawl diff from
-# (`package-meta.msgpack`, decoded as a plain msgpack value)
-rmpv = "1"

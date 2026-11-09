@@ -8,7 +8,7 @@ check \- Check that a package found exactly the changes made to the tree
 .SH DESCRIPTION
 Check that a package found exactly the changes made to the tree.
 .PP
-Did the package find exactly the changes? The tree\*(Aqs change report (since its base, or `\-\-since` a mark) against the crawl diff the package recorded — its added, changed and deleted counts, read from the chain (the package metadata pack\*(Aqs diff wrote them into). Exit 1 when they differ (an `unchanged` difference is noted, not failed: the crawl does not carry every entry the tree holds), 2 when the package recorded no diff (a full, or packed before the counts were recorded). A JSON report.
+Did the package find exactly the changes? The tree\*(Aqs change report (since its base, or `\-\-since` a mark) against the crawl diff the package recorded — its added, changed and deleted counts, read from the chain by `aoex pkmg report` (a chain in a directory or in a bucket; the package metadata pack\*(Aqs diff wrote them into). Exit 1 when they differ (an `unchanged` difference is noted, not failed: the crawl does not carry every entry the tree holds), 2 when the package recorded no diff (a full, or packed before the counts were recorded). A JSON report.
 .SH OPTIONS
 .TP
 \fB\-\-target\fR \fI<TARGET>\fR
@@ -18,10 +18,10 @@ The test data tree the package was packed from
 Compare with this mark instead of the base (empty = the base): the tree as the pack before this package saw it
 .TP
 \fB\-\-chain\fR \fI<CHAIN>\fR
-The chain the package is in (a directory holding `packages/`)
+The chain the package is in: a directory that contains a chain, or an object chain (`s3://<bucket>/<prefix>?endpoint=<url>`) — read through `aoex pkmg report`
 .TP
 \fB\-\-package\-id\fR \fI<PACKAGE_ID>\fR [default: ]
 The package (empty = the chain\*(Aqs head, the newest package)
 .TP
 \fB\-h\fR, \fB\-\-help\fR
-Print help
+Print help (see a summary with \*(Aq\-h\*(Aq)
