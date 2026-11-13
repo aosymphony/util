@@ -2,13 +2,13 @@
 # testdata mark.sh — standalone shell form of ../../../specs/run/wf/atomic/testdata.mark.yaml.
 # Remember the tree's current state under a name
 # 1 step(s).
-# Required (export as environment variables): TREE_MARK, TARGET
+# Required (export as environment variables): MARK, TARGET
 # Optional (--flag, or environment variable): --workflow, --workload
 # Generated from the wfen workflow by ao/gen-wf-scripts.py — edit the yaml.
 
 set -euo pipefail
 
-: "${TREE_MARK:?required — set the TREE_MARK environment variable}"
+: "${MARK:?required — set the MARK environment variable}"
 : "${TARGET:?required — set the TARGET environment variable}"
 
 WORKFLOW="${WORKFLOW:-wfen}"
@@ -26,6 +26,6 @@ done
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
 log "Step 1/1: mark"
-aoex util testdata mark --name "${TREE_MARK}" --target "${TARGET}"
+aoex util testdata mark --name "${MARK}" --target "${TARGET}"
 
 log "testdata mark complete."

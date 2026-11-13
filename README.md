@@ -37,7 +37,7 @@ Two forms live here:
   diff a package recorded). The demos'
   layouts are parameter policies of it that the demos set (`demo-source-1`
   for the 5 GB demos, `-5`, and `demo-source-2` for their 1 GB presets,
-  `-1`: prot's demo-prot-ba-re-vf and demo-prot-ba-sy-ba-re-vf, pkmg's
+  `-1`: prot's demo-ba-re-vf and demo-ba-sy-ba-re-vf, pkmg's
   demo-pkmg-pa-un-vf and demo-pkmg-pa-sy-pa-un-vf). Utility verbs are not test-only — an
   assertion is as at home in a verify step or any workflow as in a
   scenario.

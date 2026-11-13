@@ -9,14 +9,14 @@ description: |-
   Remember the tree's current state under a name
 runner: shell
 parameters:
-  TREE_MARK: {required: true}
+  MARK: {required: true}
   TARGET: {required: true}
 variables:
   WORKFLOW: 'wfen'  # wfen | queue — the workflow engine that runs this card
   WORKLOAD: 'wlen'  # wlen | slurm — the workload engine that places its work
-  TREE_MARK: ''  # The mark's name (letters, digits, `.`, `_`, `-`)
+  MARK: ''  # The mark's name (letters, digits, `.`, `_`, `-`)
   TARGET: ''  # The test data tree (made by `aoex util testdata`)
 tasks:
 - name: mark
   command: >-
-    aoex util testdata mark --name "${TREE_MARK}" --target "${TARGET}"
+    aoex util testdata mark --name "${MARK}" --target "${TARGET}"

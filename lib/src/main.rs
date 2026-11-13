@@ -64,7 +64,7 @@ enum Cmd {
     Assert(AssertArgs),
     /// Generate a test data tree whose LAYOUT the parameters define.
     ///
-    /// A volume tree of `--tree-size` bytes: the every-type tree (every shape a
+    /// A volume tree of `--size` bytes: the every-type tree (every shape a
     /// filesystem has: symlinks relative/absolute/dangling/to a directory,
     /// hard links, a fifo, sparse files, setuid/setgid/sticky, xattrs,
     /// unicode, 200-character names, deep paths) plus a corpus of many file
@@ -77,7 +77,7 @@ enum Cmd {
     ///
     /// The same parameters and seed make the same tree, byte for byte. A
     /// parameter not given is the generator's default (the 20 GB demo
-    /// layout, scaled to `--tree-size`). What is done to a tree once it is
+    /// layout, scaled to `--size`). What is done to a tree once it is
     /// there are the subcommands: `change` (one recorded change step of a
     /// delta), `reset` (the base again), `mark`, `report` (what a crawl
     /// diff must find) and `check` (did a package find exactly that).
@@ -85,7 +85,7 @@ enum Cmd {
 }
 
 /// The layout of a test data tree — every field optional but the target;
-/// an empty value is "not given" (a card passes `--tree-files ""`).
+/// an empty value is "not given" (a card passes `--files ""`).
 ///
 /// THE TREE'S NAMES SAY WHAT THEY ARE ABOUT (2026-10-28): size, files,
 /// depth, seed and keep are other commands' parameters in the fleet
@@ -106,13 +106,13 @@ struct TestdataArgs {
     #[arg(long, required = true)]
     target: Option<String>,
     /// How large the tree is: 1G, 500M, 20G, 2GiB.
-    #[arg(long, value_name = "TREE_SIZE", default_value = "1G")]
-    tree_size: String,
+    #[arg(long, value_name = "SIZE", default_value = "1G")]
+    size: String,
     /// About this many files in all; the small files are what the medium
     /// and large files and the fixed sets leave. Empty = 11 000 per GB.
-    #[arg(long, value_name = "TREE_FILES", default_value = "")]
-    tree_files: String,
-    /// Exactly this many small files (instead of --tree-files).
+    #[arg(long, value_name = "FILES", default_value = "")]
+    files: String,
+    /// Exactly this many small files (instead of --files).
     #[arg(long, default_value = "")]
     small_files: String,
     /// Weigh the kinds: `KIND=W,…`, W multiplies the kind's default amount
@@ -123,7 +123,7 @@ struct TestdataArgs {
     #[arg(long, default_value = "")]
     mix: String,
     /// The shares of the bytes: `small=S,medium=M,large=L` (normalized).
-    /// Empty = the default split (large files scale with --tree-size, the
+    /// Empty = the default split (large files scale with --size, the
     /// small files are drawn up to 32K, the medium files take the rest).
     #[arg(long, default_value = "")]
     size_distribution: String,
@@ -134,19 +134,19 @@ struct TestdataArgs {
     #[arg(long, default_value = "")]
     medium_max: String,
     /// The deep chain's levels (default 64).
-    #[arg(long, value_name = "TREE_DEPTH", default_value = "")]
-    tree_depth: String,
+    #[arg(long, value_name = "DEPTH", default_value = "")]
+    depth: String,
     /// The seed: the same seed and parameters, the same tree.
-    #[arg(long, value_name = "TREE_SEED", default_value = "20260902")]
-    tree_seed: String,
+    #[arg(long, value_name = "SEED", default_value = "20260902")]
+    seed: String,
     /// Writer processes (the tree does not depend on it; default: the
     /// cores, at most 8).
     #[arg(long, default_value = "")]
     jobs: String,
     /// true = keep the tree when its manifest says these parameters made
     /// it, else generate it anew (a demo's source step).
-    #[arg(long, value_name = "TREE_KEEP", default_value = "false")]
-    tree_keep: String,
+    #[arg(long, value_name = "KEEP", default_value = "false")]
+    keep: String,
     /// true = empty the target first.
     #[arg(long, default_value = "false")]
     clean: String,
@@ -231,11 +231,11 @@ struct TdChange {
     /// The change step: modify (files grow, symlinks retargeted) · add (a new
     /// directory of files) · delete · rename (a directory and files) · attrs
     /// (modes and mtimes).
-    #[arg(long, value_name = "TREE_STEP", value_parser = ["modify", "add", "delete", "rename", "attrs"])]
+    #[arg(long = "data-step", value_name = "DATA_STEP", value_parser = ["modify", "add", "delete", "rename", "attrs"])]
     step: String,
     /// The round of change steps (empty = 1): a later round changes paths no
     /// earlier round touched, with a seed and a later mtime of its own.
-    #[arg(long, value_name = "TREE_ROUND", default_value = "")]
+    #[arg(long, value_name = "ROUND", default_value = "")]
     round: String,
 }
 
@@ -245,7 +245,7 @@ struct TdMark {
     #[arg(long, value_name = "TARGET")]
     target: String,
     /// The mark's name (letters, digits, `.`, `_`, `-`).
-    #[arg(long, value_name = "TREE_MARK")]
+    #[arg(long, value_name = "MARK")]
     name: String,
 }
 
@@ -255,7 +255,7 @@ struct TdReport {
     #[arg(long, value_name = "TARGET")]
     target: String,
     /// Compare with this mark instead of the base (empty = the base).
-    #[arg(long, value_name = "TREE_MARK", default_value = "")]
+    #[arg(long, value_name = "MARK", default_value = "")]
     since: String,
 }
 
@@ -266,7 +266,7 @@ struct TdCheck {
     target: String,
     /// Compare with this mark instead of the base (empty = the base): the
     /// tree as the pack before this package saw it.
-    #[arg(long, value_name = "TREE_MARK", default_value = "")]
+    #[arg(long, value_name = "MARK", default_value = "")]
     since: String,
     /// The chain the package is in: a directory that contains a chain, or
     /// an object chain (`s3://<bucket>/<prefix>?endpoint=<url>`) — read
@@ -482,7 +482,7 @@ fn testdata_argv(a: &TestdataArgs) -> Result<Vec<String>, String> {
     if target.trim().is_empty() {
         return Err("--target is a must: the directory the tree is written to".into());
     }
-    let mut v = vec![target.to_string(), "--size".into(), if a.tree_size.is_empty() { "1G".into() } else { a.tree_size.clone() }];
+    let mut v = vec![target.to_string(), "--size".into(), if a.size.is_empty() { "1G".into() } else { a.size.clone() }];
     let truth = |name: &str, s: &str| -> Result<bool, String> {
         match s {
             "" | "false" | "no" | "0" => Ok(false),
@@ -495,14 +495,14 @@ fn testdata_argv(a: &TestdataArgs) -> Result<Vec<String>, String> {
     };
     // (this command's flag, the generator's flag, the value, a number?)
     for (flag, generator_flag, val, numeric) in [
-        ("tree-files", "files", &a.tree_files, true),
+        ("files", "files", &a.files, true),
         ("small-files", "small-files", &a.small_files, true),
         ("mix", "mix", &a.mix, false),
         ("size-distribution", "size-distribution", &a.size_distribution, false),
         ("small-max", "small-max", &a.small_max, false),
         ("medium-max", "medium-max", &a.medium_max, false),
-        ("tree-depth", "depth", &a.tree_depth, true),
-        ("tree-seed", "seed", &a.tree_seed, true),
+        ("depth", "depth", &a.depth, true),
+        ("seed", "seed", &a.seed, true),
         ("jobs", "jobs", &a.jobs, true),
         ("need-free-gb", "need-free-gb", &a.need_free_gb, true),
         ("manifest", "manifest", &a.manifest, false),
@@ -516,15 +516,15 @@ fn testdata_argv(a: &TestdataArgs) -> Result<Vec<String>, String> {
         v.push(format!("--{generator_flag}"));
         v.push(val.clone());
     }
-    if truth("tree-keep", &a.tree_keep)? {
+    if truth("keep", &a.keep)? {
         v.push("--keep".into());
     }
     if truth("clean", &a.clean)? {
         v.push("--clean".into());
     }
     if truth("adopt", &a.adopt)? {
-        if truth("tree-keep", &a.tree_keep)? || truth("clean", &a.clean)? {
-            return Err("--adopt takes the tree as it is: not with --tree-keep or --clean".into());
+        if truth("keep", &a.keep)? || truth("clean", &a.clean)? {
+            return Err("--adopt takes the tree as it is: not with --keep or --clean".into());
         }
         v.push("--adopt".into());
     }
@@ -820,10 +820,10 @@ mod tests {
     fn td(target: &str) -> TestdataArgs {
         TestdataArgs {
             op: None,
-            target: Some(target.into()), tree_size: "1G".into(), tree_files: String::new(), small_files: String::new(),
+            target: Some(target.into()), size: "1G".into(), files: String::new(), small_files: String::new(),
             mix: String::new(), size_distribution: String::new(), small_max: String::new(),
-            medium_max: String::new(), tree_depth: String::new(), tree_seed: "20260902".into(), jobs: String::new(),
-            tree_keep: "false".into(), clean: "false".into(), adopt: "false".into(), need_free_gb: String::new(), manifest: String::new(),
+            medium_max: String::new(), depth: String::new(), seed: "20260902".into(), jobs: String::new(),
+            keep: "false".into(), clean: "false".into(), adopt: "false".into(), need_free_gb: String::new(), manifest: String::new(),
         }
     }
 
@@ -837,9 +837,9 @@ mod tests {
     #[test]
     fn testdata_passes_the_layout() {
         let mut a = td("/x");
-        a.tree_files = "60000".into();
+        a.files = "60000".into();
         a.mix = "office=3".into();
-        a.tree_keep = "true".into();
+        a.keep = "true".into();
         let v = testdata_argv(&a).unwrap();
         assert!(v.windows(2).any(|w| w == ["--files", "60000"]));
         assert!(v.windows(2).any(|w| w == ["--mix", "office=3"]));
@@ -850,10 +850,10 @@ mod tests {
     fn testdata_refuses_what_it_cannot_pass() {
         assert!(testdata_argv(&td("")).is_err(), "the target is a must");
         let mut a = td("/x");
-        a.tree_files = "many".into();
-        assert!(testdata_argv(&a).unwrap_err().contains("--tree-files"), "the error names this command's flag");
+        a.files = "many".into();
+        assert!(testdata_argv(&a).unwrap_err().contains("--files"), "the error names this command's flag");
         let mut a = td("/x");
-        a.tree_keep = "maybe".into();
+        a.keep = "maybe".into();
         assert!(testdata_argv(&a).is_err());
         let mut a = td("/x");
         a.adopt = "true".into();
@@ -869,15 +869,15 @@ mod tests {
 
     #[test]
     fn testdata_subcommands_parse_without_the_layout() {
-        let c = parse(&["testdata", "change", "--target", "/t", "--step", "rename", "--round", "2"]).unwrap();
+        let c = parse(&["testdata", "change", "--target", "/t", "--data-step", "rename", "--round", "2"]).unwrap();
         let Cmd::Testdata(t) = c.command else { panic!() };
         let op = t.op.expect("a subcommand");
         assert_eq!(testdata_op_argv(&op).unwrap(), ["/t", "--change", "rename", "--round", "2"]);
         // a card passes every flag, empty ones too
-        let c = parse(&["testdata", "change", "--target", "/t", "--step", "add", "--round", ""]).unwrap();
+        let c = parse(&["testdata", "change", "--target", "/t", "--data-step", "add", "--round", ""]).unwrap();
         let Cmd::Testdata(t) = c.command else { panic!() };
         assert_eq!(testdata_op_argv(&t.op.unwrap()).unwrap(), ["/t", "--change", "add", "--round", "1"]);
-        assert!(parse(&["testdata", "change", "--target", "/t", "--step", "shuffle"]).is_err(), "five steps only");
+        assert!(parse(&["testdata", "change", "--target", "/t", "--data-step", "shuffle"]).is_err(), "five steps only");
         let c = parse(&["testdata", "report", "--target", "/t", "--since", ""]).unwrap();
         let Cmd::Testdata(t) = c.command else { panic!() };
         assert_eq!(testdata_op_argv(&t.op.unwrap()).unwrap(), ["/t", "--change-report"]);
@@ -889,8 +889,8 @@ mod tests {
         assert_eq!(testdata_op_argv(&t.op.unwrap()).unwrap(), ["/t", "--reset"]);
         // generating still needs its target; a subcommand does not take the layout
         assert!(parse(&["testdata"]).is_err());
-        assert!(parse(&["testdata", "--tree-size", "1G", "reset", "--target", "/t"]).is_err());
-        let c = parse(&["testdata", "--target", "/t", "--tree-size", "2G"]).unwrap();
+        assert!(parse(&["testdata", "--size", "1G", "reset", "--target", "/t"]).is_err());
+        let c = parse(&["testdata", "--target", "/t", "--size", "2G"]).unwrap();
         let Cmd::Testdata(t) = c.command else { panic!() };
         assert!(t.op.is_none() && testdata_argv(&t).unwrap()[..3] == ["/t", "--size", "2G"]);
     }

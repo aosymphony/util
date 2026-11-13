@@ -16,9 +16,9 @@ variables:
   WORKLOAD: 'wlen'  # wlen | slurm — the workload engine that places its work
   CHAIN: ''  # The chain the package is in (a directory holding `packages/`)
   PACKAGE_ID: ''  # The package (empty = the chain's head, the newest package)
-  TREE_MARK: ''  # Compare with this mark instead of the base (empty = the base): the tree as the pack before this package saw it
+  MARK: ''  # Compare with this mark instead of the base (empty = the base): the tree as the pack before this package saw it
   TARGET: ''  # The test data tree the package was packed from
 tasks:
 - name: check
   command: >-
-    aoex util testdata check --chain "${CHAIN}" --package-id "${PACKAGE_ID}" --since "${TREE_MARK}" --target "${TARGET}"
+    aoex util testdata check --chain "${CHAIN}" --package-id "${PACKAGE_ID}" --since "${MARK}" --target "${TARGET}"

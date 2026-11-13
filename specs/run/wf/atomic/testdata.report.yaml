@@ -13,9 +13,9 @@ parameters:
 variables:
   WORKFLOW: 'wfen'  # wfen | queue — the workflow engine that runs this card
   WORKLOAD: 'wlen'  # wlen | slurm — the workload engine that places its work
-  TREE_MARK: ''  # Compare with this mark instead of the base (empty = the base)
+  MARK: ''  # Compare with this mark instead of the base (empty = the base)
   TARGET: ''  # The test data tree (made by `aoex util testdata`)
 tasks:
 - name: report
   command: >-
-    aoex util testdata report --since "${TREE_MARK}" --target "${TARGET}"
+    aoex util testdata report --since "${MARK}" --target "${TARGET}"

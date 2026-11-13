@@ -4,7 +4,7 @@
 .SH NAME
 change \- Apply one recorded change step of a delta to the tree
 .SH SYNOPSIS
-\fBchange\fR <\fB\-\-target\fR> <\fB\-\-step\fR> [\fB\-\-round\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+\fBchange\fR <\fB\-\-target\fR> <\fB\-\-data\-step\fR> [\fB\-\-round\fR] [\fB\-h\fR|\fB\-\-help\fR] 
 .SH DESCRIPTION
 Apply one recorded change step of a delta to the tree.
 .PP
@@ -16,7 +16,7 @@ modify · add · delete · rename · attrs — each deterministic for the seed, 
 \fB\-\-target\fR \fI<TARGET>\fR
 The test data tree (made by `aoex util testdata`)
 .TP
-\fB\-\-step\fR \fI<TREE_STEP>\fR
+\fB\-\-data\-step\fR \fI<DATA_STEP>\fR
 The change step: modify (files grow, symlinks retargeted) · add (a new directory of files) · delete · rename (a directory and files) · attrs (modes and mtimes)
 .br
 
@@ -35,7 +35,7 @@ rename
 attrs
 .RE
 .TP
-\fB\-\-round\fR \fI<TREE_ROUND>\fR [default: ]
+\fB\-\-round\fR \fI<ROUND>\fR [default: ]
 The round of change steps (empty = 1): a later round changes paths no earlier round touched, with a seed and a later mtime of its own
 .TP
 \fB\-h\fR, \fB\-\-help\fR
