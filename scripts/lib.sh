@@ -1,5 +1,5 @@
 # Shared shell-test library — the fleet core, sourced by each case
-# DIRECTLY: `. "${AO_UTIL_LIB:-$_script_dir/../../../ao-util/scripts/lib.sh}"`.
+# DIRECTLY: `. "${AO_UTIL_LIB:-$_script_dir/../../../util/scripts/lib.sh}"`.
 # It lives in ao-util because it is UTILITY plumbing (sandbox, PATH,
 # helpers) usable by any scenario in any repo, not test-substrate logic;
 # the table-driven runner lives in ao-ao/scripts/run.
@@ -21,9 +21,9 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 # ── Self-inference: no per-repo family head needed ───────────────────
 # A case sources this core DIRECTLY (via AO_UTIL_LIB or the fleet-relative
 # path). Everything the old per-repo lib.sh head declared is derivable:
-#   _fleet  — this file lives at <fleet>/ao-util/scripts/lib.sh;
+#   _fleet  — this file lives at <fleet>/util/scripts/lib.sh;
 #   _repo   — the sourcing case lives at <repo>/tests/cli/<case>.sh;
-#   family  — the repo directory is ao-<family>;
+#   family  — the repo directory is <family> (an older ao-<family> alike);
 #   the bin — <repo>/target/debug/aoex-<family>, built from cli/ if absent.
 # A head that still sets these first wins (ao-prot keeps its head for now).
 #
@@ -44,7 +44,7 @@ _script_name="$(basename "$_script_path" .sh)"
 _wf_dir="$_script_dir/wf"
 _yaml_path="$_wf_dir/$_script_name.yaml"
 # TWO LAYOUTS, one library — this file's own location decides:
-#   CHECKOUT   <fleet>/ao-util/scripts/lib.sh — binaries come from the
+#   CHECKOUT   <fleet>/util/scripts/lib.sh — binaries come from the
 #              repos' target/ trees, built on miss;
 #   INSTALLED  <AO_HOME>/util/sh/lib.sh (install-sh.sh; the launchers'
 #              fallback is bound there by install-tests.sh) — every
@@ -53,20 +53,24 @@ _yaml_path="$_wf_dir/$_script_name.yaml"
 #              SUBTREE (<AO_HOME>/<family>), which mirrors the repo for
 #              everything a scenario references (tests/ specs/ scripts/).
 _lib_home="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-case "$_lib_home" in
-  */ao-util) _installed=0 ;;
-  *)         _installed=1; _ao_home="$(cd "$_lib_home/.." && pwd)" ;;
-esac
+# a checkout is a git work tree with its Cargo manifest — both the checkout
+# and the installed subtree are named `util`, so the name cannot tell them apart
+if [ -e "$_lib_home/.git" ] || [ -f "$_lib_home/Cargo.toml" ]; then
+  _installed=0
+else
+  _installed=1; _ao_home="$(cd "$_lib_home/.." && pwd)"
+fi
 _fleet="${_fleet:-$(cd "$_lib_home/.." && pwd)}"
 _repo="${_repo:-$(cd "$_script_dir/../.." && pwd)}"
 if [ "$_installed" = 1 ]; then
-  # the installed subtree is named for its family (`pkmg`), a checkout for its
-  # repo (`ao-pkmg`): the family either way
+  # the installed subtree is named for its family (`pkmg`)
   _repo_base="$(basename "$_repo")"
   AO_TEST_FAMILY="${AO_TEST_FAMILY:-${_repo_base#ao-}}"
   AO_TEST_BIN="${AO_TEST_BIN:-$_ao_home/bin/aoex-$AO_TEST_FAMILY}"
 else
-  AO_TEST_FAMILY="${AO_TEST_FAMILY:-${_repo##*/ao-}}"
+  # the checkout is named for its family (`pkmg`; an older `ao-pkmg` alike)
+  _repo_base="$(basename "$_repo")"
+  AO_TEST_FAMILY="${AO_TEST_FAMILY:-${_repo_base#ao-}}"
   if [ -z "${AO_TEST_BIN:-}" ]; then
     AO_TEST_BIN="${CARGO_TARGET_DIR:-$_repo/target}/debug/aoex-$AO_TEST_FAMILY"
     # `cargo build` (not test) — only build UPLIFTS the bin to debug/;
@@ -147,7 +151,7 @@ if [ "$_installed" = 1 ]; then
   _aoex="$_ao_home/bin/aoex"
   [ -x "$_aoex" ] || skip "aoex dispatcher not installed"
 else
-  _aoex="$_fleet/ao-aoex/target/debug/aoex"
+  _aoex="$_fleet/aoex/target/debug/aoex"
   # Under a gate run everything is built into the SHARED target dir
   # (CARGO_TARGET_DIR) — repo-local target/ trees may be stale or wiped.
   [ -x "$_aoex" ] || _aoex="${CARGO_TARGET_DIR:-/nonexistent}/debug/aoex"
@@ -192,12 +196,12 @@ for _p in "${_plugin_globs[@]}"; do
   ln -sf "$_p" "$_bin/$(basename "$_p")"
 done
 
-# Shared shell COMMANDS (ao-util/bin). A workflow step cannot call a shell
+# Shared shell COMMANDS (util/bin). A workflow step cannot call a shell
 # function, so behaviour every scenario needs — fixture builders and the like
 # — lives there as executables and is linked here by name, exactly as the
 # plugins are. (Installed, they are on the dispatch plane — covered above.)
-if [ "$_installed" = 0 ] && [ -d "$_fleet/ao-util/bin" ]; then
-  for _u in "$_fleet"/ao-util/bin/*; do
+if [ "$_installed" = 0 ] && [ -d "$_fleet/util/bin" ]; then
+  for _u in "$_fleet"/util/bin/*; do
     [ -f "$_u" ] && [ -x "$_u" ] && ln -sf "$_u" "$_bin/$(basename "$_u")"
   done
 fi
@@ -206,7 +210,7 @@ fi
 # binary whose file name is not `aoex-<family>`.
 #
 # A SHARED TARGET DIR IS TRIED FIRST (2026-09-25). The pair names a PER-REPO
-# path (`ao-wfen/target/debug/wfen-daemon`), but a fleet build puts every
+# path (`wfen/target/debug/wfen-daemon`), but a fleet build puts every
 # binary in ONE `$CARGO_TARGET_DIR` and the per-repo `target/` may not exist at
 # all — `build-all.sh` exports the shared dir, and reclaiming disk deletes the
 # per-repo ones. The declared path is still honoured; the shared dir is simply
@@ -226,6 +230,8 @@ for _pair in ${AO_TEST_PLUGINS:-}; do
     _src="$_shared/debug/$(basename "$_rel")"
   elif [ -x "$_fleet/$_rel" ]; then
     _src="$_fleet/$_rel"
+  elif [ -x "$_fleet/${_rel#ao-}" ]; then          # a path naming the checkout `ao-<x>/…`: it is <x>/…
+    _src="$_fleet/${_rel#ao-}"
   fi
   if [ -n "$_src" ]; then
     ln -sf "$_src" "$_bin/$_name"
