@@ -6,7 +6,7 @@
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../../.." && pwd)"
-"${AO_SCRIPTS:-$here/../../../../ao-ao/deploy/host}/install-bin.sh" "$root"
+"${AO_SCRIPTS:-$here/../../../../ao/deploy/host}/install-bin.sh" "$root"
 PREFIX="${PREFIX:-${AO_HOME:-/usr/local}}"
 cd "$root"
 for f in bin/*; do

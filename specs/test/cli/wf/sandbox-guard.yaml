@@ -1,7 +1,7 @@
 # AO workflow — scenario: sandbox-guard
 #
 # NO SCENARIO TOUCHES A LIVE ESTATE (2026-10-07, live-hit: a scenario run
-# from a worktree outside the fleet dir found no ../ao-util, bash's `.` of a
+# from a worktree outside the fleet dir found no ../util, bash's `.` of a
 # missing file is not fatal, and the case ran WITHOUT its sandbox — with the
 # operator's AO_DATA and the installed binaries; it defined a schedule and a
 # stored command in /dat/ao that the live daemon fired every minute). This
@@ -29,12 +29,12 @@ tasks:
   depends_on: [probe-repo]
   command: >-
     env -u AO_UTIL_LIB -u CASE_TMP AO_DATA="${SCRATCH}/live"
-    bash "${_fleet}/ao-ao/scripts/run/run-cli-case.sh" "${SCRATCH}/outside/repo/specs/test/cli/wf/probe.yaml" > "${SCRATCH}/o1" 2>&1
+    bash "${_fleet}/ao/scripts/run/run-cli-case.sh" "${SCRATCH}/outside/repo/specs/test/cli/wf/probe.yaml" > "${SCRATCH}/o1" 2>&1
     && test ! -e "${SCRATCH}/live/LEAKED"
 - name: no-core-is-a-refusal
   depends_on: [probe-repo]
   command: >-
-    mkdir -p "${SCRATCH}/lone" && cp "${_fleet}/ao-ao/scripts/run/run-cli-case.sh" "${SCRATCH}/lone/"
+    mkdir -p "${SCRATCH}/lone" && cp "${_fleet}/ao/scripts/run/run-cli-case.sh" "${SCRATCH}/lone/"
     && ! env -u AO_UTIL_LIB -u AO_HOME -u CASE_TMP AO_DATA="${SCRATCH}/live"
     bash "${SCRATCH}/lone/run-cli-case.sh" "${SCRATCH}/outside/repo/specs/test/cli/wf/probe.yaml" > "${SCRATCH}/o2" 2>&1
     && grep -q 'refusing to run' "${SCRATCH}/o2"
@@ -43,6 +43,6 @@ tasks:
   depends_on: [probe-repo]
   command: >-
     foreign="$(mktemp -d)"
-    && ! bash "${FIXTURES}/sandbox-guard/guard.sh" "${_fleet}/ao-util/scripts/lib.sh" "$foreign" > "${SCRATCH}/o3" 2>&1
+    && ! bash "${FIXTURES}/sandbox-guard/guard.sh" "${_fleet}/util/scripts/lib.sh" "$foreign" > "${SCRATCH}/o3" 2>&1
     && grep -q 'not under the case' "${SCRATCH}/o3"
     && rmdir "$foreign"
