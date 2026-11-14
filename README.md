@@ -65,8 +65,8 @@ Every script here:
 
 ## Using them
 
-Put `ao-util/bin` on PATH. The scenario sandbox
-(`ao-util/scripts/lib.sh`) does this automatically, alongside the built `aoex-*`
+Put `util/bin` on PATH. The scenario sandbox
+(`util/scripts/lib.sh`) does this automatically, alongside the built `aoex-*`
 plugins.
 
 ## Dependencies / Dependents
