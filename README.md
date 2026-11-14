@@ -10,17 +10,17 @@ from three places that could not share it before:
 Two forms live here:
 
 * **`bin/`** — dependency-free commands (`ao-make-source`,
-  `ao-make-testdata`, `ao-keygen`, …), callable by NAME on PATH;
+  `ao-make-testdata`, `ao-make-chain`, `ao-make-policy`, `ao-chain-dir`,
+  `ao-prvd-snap`, `ao-prvd-sbatch`), callable by NAME on PATH;
   `ao-make-testdata --size 20G` writes a VOLUME tree (every file type and
   size, ≥ 200 000 small files, a manifest beside it) and `--change
   modify|add|delete|rename|attrs` / `--reset` the journalled change steps
   of a delta (the engine of `aoex util testdata` and its subcommands);
-  `ao-demo-step` and `ao-demo-check` are RETIRED stubs
-  that name their replacement and exit 2: a demo step is the family
-  command itself, which the workflow engine records as a CHILD RUN of
-  the demo's run, and the report is `aoex wfen history report RUN_ID`
-  (the checks: `aoex util testdata check`, `aoex pkmg verify
-  --reference`, `aoex pkmg chain verify --head-from`);
+  a demo step is the family command itself, which the workflow engine
+  records as a CHILD RUN of the demo's run, and the report is
+  `aoex wfen history report RUN_ID` (the checks: `aoex util testdata
+  check`, `aoex pkmg verify --reference`, `aoex pkmg chain verify
+  --head-from`); a signing key is `aoex pkmg keygen`;
 * **`aoex-util`** — the family's Rust CLI (`aoex util <verb>`), for
   utility verbs that need more than shell: `assert` (field
   assertions on a JSON document) and `testdata` — the test data

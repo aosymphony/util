@@ -4,8 +4,7 @@
 # The shared fixture builders in ao-util/bin — commands, not shell
 # functions, because a workflow step can only call an executable:
 # ao-make-source must be DETERMINISTIC (every suite's diffs depend on
-# it), ao-keygen delegates through the real `aoex` dispatcher and
-# writes a key, ao-make-policy writes the pinned prot policy
+# it), `aoex pkmg keygen` writes a key, ao-make-policy writes the pinned prot policy
 # document (header + one fs entry).
 name: fixtures
 description: |-
@@ -26,7 +25,7 @@ tasks:
     && diff -r "${WORK}"/s1 "${WORK}"/s2
 - name: keygen-writes-a-key
   command: >-
-    ao-keygen --algorithm ed25519 --out "${WORK}"/meta.key
+    aoex pkmg keygen --algorithm ed25519 --out "${WORK}"/meta.key
     && test -s "${WORK}"/meta.key
 - name: make-policy-pins-the-document
   command: >-
