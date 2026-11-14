@@ -1,5 +1,5 @@
 #!/bin/sh
-# ao-fake-sbatch — minimal Slurm stand-in for workload-manager scenarios:
+# ao-prvd-sbatch — minimal Slurm stand-in for workload-manager scenarios:
 # executes the generated batch script(s) locally. An --array submission
 # runs every task sequentially with SLURM_ARRAY_TASK_ID set; anything else
 # (a dependency / gather job) runs once. Prints a job id, like sbatch.

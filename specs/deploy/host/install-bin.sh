@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # util's binary surface is BOTH the cargo CLI (aoex-util, via the shared
 # driver) AND the dependency-free shell commands in bin/ (ao-make-*,
-# ao-fake-sbatch, ao-prvd-snap, ao-keygen) that the fleet's CLI scenario suites exec by
+# ao-prvd-sbatch, ao-prvd-snap, ao-keygen) that the fleet's CLI scenario suites exec by
 # name — installed beside it so an install host can replicate testing.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
