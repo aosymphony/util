@@ -155,7 +155,7 @@ else
   # Under a gate run everything is built into the SHARED target dir
   # (CARGO_TARGET_DIR) — repo-local target/ trees may be stale or wiped.
   [ -x "$_aoex" ] || _aoex="${CARGO_TARGET_DIR:-/nonexistent}/debug/aoex"
-  [ -x "$_aoex" ] || skip "ao-aoex dispatcher not built"
+  [ -x "$_aoex" ] || skip "aoex dispatcher not built (checkout mode: cargo build -p aoex, or run the installed suite)"
 fi
 ln -sf "$_aoex" "$_bin/aoex"
 
