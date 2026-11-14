@@ -1,12 +1,12 @@
 #!/bin/sh
-# ao-fake-snap — snapshot-provider stand-in for snap-diff scenarios:
+# ao-prvd-snap — snapshot-provider stand-in for snap-diff scenarios:
 # snapshots by COPYING (cp -a: metadata kept), and `snapdiff` compares the
 # pair GENUINELY — existence, content AND metadata (mode, owner, mtime,
 # xattrs), as a PROVED provider must (user-ruled 2026-09-11) — so the
 # capability regime is exercised without a real ZFS/btrfs/array. Point PKMG_SNAP_BIN at this command; the snapshot store
-# comes from AO_FAKE_SNAP_STORE (a directory; a `map` file records
+# comes from AO_PRVD_SNAP_STORE (a directory; a `map` file records
 # name → dir, append-ordered so line N is the Nth snapshot).
-S="${AO_FAKE_SNAP_STORE:?ao-fake-snap: set AO_FAKE_SNAP_STORE}"
+S="${AO_PRVD_SNAP_STORE:?ao-prvd-snap: set AO_PRVD_SNAP_STORE}"
 case "$1" in
 create)
   prov="$2"; shift 2
