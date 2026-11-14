@@ -1,0 +1,27 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH policy 1  "policy " 
+.SH NAME
+policy \- Write a minimal valid prot policy document
+.SH SYNOPSIS
+\fBpolicy\fR <\fB\-\-target\fR> <\fB\-\-name\fR> [\fB\-\-entry\-source\fR] [\fB\-\-entry\-target\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+Write a minimal valid prot policy document.
+.PP
+The fleet policy shape prot stores: a header — its `layers` (an OAIS seal) and `retention` — and one entry, a filesystem: `fs\-<name>`, kind fs, its source and its chain. Every field follows from the name, so two policies never collide in one store; the file is what `aoex prot policy set \-\-name N \-\-file F` takes.
+.SH OPTIONS
+.TP
+\fB\-\-target\fR \fI<TARGET>\fR
+The policy file written (its directory created when missing)
+.TP
+\fB\-\-name\fR \fI<NAME>\fR
+The policy\*(Aqs name — its entry is `fs\-<name>`
+.TP
+\fB\-\-entry\-source\fR \fI<ENTRY_SOURCE>\fR [default: ]
+The entry\*(Aqs source (empty = `/srv/<name>`)
+.TP
+\fB\-\-entry\-target\fR \fI<ENTRY_TARGET>\fR [default: ]
+The entry\*(Aqs chain (empty = `/srv/chains/<name>`)
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)

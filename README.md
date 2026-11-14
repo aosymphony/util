@@ -3,44 +3,60 @@
 Utilities that are **commands**, so the same piece of behaviour can be used
 from three places that could not share it before:
 
-* a **workflow step** (`command: ao-make-source "${SOURCE}"`),
+* a **workflow step** (`command: aoex util testdata source --target "${SOURCE}"`),
 * a **shell script** in any repo,
 * an operator's terminal.
 
-Two forms live here:
+Everything is called as `aoex util …` (user-ruled 2026-11-14: every family
+ships one binary, `aoex-<family>`). One form lives here:
 
-* **`bin/`** — dependency-free commands (`ao-make-source`,
-  `ao-make-testdata`, `ao-make-chain`, `ao-make-policy`, `ao-chain-dir`,
-  `ao-prvd-snap`, `ao-prvd-sbatch`), callable by NAME on PATH;
-  `ao-make-testdata --size 20G` writes a VOLUME tree (every file type and
-  size, ≥ 200 000 small files, a manifest beside it) and `--change
-  modify|add|delete|rename|attrs` / `--reset` the journalled change steps
-  of a delta (the engine of `aoex util testdata` and its subcommands);
-  a demo step is the family command itself, which the workflow engine
-  records as a CHILD RUN of the demo's run, and the report is
-  `aoex wfen history report RUN_ID` (the checks: `aoex util testdata
-  check`, `aoex pkmg verify --reference`, `aoex pkmg chain verify
-  --head-from`); a signing key is `aoex pkmg keygen`;
-* **`aoex-util`** — the family's Rust CLI (`aoex util <verb>`), for
-  utility verbs that need more than shell: `assert` (field
-  assertions on a JSON document) and `testdata` — the test data
+* **`aoex-util`** — the family's Rust CLI (`aoex util <verb>`): `assert`
+  (field assertions on a JSON document) and `testdata` — the test data
   generator as a command, every layout knob a parameter (`--target`,
   `--size`, `--files`, `--mix KIND=W,…`, `--size-distribution
   small=S,medium=M,large=L`, `--small-max`, `--medium-max`, `--depth`,
-  `--seed`, `--keep`, `--adopt`, `--need-free-gb`; a knob not given is the default
-  layout), with its run card `specs/run/wf/base/testdata.yaml`, and
-  what is done to a tree that is there as its subcommands: `change
-  --step modify|add|delete|rename|attrs [--round N]` (one recorded change
-  step; the five of a round own disjoint paths and journals, so they run
-  in parallel), `reset`, `mark --name`, `report [--since]` and `check
-  --chain [--package-id] [--since]` (the change report against the crawl
-  diff a package recorded). The demos'
-  layouts are parameter policies of it that the demos set (`demo-source-1`
-  for the 5 GB demos, `-5`, and `demo-source-2` for their 1 GB presets,
-  `-1`: prot's demo-ba-re-vf and demo-ba-sy-ba-re-vf, pkmg's
-  demo-pkmg-pa-un-vf and demo-pkmg-pa-sy-pa-un-vf). Utility verbs are not test-only — an
+  `--seed`, `--keep`, `--adopt`, `--need-free-gb`; a knob not given is the
+  default layout; `--size 20G` writes a VOLUME tree — every file type and
+  size, ≥ 200 000 small files, a manifest beside it), or `--scale
+  tiny|small|demo|big` for the every-type tree alone (~40–105 files, no
+  manifest), with its run card `specs/run/wf/base/testdata.yaml`. What is
+  done to a tree that is there are its subcommands: `change --data-step
+  modify|add|delete|rename|attrs [--round N]` (one recorded change step;
+  the five of a round own disjoint paths and journals, so they run in
+  parallel), `reset`, `mark --name`, `report [--since]`, `check --chain
+  [--package-id] [--since]` (the change report against the crawl diff a
+  package recorded), `edit --edit-step N [--seed]` (one of the ten edit
+  steps of a scale tree) and `steps` (what each edit step changes). The
+  scenarios' FIXTURES are subcommands too: `source --target D` (the
+  deterministic three-file tree every pack scenario starts from), `chain
+  --source D --target C [--work W]` (a chain packed from it by the compiled
+  `aoex pkmg pack --mode full --inline`) and `policy --target F --name N
+  [--entry-source S] [--entry-target T]` (a minimal prot policy document).
+  The generator behind `testdata` is `scripts/make-testdata.py` (Python),
+  installed to `$AO_HOME/util/scripts` by the scripts step and run by
+  `aoex-util` — no command on PATH. The demos' layouts are parameter
+  policies of `testdata` that the demos set (`demo-source-1` for the 5 GB
+  demos, `-5`, and `demo-source-2` for their 1 GB presets, `-1`: prot's
+  demo-ba-re-vf and demo-ba-sy-ba-re-vf, pkmg's demo-pkmg-pa-un-vf and
+  demo-pkmg-pa-sy-pa-un-vf); a demo step is the family command itself,
+  which the workflow engine records as a CHILD RUN of the demo's run, and
+  the report is `aoex wfen history report RUN_ID` (the checks: `aoex util
+  testdata check`, `aoex pkmg verify --reference`, `aoex pkmg chain verify
+  --head-from`); a chain's directory on disk is `aoex pkmg chain dir`; a
+  signing key is `aoex pkmg keygen`. Utility verbs are not test-only — an
   assertion is as at home in a verify step or any workflow as in a
   scenario.
+  The STAND-INS for external programs are verbs too: `aoex util
+  prvd-snap …` (a snapshot provider: create · supports-snapdiff · snapdiff ·
+  release, by copying; its store is AO_PRVD_SNAP_STORE) and `aoex util
+  prvd-sbatch …` (Slurm's submit, running the batch scripts locally) —
+  their arguments are the external program's own, and they behave, print
+  and exit as the ao-prvd-* scripts did (their text is compiled into
+  aoex-util and run by /bin/sh). A setting that selects an external
+  program takes a COMMAND LINE, so it names the stand-in as a command:
+  `PKMG_SBATCH_BIN='aoex util prvd-sbatch'` (ctnr's `--workload slurm`),
+  `AOEX_SNAP_BIN='aoex util prvd-snap'` (frze's snapshot mechanism). util
+  ships no shell commands (no `bin/`).
 
 > **utility** — used directly by a person, needed by no other family to run, not sold on its own · surfaces: **scripts** (`scripts/lib.sh`)
 
@@ -50,24 +66,24 @@ The fleet already had these as functions in per-repo test heads
 (`make_source`, `make_chain`, …). A function is invisible outside the shell
 that sourced it, so a workflow step could not call one — and scenarios ended
 up inlining the same `mkdir`/`printf` sequence, which is the duplication the
-single-source rule exists to prevent. An executable on PATH is callable from
-anywhere, including a `managed:` step that receives only PATH.
+single-source rule exists to prevent. A command (`aoex util …`) is callable
+from anywhere, including a `managed:` step that receives only PATH.
 
 ## Contract
 
-Every script here:
+Every command here:
 
-* is executable, `set -euo pipefail`, and takes its inputs as **arguments**,
-  never from ambient shell state;
-* prints a one-line usage and exits 2 when called wrongly, so a workflow step
+* takes its inputs as **flags** (an empty value is "not given", as a card
+  passes every flag), never from ambient shell state;
+* says what is wrong and exits 2 when called wrongly, so a workflow step
   fails with a readable reason rather than a silent no-op;
 * is idempotent where it sensibly can be, so a retried step is safe.
 
 ## Using them
 
-Put `util/bin` on PATH. The scenario sandbox
-(`util/scripts/lib.sh`) does this automatically, alongside the built `aoex-*`
-plugins.
+Call them through the dispatcher: `aoex util …`. The scenario sandbox
+(`util/scripts/lib.sh`) links the built `aoex-*` plugins onto the case's
+PATH automatically.
 
 ## Dependencies / Dependents
 
@@ -79,12 +95,12 @@ dependencies are in-neighbours and dependents out-neighbours.
 git tag:
 
 - **rust-dependencies:** `ao-clap` (`command-spec`, the shared
-  router/spec layer) — the one crate `aoex-util` needs; the `bin/`
-  commands are dependency-free shell.
+  router/spec layer) — the one crate `aoex-util` needs; the generator is
+  Python (stdlib; PIL when installed), the stand-ins are sh.
 - **rust-dependents:** none — no downstream repo (family) imports a
-  `util` crate; consumers call the commands on PATH instead.
+  `util` crate; consumers call `aoex util …` instead.
 
 One card here: `testdata` (the generator; group `prove`). The demo
-example cards of other families call `aoex util testdata`. The `bin/` commands do appear inside other
-repos' workflow steps by NAME (`ao-make-source …`), but those are
-PATH utility calls, not family-verb edges in the graph.
+example cards and scenarios of other families call `aoex util testdata`
+(and its `source`, `chain`, `policy`, `edit` subcommands); snap's
+snapdiff proof runs `aoex util prvd-snap`.

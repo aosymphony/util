@@ -16,7 +16,10 @@ variables:
   WORKLOAD: 'wlen'  # wlen | slurm — the workload engine that places its work
   MARK: ''  # The mark's name (letters, digits, `.`, `_`, `-`)
   TARGET: ''  # The test data tree (made by `aoex util testdata`)
+  TIME_LIMIT: ''  # the step's time limit (90s, 30m, 2h); empty = none — wlen ends the step at it
+  MEMORY_LIMIT: ''  # the step's memory limit (512MiB, 8GiB); empty = none
 tasks:
 - name: mark
   command: >-
     aoex util testdata mark --name "${MARK}" --target "${TARGET}"
+  constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}

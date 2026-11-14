@@ -1,12 +1,15 @@
 #!/bin/sh
-# ao-prvd-snap — snapshot-provider stand-in for snap-diff scenarios:
+# `aoex util prvd-snap` — snapshot-provider stand-in for snap-diff scenarios
+# (compiled into aoex-util and run by /bin/sh; it was util/bin/ao-prvd-snap):
 # snapshots by COPYING (cp -a: metadata kept), and `snapdiff` compares the
 # pair GENUINELY — existence, content AND metadata (mode, owner, mtime,
 # xattrs), as a PROVED provider must (user-ruled 2026-09-11) — so the
-# capability regime is exercised without a real ZFS/btrfs/array. Point PKMG_SNAP_BIN at this command; the snapshot store
-# comes from AO_PRVD_SNAP_STORE (a directory; a `map` file records
-# name → dir, append-ordered so line N is the Nth snapshot).
-S="${AO_PRVD_SNAP_STORE:?ao-prvd-snap: set AO_PRVD_SNAP_STORE}"
+# capability regime is exercised without a real ZFS/btrfs/array. Point a
+# snap setting at it as a command line (AOEX_SNAP_BIN='aoex util
+# prvd-snap'); the snapshot store comes from AO_PRVD_SNAP_STORE (a directory; a
+# `map` file records name → dir, append-ordered so line N is the Nth
+# snapshot).
+S="${AO_PRVD_SNAP_STORE:?aoex util prvd-snap: set AO_PRVD_SNAP_STORE}"
 case "$1" in
 create)
   prov="$2"; shift 2

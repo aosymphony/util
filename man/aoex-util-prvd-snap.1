@@ -1,0 +1,18 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH prvd-snap 1  "prvd-snap " 
+.SH NAME
+prvd\-snap \- A snapshot\-provider stand\-in: snapshots by copying, snapdiff by comparing
+.SH SYNOPSIS
+\fBprvd\-snap\fR [\fB\-h\fR|\fB\-\-help\fR] [\fIPROGRAM_ARGS\fR] 
+.SH DESCRIPTION
+A snapshot\-provider stand\-in: snapshots by copying, snapdiff by comparing.
+.PP
+What a scenario runs where no real snapshot provider is (it was util/bin\*(Aqs ao\-prvd\-snap): `create <provider> \-\-source <dir> \-o <descriptor>` copies the source (`cp \-a`, metadata kept) into the store and writes the descriptor (`{"provider":"fake","snapshot_id":"fake@<n>","path":…}`); `supports\-snapdiff <provider>` exits 0 for `fake`; `snapdiff <provider> \-\-prev <id> \-\-curr <id>` lists `+`/`M`/`\-` TAB path for the files added, changed (content, mode, owner, mtime or xattrs) or deleted; `release <provider> \-\-source <descriptor|id>` removes the snapshot (idempotent). The store is the directory AO_PRVD_SNAP_STORE names (its `map` file: one `<id> <dir>` line per snapshot). A snap setting names it as a command line: `AOEX_SNAP_BIN=\*(Aqaoex util prvd\-snap\*(Aq`.
+.SH OPTIONS
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
+.TP
+[\fIPROGRAM_ARGS\fR]
+The external program\*(Aqs own arguments, passed as they are

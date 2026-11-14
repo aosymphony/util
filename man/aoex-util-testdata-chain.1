@@ -1,0 +1,24 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH chain 1  "chain " 
+.SH NAME
+chain \- Build a real pkmg chain from a fresh fixture source
+.SH SYNOPSIS
+\fBchain\fR <\fB\-\-source\fR> <\fB\-\-target\fR> [\fB\-\-work\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+Build a real pkmg chain from a fresh fixture source.
+.PP
+The fixture tree written at \-\-source (as `testdata source`), packed once into a new chain at \-\-target by `aoex pkmg pack \-\-mode full \-\-inline` — the COMPILED pack, so a fixture depends on pack producing a chain, not on the pack workflow\*(Aqs shape. The pack\*(Aqs report is dropped; its exit code is this command\*(Aqs. Exit 2 when no `aoex` is on PATH.
+.SH OPTIONS
+.TP
+\fB\-\-source\fR \fI<SOURCE>\fR
+The directory the fixture tree is written to — the pack\*(Aqs source
+.TP
+\fB\-\-target\fR \fI<TARGET>\fR
+The chain the source is packed into (a new chain: a full)
+.TP
+\fB\-\-work\fR \fI<WORK>\fR [default: ]
+The pack\*(Aqs scratch (empty = `<target>.work`)
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)

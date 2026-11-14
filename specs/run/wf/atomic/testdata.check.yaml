@@ -14,11 +14,14 @@ parameters:
 variables:
   WORKFLOW: 'wfen'  # wfen | queue — the workflow engine that runs this card
   WORKLOAD: 'wlen'  # wlen | slurm — the workload engine that places its work
-  CHAIN: ''  # The chain the package is in (a directory holding `packages/`)
+  CHAIN: ''  # The chain the package is in: a directory that contains a chain, or an object chain (`s3://<bucket>/<prefix>?endpoint=<url>`) — read through `aoex pkmg report`
   PACKAGE_ID: ''  # The package (empty = the chain's head, the newest package)
   MARK: ''  # Compare with this mark instead of the base (empty = the base): the tree as the pack before this package saw it
   TARGET: ''  # The test data tree the package was packed from
+  TIME_LIMIT: ''  # the step's time limit (90s, 30m, 2h); empty = none — wlen ends the step at it
+  MEMORY_LIMIT: ''  # the step's memory limit (512MiB, 8GiB); empty = none
 tasks:
 - name: check
   command: >-
     aoex util testdata check --chain "${CHAIN}" --package-id "${PACKAGE_ID}" --since "${MARK}" --target "${TARGET}"
+  constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}

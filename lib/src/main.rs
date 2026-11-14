@@ -77,11 +77,110 @@ enum Cmd {
     ///
     /// The same parameters and seed make the same tree, byte for byte. A
     /// parameter not given is the generator's default (the 20 GB demo
-    /// layout, scaled to `--size`). What is done to a tree once it is
-    /// there are the subcommands: `change` (one recorded change step of a
-    /// delta), `reset` (the base again), `mark`, `report` (what a crawl
-    /// diff must find) and `check` (did a package find exactly that).
+    /// layout, scaled to `--size`). `--scale tiny|small|demo|big` writes
+    /// the every-type tree alone instead (~40–105 files), whose edit steps
+    /// are `edit`. What is done to a tree once it is there are the
+    /// subcommands: `change` (one recorded change step of a delta),
+    /// `reset` (the base again), `mark`, `report` (what a crawl diff must
+    /// find), `check` (did a package find exactly that), `edit` (one edit
+    /// step of a scale tree) and `steps` (the edit steps). The scenarios'
+    /// fixtures are subcommands too: `source` (the three-file tree every
+    /// pack scenario starts from), `chain` (a chain packed from it) and
+    /// `policy` (a minimal prot policy document).
     Testdata(TestdataArgs),
+    /// A snapshot-provider stand-in: snapshots by copying, snapdiff by comparing.
+    ///
+    /// What a scenario runs where no real snapshot provider is (it was
+    /// util/bin's ao-prvd-snap): `create <provider> --source <dir> -o
+    /// <descriptor>` copies the source (`cp -a`, metadata kept) into the
+    /// store and writes the descriptor
+    /// (`{"provider":"fake","snapshot_id":"fake@<n>","path":…}`);
+    /// `supports-snapdiff <provider>` exits 0 for `fake`; `snapdiff
+    /// <provider> --prev <id> --curr <id>` lists `+`/`M`/`-` TAB path for the
+    /// files added, changed (content, mode, owner, mtime or xattrs) or
+    /// deleted; `release <provider> --source <descriptor|id>` removes the
+    /// snapshot (idempotent). The store is the directory AO_PRVD_SNAP_STORE
+    /// names (its `map` file: one `<id> <dir>` line per snapshot). A snap
+    /// setting names it as a command line: `AOEX_SNAP_BIN='aoex util
+    /// prvd-snap'`.
+    #[command(name = "prvd-snap")]
+    PrvdSnap(PrvdArgv),
+    /// A Slurm `sbatch` stand-in: runs the batch script locally, prints a job id.
+    ///
+    /// What a scenario runs where no Slurm is (it was util/bin's
+    /// ao-prvd-sbatch). The last argument is the batch script. With
+    /// `--array=<lo>-<hi>[%<n>]` every task 0…hi runs in turn with
+    /// SLURM_ARRAY_TASK_ID set; without it (a dependency or gather job) the
+    /// script runs once. The scripts' output goes to stderr; stdout is the
+    /// job id (`1000`). Exit 1 when a task fails. The sbatch setting names
+    /// it as a command line: `PKMG_SBATCH_BIN='aoex util prvd-sbatch'`.
+    #[command(name = "prvd-sbatch")]
+    PrvdSbatch(PrvdArgv),
+}
+
+/// THE STAND-INS (user 2026-11-14: "i prefer that you change how those
+/// settings work" — they were util/bin's ao-prvd-snap and ao-prvd-sbatch on
+/// PATH; a setting that selects an external program now takes a command
+/// line, so it names the verb). Their text is compiled into this binary
+/// and run by `/bin/sh`, so they behave, print and exit exactly as the
+/// scripts did — external tools emulated with the shell's own semantics
+/// (cp -a, stat, getfattr, sort). NOT `aoex util prvd snap`: `aoex <family>
+/// prvd …` is the dispatcher's provider form (`aoex prvd <family> …`,
+/// user-ruled 2026-10-19), so the stand-ins are `prvd-snap` and
+/// `prvd-sbatch`, the scripts' own names.
+#[derive(clap::Args)]
+struct PrvdArgv {
+    /// The external program's own arguments, passed as they are.
+    #[arg(value_name = "PROGRAM_ARGS", num_args = 0.., trailing_var_arg = true, allow_hyphen_values = true)]
+    program_args: Vec<String>,
+}
+
+const PRVD_SNAP: &str = include_str!("prvd/snap.sh");
+const PRVD_SBATCH: &str = include_str!("prvd/sbatch.sh");
+
+/// Run a stand-in: its text written to a private temporary file and run as
+/// `/bin/sh <file> <args…>` — a script FILE, as it always ran (`sh -c` is
+/// not the same shell: bash exits 127, not 1, on an unset `${VAR:?}`
+/// there; and stdin stays the caller's) — stdio inherited, the file removed
+/// after; its exit code.
+fn prvd(name: &str, args: &[String]) -> i32 {
+    let text = if name == "snap" { PRVD_SNAP } else { PRVD_SBATCH };
+    let file = match prvd_script_file(name, text) {
+        Ok(f) => f,
+        Err(e) => {
+            eprintln!("aoex util prvd-{name}: write its script to {}: {e}", std::env::temp_dir().display());
+            return 2;
+        }
+    };
+    let code = match std::process::Command::new("/bin/sh").arg(&file).args(args).status() {
+        Ok(st) => exit_code(st),
+        Err(e) => {
+            eprintln!("aoex util prvd-{name}: run /bin/sh: {e}");
+            2
+        }
+    };
+    let _ = std::fs::remove_file(&file);
+    code
+}
+
+/// A new file of this process's own (`aoex-util-prvd-<name>-<pid>-<n>.sh`
+/// in the temp dir, created exclusively, mode 0600) holding the script.
+fn prvd_script_file(name: &str, text: &str) -> std::io::Result<std::path::PathBuf> {
+    use std::io::Write;
+    use std::os::unix::fs::OpenOptionsExt;
+    let dir = std::env::temp_dir();
+    let mut n = 0u32;
+    loop {
+        let p = dir.join(format!("aoex-util-prvd-{name}-{}-{n}.sh", std::process::id()));
+        match std::fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(&p) {
+            Ok(mut f) => {
+                f.write_all(text.as_bytes())?;
+                return Ok(p);
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists && n < 100 => n += 1,
+            Err(e) => return Err(e),
+        }
+    }
 }
 
 /// The layout of a test data tree — every field optional but the target;
@@ -93,7 +192,8 @@ enum Cmd {
 /// ingest, a discovery's metadata depth, the worklist seeding switch, the
 /// queue's prune count — with other kinds, and a policy's values are checked
 /// by the NAME's kind. One name, one meaning: the tree's own are TREE_*.
-/// (`ao-make-testdata` keeps its own flags; testdata_argv maps them.)
+/// (The generator, `scripts/make-testdata.py`, keeps its own flags;
+/// testdata_argv maps them.)
 #[derive(clap::Args)]
 #[command(args_conflicts_with_subcommands = true, subcommand_negates_reqs = true)]
 struct TestdataArgs {
@@ -105,6 +205,13 @@ struct TestdataArgs {
     // it of the generating call)
     #[arg(long, required = true)]
     target: Option<String>,
+    /// The every-type tree alone, at this scale: tiny (~40 files, a few
+    /// KB) · small (~40 files, ~0.3 MB) · demo (~55 files, ~3 MB) · big
+    /// (~105 files, ~40 MB) — every file type a filesystem has, no corpus,
+    /// no manifest; its edit steps are `testdata edit`. Only --seed and
+    /// --clean apply to it. Empty = a volume tree of --size.
+    #[arg(long, value_name = "SCALE", default_value = "")]
+    scale: String,
     /// How large the tree is: 1G, 500M, 20G, 2GiB.
     #[arg(long, value_name = "SIZE", default_value = "1G")]
     size: String,
@@ -214,6 +321,94 @@ enum TestdataOp {
     /// recorded no diff (a full, or packed before the counts were recorded).
     /// A JSON report.
     Check(TdCheck),
+    /// Apply one edit step (1–10) to a scale tree.
+    ///
+    /// Apply ONE edit step to a tree written with `--scale`: each step is
+    /// one kind of change a delta pack has to catch — content, a deletion,
+    /// a move, a mode, a symlink target, an xattr, a hard link, new files,
+    /// a touch (mtime only), a type change (`testdata steps` lists them). A
+    /// chain of N packages is the base tree plus steps 1…N-1. Deterministic
+    /// for the step and the seed. Prints `<target>: step N (kind): what`.
+    Edit(TdEdit),
+    /// List the edit steps of a scale tree.
+    ///
+    /// The edit steps `testdata edit` applies, one per line: the number,
+    /// the kind of change and what it does to the tree.
+    Steps,
+    /// Write the standard fixture tree every pack scenario starts from.
+    ///
+    /// The three-file source tree (`etc/a.conf`, `etc/b.conf`,
+    /// `readme.txt`) every pack scenario starts from — DETERMINISTIC: the
+    /// same bytes every time, so every suite's diffs can rely on it.
+    /// Idempotent: a second run overwrites the same contents (a retried
+    /// step is safe). Prints nothing.
+    Source(TdSource),
+    /// Build a real pkmg chain from a fresh fixture source.
+    ///
+    /// The fixture tree written at --source (as `testdata source`), packed
+    /// once into a new chain at --target by `aoex pkmg pack --mode full
+    /// --inline` — the COMPILED pack, so a fixture depends on pack
+    /// producing a chain, not on the pack workflow's shape. The pack's
+    /// report is dropped; its exit code is this command's. Exit 2 when no
+    /// `aoex` is on PATH.
+    Chain(TdChain),
+    /// Write a minimal valid prot policy document.
+    ///
+    /// The fleet policy shape prot stores: a header — its `layers` (an
+    /// OAIS seal) and `retention` — and one entry, a filesystem: `fs-<name>`,
+    /// kind fs, its source and its chain. Every field follows from the
+    /// name, so two policies never collide in one store; the file is what
+    /// `aoex prot policy set --name N --file F` takes.
+    Policy(TdPolicy),
+}
+
+#[derive(clap::Args)]
+struct TdEdit {
+    /// The scale tree (made by `aoex util testdata --scale …`).
+    #[arg(long, value_name = "TARGET")]
+    target: String,
+    /// The edit step, 1–10 (`testdata steps` lists them).
+    #[arg(long = "edit-step", value_name = "EDIT_STEP")]
+    edit_step: String,
+    /// The seed the step draws from (empty = 20260902, the tree's default).
+    #[arg(long, value_name = "SEED", default_value = "20260902")]
+    seed: String,
+}
+
+#[derive(clap::Args)]
+struct TdSource {
+    /// The directory the fixture tree is written to (created when missing).
+    #[arg(long, value_name = "TARGET")]
+    target: String,
+}
+
+#[derive(clap::Args)]
+struct TdChain {
+    /// The directory the fixture tree is written to — the pack's source.
+    #[arg(long, value_name = "SOURCE")]
+    source: String,
+    /// The chain the source is packed into (a new chain: a full).
+    #[arg(long, value_name = "TARGET")]
+    target: String,
+    /// The pack's scratch (empty = `<target>.work`).
+    #[arg(long, value_name = "WORK", default_value = "")]
+    work: String,
+}
+
+#[derive(clap::Args)]
+struct TdPolicy {
+    /// The policy file written (its directory created when missing).
+    #[arg(long, value_name = "TARGET")]
+    target: String,
+    /// The policy's name — its entry is `fs-<name>`.
+    #[arg(long, value_name = "NAME")]
+    name: String,
+    /// The entry's source (empty = `/srv/<name>`).
+    #[arg(long = "entry-source", value_name = "ENTRY_SOURCE", default_value = "")]
+    entry_source: String,
+    /// The entry's chain (empty = `/srv/chains/<name>`).
+    #[arg(long = "entry-target", value_name = "ENTRY_TARGET", default_value = "")]
+    entry_target: String,
 }
 
 #[derive(clap::Args)]
@@ -299,6 +494,169 @@ fn testdata_op_argv(op: &TestdataOp) -> Result<Vec<String>, String> {
         TestdataOp::Mark(m) => vec![must("target", &m.target)?, "--mark".into(), must("name", &m.name)?],
         TestdataOp::Report(r) => report_argv(&r.target, &r.since)?,
         TestdataOp::Check(c) => report_argv(&c.target, &c.since)?,
+        TestdataOp::Edit(e) => {
+            let n = e.edit_step.trim();
+            if !n.parse::<u32>().is_ok_and(|n| (1..=EDIT_STEPS).contains(&n)) {
+                return Err(if n.is_empty() {
+                    "--edit-step is a must".to_string()
+                } else {
+                    format!("--edit-step {n}: a whole number, 1 to {EDIT_STEPS}")
+                });
+            }
+            let seed = if e.seed.trim().is_empty() { "20260902" } else { e.seed.trim() };
+            if seed.parse::<u64>().is_err() {
+                return Err(format!("--seed {seed}: a whole number"));
+            }
+            vec![must("target", &e.target)?, "--step".into(), n.to_string(), "--seed".into(), seed.to_string()]
+        }
+        TestdataOp::Steps => vec!["--steps".into()],
+        // in-process, no generator
+        TestdataOp::Source(_) | TestdataOp::Chain(_) | TestdataOp::Policy(_) => {
+            return Err("in-process subcommand — not the generator's".into())
+        }
+    })
+}
+
+/// The edit steps the generator has (its `STEPS`; a unit test keeps the two
+/// in step).
+const EDIT_STEPS: u32 = 10;
+
+/// `testdata source`: the standard fixture tree — the three files every
+/// pack scenario starts from, the same bytes every time (every suite's
+/// diffs depend on them). Idempotent: the files are rewritten in place.
+fn make_source(dir: &std::path::Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(dir.join("etc"))?;
+    std::fs::write(dir.join("etc/a.conf"), b"alpha-content")?;
+    std::fs::write(dir.join("etc/b.conf"), b"bravo-content")?;
+    std::fs::write(dir.join("readme.txt"), b"hello ao\n")?;
+    Ok(())
+}
+
+/// `testdata policy`: the document — header, one fs entry, every field
+/// from the name (the source and chain default to `/srv/<name>` and
+/// `/srv/chains/<name>`).
+fn policy_text(name: &str, source: &str, target: &str) -> String {
+    let source = if source.is_empty() { format!("/srv/{name}") } else { source.to_string() };
+    let target = if target.is_empty() { format!("/srv/chains/{name}") } else { target.to_string() };
+    format!(
+        "name: {name}\n\
+         description: \"Test protection — {name}\"\n\
+         layers:\n  seal-signer: ao-protect-signer\n  seal-algorithm: ed25519\n\
+         retention:\n  keep-days: 30\n\
+         entries:\n- name: fs-{name}\n  kind: fs\n  source: {source}\n  target: {target}\n"
+    )
+}
+
+/// The `aoex` a subcommand calls: `$AO_AOEX`, else `aoex` (on PATH).
+fn aoex_command() -> String {
+    std::env::var("AO_AOEX").ok().filter(|a| !a.trim().is_empty()).unwrap_or_else(|| "aoex".to_string())
+}
+
+/// An executable by that name: a path as it is, a bare name on PATH.
+fn on_path(name: &str) -> Option<std::path::PathBuf> {
+    use std::os::unix::fs::PermissionsExt;
+    let exec = |p: &std::path::Path| p.metadata().is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0);
+    if name.contains('/') {
+        let p = std::path::PathBuf::from(name);
+        return exec(&p).then_some(p);
+    }
+    std::env::split_paths(&std::env::var_os("PATH")?).map(|d| d.join(name)).find(|p| exec(p))
+}
+
+/// The exit code of a finished child: its code, or 128 + the signal that
+/// ended it (as a shell reports it).
+fn exit_code(st: std::process::ExitStatus) -> i32 {
+    use std::os::unix::process::ExitStatusExt;
+    st.code().or_else(|| st.signal().map(|s| 128 + s)).unwrap_or(1)
+}
+
+/// The fixtures that need no generator: `source`, `chain`, `policy`.
+fn testdata_fixture(op: &TestdataOp) -> Option<i32> {
+    let must = |cmd: &str, name: &str, v: &str| -> Result<(), i32> {
+        if v.is_empty() {
+            eprintln!("testdata {cmd}: --{name} is a must");
+            Err(2)
+        } else {
+            Ok(())
+        }
+    };
+    Some(match op {
+        TestdataOp::Source(s) => {
+            if let Err(c) = must("source", "target", &s.target) {
+                return Some(c);
+            }
+            match make_source(std::path::Path::new(&s.target)) {
+                Ok(()) => 0,
+                Err(e) => {
+                    eprintln!("testdata source: {}: {e}", s.target);
+                    1
+                }
+            }
+        }
+        TestdataOp::Policy(p) => {
+            if let Err(c) = must("policy", "target", &p.target).and_then(|_| must("policy", "name", &p.name)) {
+                return Some(c);
+            }
+            let path = std::path::Path::new(&p.target);
+            if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
+                if let Err(e) = std::fs::create_dir_all(dir) {
+                    eprintln!("testdata policy: {}: {e}", dir.display());
+                    return Some(1);
+                }
+            }
+            match std::fs::write(path, policy_text(&p.name, &p.entry_source, &p.entry_target)) {
+                Ok(()) => 0,
+                Err(e) => {
+                    eprintln!("testdata policy: {}: {e}", p.target);
+                    1
+                }
+            }
+        }
+        TestdataOp::Chain(c) => {
+            if let Err(code) = must("chain", "source", &c.source).and_then(|_| must("chain", "target", &c.target)) {
+                return Some(code);
+            }
+            let aoex = aoex_command();
+            let Some(aoex) = on_path(&aoex) else {
+                eprintln!("testdata chain: no {aoex} on PATH — cannot build a chain");
+                return Some(2);
+            };
+            if let Err(e) = make_source(std::path::Path::new(&c.source)) {
+                eprintln!("testdata chain: {}: {e}", c.source);
+                return Some(1);
+            }
+            let work = if c.work.is_empty() { format!("{}.work", c.target) } else { c.work.clone() };
+            // --mode IS REQUIRED (user-ruled 2026-09-25): it names the card
+            // the router runs, so it cannot default. A fixture chain starts
+            // with a full.
+            // THE PACK IS A CALL OF ITS OWN: a step that is this one command
+            // carries the engine's marks for THIS command — the leaf mark
+            // (AO_WF_STEP: "the family command of this step runs itself")
+            // and, run as a single command, the compiled selector
+            // (AO_RESOLVE=0, as <PREFIX>_COMPILED=1). Inherited, pkmg's
+            // router took the pack for that leaf (the compiled `pack`
+            // refused --inline) or resolved its card's steps compiled
+            // (`chain.ready` has no compiled form). The shared router drops
+            // the selectors for what it runs on another's behalf
+            // (`clear_compiled_selectors`); this command has no router, so it
+            // drops them here: the pack is called as a shell calls it — as it
+            // was from the script step this command replaces.
+            match std::process::Command::new(&aoex)
+                .args(["pkmg", "pack", "--mode", "full", "--source", &c.source, "--target", &c.target, "--work", &work, "--inline"])
+                .env_remove("AO_WF_STEP")
+                .env_remove("AO_RESOLVE")
+                .env_remove("PKMG_COMPILED")
+                .stdout(std::process::Stdio::null())
+                .status()
+            {
+                Ok(st) => exit_code(st),
+                Err(e) => {
+                    eprintln!("testdata chain: run {}: {e}", aoex.display());
+                    2
+                }
+            }
+        }
+        _ => return None,
     })
 }
 
@@ -324,7 +682,7 @@ fn report_argv(target: &str, since: &str) -> Result<Vec<String>, String> {
 /// the chain's head. Returns its id and the counts (`None` when it recorded
 /// none).
 fn package_diff(chain: &str, id: &str) -> Result<(String, Option<serde_json::Map<String, Value>>), String> {
-    let aoex = std::env::var("AO_AOEX").ok().filter(|a| !a.trim().is_empty()).unwrap_or_else(|| "aoex".to_string());
+    let aoex = aoex_command();
     let mut cmd = std::process::Command::new(&aoex);
     cmd.args(["pkmg", "report", "--target", chain]);
     if !id.trim().is_empty() {
@@ -392,6 +750,9 @@ fn compare_diff(report: &Value, package_id: &str, recorded: &serde_json::Map<Str
 }
 
 fn testdata_op(op: &TestdataOp) -> i32 {
+    if let Some(code) = testdata_fixture(op) {
+        return code;
+    }
     let argv = match testdata_op_argv(op) {
         Ok(v) => v,
         Err(e) => {
@@ -400,14 +761,14 @@ fn testdata_op(op: &TestdataOp) -> i32 {
         }
     };
     let Some(g) = generator() else {
-        eprintln!("testdata: ao-make-testdata not found (AO_UTIL_BIN, beside aoex-util, $AO_HOME/util/bin, PATH) — install ao-util");
+        eprintln!("testdata: {GENERATOR_MISSING}");
         return 2;
     };
     let TestdataOp::Check(c) = op else {
-        return match std::process::Command::new(&g).args(&argv).status() {
-            Ok(st) => st.code().unwrap_or(1),
+        return match generator_command(&g).args(&argv).status() {
+            Ok(st) => exit_code(st),
             Err(e) => {
-                eprintln!("testdata: run {}: {e}", g.display());
+                eprintln!("testdata: run python3 {}: {e}", g.display());
                 2
             }
         };
@@ -416,11 +777,11 @@ fn testdata_op(op: &TestdataOp) -> i32 {
         eprintln!("testdata check: --chain is a must");
         return 2;
     }
-    let out = match std::process::Command::new(&g).args(&argv).stderr(std::process::Stdio::inherit()).output() {
+    let out = match generator_command(&g).args(&argv).stderr(std::process::Stdio::inherit()).output() {
         Ok(o) if o.status.success() => o.stdout,
-        Ok(o) => return o.status.code().unwrap_or(1),
+        Ok(o) => return exit_code(o.status),
         Err(e) => {
-            eprintln!("testdata: run {}: {e}", g.display());
+            eprintln!("testdata: run python3 {}: {e}", g.display());
             return 2;
         }
     };
@@ -453,28 +814,49 @@ fn testdata_op(op: &TestdataOp) -> i32 {
     0
 }
 
-/// The generator (`ao-make-testdata`, ao-util's `bin/`): AO_UTIL_BIN, then
-/// beside this binary, the install's `util/bin`, this checkout's `bin/`,
-/// then PATH.
+/// The generator's file in a `scripts/` directory of the util subtree.
+const GENERATOR: &str = "make-testdata.py";
+const GENERATOR_MISSING: &str = "the generator scripts/make-testdata.py is not found (AO_UTIL_SCRIPTS, \
+     the util/scripts beside aoex-util, this checkout's scripts/, $AO_HOME/util/scripts) — install ao-util";
+
+/// THE GENERATOR (`scripts/make-testdata.py`, the Python engine of
+/// `testdata` — user-ruled 2026-11-14: no command on PATH, everything is
+/// called as `aoex util …`): `$AO_UTIL_SCRIPTS`, then the util subtree this
+/// binary is installed in (`$AO_HOME/util/bin/aoex-util` →
+/// `$AO_HOME/util/scripts`), the checkout it was built from, and
+/// `$AO_HOME/util/scripts`. The binary and its generator come from one
+/// place, so a checkout's build never runs an installed generator.
 fn generator() -> Option<std::path::PathBuf> {
-    let name = "ao-make-testdata";
     let mut dirs: Vec<std::path::PathBuf> = Vec::new();
-    if let Some(d) = std::env::var_os("AO_UTIL_BIN") {
+    if let Some(d) = std::env::var_os("AO_UTIL_SCRIPTS").filter(|d| !d.is_empty()) {
         dirs.push(d.into());
     }
-    if let Some(exe) = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.to_path_buf())) {
-        dirs.push(exe.clone());
-        dirs.push(exe.join("../util/bin"));
+    if let Some(bin) = std::env::current_exe()
+        .ok()
+        .map(|e| e.canonicalize().unwrap_or(e))
+        .and_then(|e| e.parent().map(|d| d.to_path_buf()))
+    {
+        dirs.push(bin.join("../scripts"));
     }
-    if let Some(h) = std::env::var_os("AO_HOME") {
-        dirs.push(std::path::PathBuf::from(h).join("util/bin"));
+    dirs.push(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../scripts"));
+    if let Some(h) = std::env::var_os("AO_HOME").filter(|h| !h.is_empty()) {
+        dirs.push(std::path::PathBuf::from(h).join("util/scripts"));
     }
-    dirs.push(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../bin"));
-    if let Some(p) = std::env::var_os("PATH") {
-        dirs.extend(std::env::split_paths(&p));
-    }
-    dirs.into_iter().map(|d| d.join(name)).find(|p| p.is_file())
+    dirs.into_iter().map(|d| d.join(GENERATOR)).find(|p| p.is_file())
 }
+
+/// The generator run as it always ran (`#!/usr/bin/env python3`): the
+/// `python3` on PATH, the user's site-packages included — PIL among them
+/// makes the jpg files; without it they are written as png, a different
+/// tree — and the script's own directory first on `sys.path`.
+fn generator_command(g: &std::path::Path) -> std::process::Command {
+    let mut c = std::process::Command::new("python3");
+    c.arg(g);
+    c
+}
+
+/// The scales of the every-type tree (the generator's `SCALES`).
+const SCALES: [&str; 4] = ["tiny", "small", "demo", "big"];
 
 /// The generator's command line for these arguments.
 fn testdata_argv(a: &TestdataArgs) -> Result<Vec<String>, String> {
@@ -482,7 +864,6 @@ fn testdata_argv(a: &TestdataArgs) -> Result<Vec<String>, String> {
     if target.trim().is_empty() {
         return Err("--target is a must: the directory the tree is written to".into());
     }
-    let mut v = vec![target.to_string(), "--size".into(), if a.size.is_empty() { "1G".into() } else { a.size.clone() }];
     let truth = |name: &str, s: &str| -> Result<bool, String> {
         match s {
             "" | "false" | "no" | "0" => Ok(false),
@@ -493,6 +874,43 @@ fn testdata_argv(a: &TestdataArgs) -> Result<Vec<String>, String> {
     let num = |name: &str, s: &str| -> Result<(), String> {
         s.parse::<u64>().map(|_| ()).map_err(|_| format!("--{name} {s}: a whole number"))
     };
+    // THE EVERY-TYPE TREE AT A SCALE: the generator's `--scale` mode — the
+    // seed and clean apply, a volume layout parameter given is refused
+    // (the card passes them all: empty, or the default, is "not given")
+    let scale = a.scale.trim();
+    if !scale.is_empty() {
+        if !SCALES.contains(&scale) {
+            return Err(format!("--scale {scale}: {}", SCALES.join(" | ")));
+        }
+        for (flag, val, default) in [
+            ("size", &a.size, "1G"),
+            ("files", &a.files, ""),
+            ("small-files", &a.small_files, ""),
+            ("mix", &a.mix, ""),
+            ("size-distribution", &a.size_distribution, ""),
+            ("small-max", &a.small_max, ""),
+            ("medium-max", &a.medium_max, ""),
+            ("depth", &a.depth, ""),
+            ("jobs", &a.jobs, ""),
+            ("need-free-gb", &a.need_free_gb, ""),
+            ("manifest", &a.manifest, ""),
+        ] {
+            if !val.is_empty() && val != default {
+                return Err(format!("--{flag} lays out a volume tree: not with --scale"));
+            }
+        }
+        if truth("keep", &a.keep)? || truth("adopt", &a.adopt)? {
+            return Err("--keep and --adopt take a volume tree's manifest: not with --scale".into());
+        }
+        let seed = if a.seed.is_empty() { "20260902" } else { a.seed.as_str() };
+        num("seed", seed)?;
+        let mut v = vec![target.to_string(), "--scale".into(), scale.to_string(), "--seed".into(), seed.to_string()];
+        if truth("clean", &a.clean)? {
+            v.push("--clean".into());
+        }
+        return Ok(v);
+    }
+    let mut v = vec![target.to_string(), "--size".into(), if a.size.is_empty() { "1G".into() } else { a.size.clone() }];
     // (this command's flag, the generator's flag, the value, a number?)
     for (flag, generator_flag, val, numeric) in [
         ("files", "files", &a.files, true),
@@ -543,13 +961,13 @@ fn testdata(a: &TestdataArgs) -> i32 {
         }
     };
     let Some(g) = generator() else {
-        eprintln!("testdata: ao-make-testdata not found (AO_UTIL_BIN, beside aoex-util, $AO_HOME/util/bin, PATH) — install ao-util");
+        eprintln!("testdata: {GENERATOR_MISSING}");
         return 2;
     };
-    match std::process::Command::new(&g).args(&argv).status() {
-        Ok(st) => st.code().unwrap_or(1),
+    match generator_command(&g).args(&argv).status() {
+        Ok(st) => exit_code(st),
         Err(e) => {
-            eprintln!("testdata: run {}: {e}", g.display());
+            eprintln!("testdata: run python3 {}: {e}", g.display());
             2
         }
     }
@@ -752,6 +1170,8 @@ fn main() {
             return;
         }
         Cmd::Testdata(t) => std::process::exit(testdata(t)),
+        Cmd::PrvdSnap(a) => std::process::exit(prvd("snap", &a.program_args)),
+        Cmd::PrvdSbatch(a) => std::process::exit(prvd("sbatch", &a.program_args)),
         Cmd::GenSpecsCli { out } => {
             if let Err(e) = gen_specs_cli(out) {
                 eprintln!("gen-specs-cli: {e}");
@@ -820,7 +1240,7 @@ mod tests {
     fn td(target: &str) -> TestdataArgs {
         TestdataArgs {
             op: None,
-            target: Some(target.into()), size: "1G".into(), files: String::new(), small_files: String::new(),
+            target: Some(target.into()), scale: String::new(), size: "1G".into(), files: String::new(), small_files: String::new(),
             mix: String::new(), size_distribution: String::new(), small_max: String::new(),
             medium_max: String::new(), depth: String::new(), seed: "20260902".into(), jobs: String::new(),
             keep: "false".into(), clean: "false".into(), adopt: "false".into(), need_free_gb: String::new(), manifest: String::new(),
@@ -896,6 +1316,187 @@ mod tests {
     }
 
     #[test]
+    fn testdata_scale_is_the_every_type_tree() {
+        let mut a = td("/x");
+        a.scale = "tiny".into();
+        a.seed = "7".into();
+        a.clean = "true".into();
+        assert_eq!(testdata_argv(&a).unwrap(), ["/x", "--scale", "tiny", "--seed", "7", "--clean"]);
+        // the card passes every flag: the defaults and empties are "not given"
+        a.clean = "false".into();
+        a.seed = "20260902".into();
+        assert_eq!(testdata_argv(&a).unwrap(), ["/x", "--scale", "tiny", "--seed", "20260902"]);
+        a.scale = "huge".into();
+        assert!(testdata_argv(&a).unwrap_err().contains("--scale"));
+        // a volume layout given is refused, naming the flag
+        let given: [(fn(&mut TestdataArgs), &str); 4] = [
+            (|a| a.size = "20G".into(), "--size"),
+            (|a| a.files = "100".into(), "--files"),
+            (|a| a.manifest = "/m".into(), "--manifest"),
+            (|a| a.keep = "true".into(), "--keep"),
+        ];
+        for (set, flag) in given {
+            let mut a = td("/x");
+            a.scale = "small".into();
+            set(&mut a);
+            assert!(testdata_argv(&a).unwrap_err().contains(flag), "{flag}");
+        }
+    }
+
+    #[test]
+    fn testdata_edit_and_steps_reach_the_generator() {
+        let c = parse(&["testdata", "edit", "--target", "/t", "--edit-step", "3"]).unwrap();
+        let Cmd::Testdata(t) = c.command else { panic!() };
+        assert_eq!(testdata_op_argv(&t.op.unwrap()).unwrap(), ["/t", "--step", "3", "--seed", "20260902"]);
+        let c = parse(&["testdata", "edit", "--target", "/t", "--edit-step", "10", "--seed", ""]).unwrap();
+        let Cmd::Testdata(t) = c.command else { panic!() };
+        assert_eq!(testdata_op_argv(&t.op.unwrap()).unwrap(), ["/t", "--step", "10", "--seed", "20260902"]);
+        for bad in ["0", "11", "two", ""] {
+            let c = parse(&["testdata", "edit", "--target", "/t", "--edit-step", bad]).unwrap();
+            let Cmd::Testdata(t) = c.command else { panic!() };
+            assert!(testdata_op_argv(&t.op.unwrap()).unwrap_err().contains("--edit-step"), "{bad}");
+        }
+        let c = parse(&["testdata", "steps"]).unwrap();
+        let Cmd::Testdata(t) = c.command else { panic!() };
+        assert_eq!(testdata_op_argv(&t.op.unwrap()).unwrap(), ["--steps"]);
+    }
+
+    #[test]
+    fn the_generator_has_the_steps_and_scales_this_command_names() {
+        // EDIT_STEPS and SCALES restate the generator's STEPS and SCALES
+        let src = std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../scripts").join(GENERATOR)).unwrap();
+        let steps = src.split("\nSTEPS = [").nth(1).unwrap().split("\n]").next().unwrap();
+        assert_eq!(steps.lines().filter(|l| l.trim_start().starts_with("(\"")).count() as u32, EDIT_STEPS);
+        let scales = src.split("\nSCALES = {").nth(1).unwrap().split("\n}").next().unwrap();
+        let names: Vec<&str> = scales.lines().filter_map(|l| l.trim().strip_prefix('"')?.split('"').next()).collect();
+        assert_eq!(names, SCALES);
+    }
+
+    fn scratch(name: &str) -> std::path::PathBuf {
+        let d = std::env::temp_dir().join(format!("aoex-util-test-{}-{name}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        d
+    }
+
+    #[test]
+    fn source_is_the_same_three_files_every_time() {
+        let d = scratch("source");
+        make_source(&d).unwrap();
+        // idempotent: a second run rewrites the same bytes
+        std::fs::write(d.join("etc/a.conf"), b"changed and longer").unwrap();
+        make_source(&d).unwrap();
+        assert_eq!(std::fs::read(d.join("etc/a.conf")).unwrap(), b"alpha-content");
+        assert_eq!(std::fs::read(d.join("etc/b.conf")).unwrap(), b"bravo-content");
+        assert_eq!(std::fs::read(d.join("readme.txt")).unwrap(), b"hello ao\n");
+        let mut names: Vec<String> = walk(&d);
+        names.sort();
+        assert_eq!(names, ["etc", "etc/a.conf", "etc/b.conf", "readme.txt"]);
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    fn walk(root: &std::path::Path) -> Vec<String> {
+        let mut out = Vec::new();
+        let mut todo = vec![root.to_path_buf()];
+        while let Some(d) = todo.pop() {
+            for e in std::fs::read_dir(&d).unwrap() {
+                let p = e.unwrap().path();
+                out.push(p.strip_prefix(root).unwrap().display().to_string());
+                if p.is_dir() {
+                    todo.push(p);
+                }
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn policy_is_the_pinned_document() {
+        assert_eq!(
+            policy_text("3-2-1-1-0", "", ""),
+            "name: 3-2-1-1-0\ndescription: \"Test protection — 3-2-1-1-0\"\nlayers:\n  seal-signer: ao-protect-signer\n  \
+             seal-algorithm: ed25519\nretention:\n  keep-days: 30\nentries:\n- name: fs-3-2-1-1-0\n  kind: fs\n  \
+             source: /srv/3-2-1-1-0\n  target: /srv/chains/3-2-1-1-0\n"
+        );
+        let t = policy_text("p", "/data/home", "/x/chain");
+        assert!(t.ends_with("  source: /data/home\n  target: /x/chain\n"), "{t}");
+        // the file and its directory, through the command
+        let d = scratch("policy");
+        let c = parse(&["testdata", "policy", "--target", d.join("sub/p.yaml").to_str().unwrap(), "--name", "fs-daily"]).unwrap();
+        let Cmd::Testdata(t) = c.command else { panic!() };
+        assert_eq!(testdata_fixture(&t.op.unwrap()), Some(0));
+        assert_eq!(std::fs::read_to_string(d.join("sub/p.yaml")).unwrap(), policy_text("fs-daily", "", ""));
+        std::fs::remove_dir_all(&d).unwrap();
+        // the musts
+        let c = parse(&["testdata", "policy", "--target", "/x", "--name", ""]).unwrap();
+        let Cmd::Testdata(t) = c.command else { panic!() };
+        assert_eq!(testdata_fixture(&t.op.unwrap()), Some(2));
+        assert!(parse(&["testdata", "policy", "--target", "/x"]).is_err(), "--name is required");
+    }
+
+    #[test]
+    fn chain_needs_its_source_target_and_an_aoex() {
+        let c = parse(&["testdata", "chain", "--source", "", "--target", "/c"]).unwrap();
+        let Cmd::Testdata(t) = c.command else { panic!() };
+        assert_eq!(testdata_fixture(&t.op.unwrap()), Some(2));
+        // no aoex: exit 2 before anything is written
+        let d = scratch("chain");
+        let _env = ENV.lock().unwrap_or_else(|e| e.into_inner());
+        std::env::set_var("AO_AOEX", "/nonexistent/aoex");
+        let c = parse(&["testdata", "chain", "--source", d.join("src").to_str().unwrap(), "--target", d.join("chain").to_str().unwrap()]).unwrap();
+        let Cmd::Testdata(t) = c.command else { panic!() };
+        let code = testdata_fixture(&t.op.unwrap());
+        std::env::remove_var("AO_AOEX");
+        assert_eq!(code, Some(2));
+        assert!(!d.join("src").exists(), "nothing written without an aoex");
+        // the others are the generator's
+        assert_eq!(testdata_fixture(&TestdataOp::Steps), None);
+    }
+
+    /// The pack is a call of its own: the engine's marks for THIS command
+    /// (a step that is this one command) never reach it.
+    #[test]
+    fn chain_packs_without_this_steps_engine_marks() {
+        use std::os::unix::fs::PermissionsExt;
+        let d = scratch("chain-env");
+        std::fs::create_dir_all(&d).unwrap();
+        let fake = d.join("aoex");
+        std::fs::write(&fake, format!("#!/bin/sh\necho \"$@\" > {0}/argv\nenv > {0}/env\n", d.display())).unwrap();
+        std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let _env = ENV.lock().unwrap_or_else(|e| e.into_inner());
+        std::env::set_var("AO_AOEX", &fake);
+        std::env::set_var("AO_WF_STEP", "1");
+        std::env::set_var("AO_RESOLVE", "0");
+        let c = parse(&["testdata", "chain", "--source", d.join("src").to_str().unwrap(), "--target", d.join("c").to_str().unwrap()]).unwrap();
+        let Cmd::Testdata(t) = c.command else { panic!() };
+        let code = testdata_fixture(&t.op.unwrap());
+        for k in ["AO_AOEX", "AO_WF_STEP", "AO_RESOLVE"] {
+            std::env::remove_var(k);
+        }
+        assert_eq!(code, Some(0));
+        let argv = std::fs::read_to_string(d.join("argv")).unwrap();
+        assert_eq!(argv.trim(), format!("pkmg pack --mode full --source {0}/src --target {0}/c --work {0}/c.work --inline", d.display()));
+        let env = std::fs::read_to_string(d.join("env")).unwrap();
+        assert!(!env.lines().any(|l| l.starts_with("AO_WF_STEP=") || l.starts_with("AO_RESOLVE=")), "{env}");
+        assert_eq!(std::fs::read(d.join("src/readme.txt")).unwrap(), b"hello ao\n", "the source is the fixture tree");
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn prvd_passes_the_external_programs_arguments_as_they_are() {
+        // sbatch's own flags (`--array=…`, `--dependency=…`) and snap's
+        // (`--source`, `-o`) are the stand-in's arguments, not this CLI's
+        let c = parse(&["prvd-sbatch", "--parsable", "--array=0-2%1", "--job-name=x", "/w/worker.sh"]).unwrap();
+        let Cmd::PrvdSbatch(a) = c.command else { panic!() };
+        assert_eq!(a.program_args, ["--parsable", "--array=0-2%1", "--job-name=x", "/w/worker.sh"]);
+        let c = parse(&["prvd-snap", "create", "fake", "--source", "/s", "-o", "/w/a.json"]).unwrap();
+        let Cmd::PrvdSnap(a) = c.command else { panic!() };
+        assert_eq!(a.program_args, ["create", "fake", "--source", "/s", "-o", "/w/a.json"]);
+        // the scripts are the stand-ins' text (a sh script each)
+        assert!(PRVD_SNAP.starts_with("#!/bin/sh") && PRVD_SNAP.contains("AO_PRVD_SNAP_STORE"));
+        assert!(PRVD_SBATCH.starts_with("#!/bin/sh") && PRVD_SBATCH.contains("SLURM_ARRAY_TASK_ID"));
+    }
+
+    #[test]
     fn check_reads_the_recorded_diff_from_the_package_report() {
         let rep = json!({"package_id": "2", "delta": true, "diff": {"added": 24, "changed": 74, "deleted": 21, "unchanged": 4800}});
         let (pid, c) = diff_of_report(&rep).unwrap();
@@ -917,8 +1518,13 @@ mod tests {
         assert_eq!(out["since"], "delta-1");
     }
 
+    /// The tests that set AO_AOEX take turns: one test's remove must never
+    /// let another reach a real `aoex`.
+    static ENV: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
     #[test]
     fn check_says_why_when_the_report_cannot_run() {
+        let _env = ENV.lock().unwrap_or_else(|e| e.into_inner());
         std::env::set_var("AO_AOEX", "/nonexistent/aoex");
         let e = package_diff("/no/chain", "").unwrap_err();
         std::env::remove_var("AO_AOEX");

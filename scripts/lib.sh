@@ -182,8 +182,8 @@ fi
 # The shared gate target (when set) is globbed LAST so its just-built
 # binaries win over any stale repo-local ones via ln -sf.
 # INSTALLED, the dispatch plane <AO_HOME>/bin IS that discovery — the
-# plugins, the plain ao-* binaries AND ao-util's shell commands are all
-# linked there by their installs; one glob covers everything.
+# plugins and the plain ao-* binaries are linked there by their installs;
+# one glob covers everything.
 if [ "$_installed" = 1 ]; then
   _plugin_globs=("$_ao_home"/bin/aoex-* "$_ao_home"/bin/ao-*)
 else
@@ -196,15 +196,11 @@ for _p in "${_plugin_globs[@]}"; do
   ln -sf "$_p" "$_bin/$(basename "$_p")"
 done
 
-# Shared shell COMMANDS (util/bin). A workflow step cannot call a shell
-# function, so behaviour every scenario needs — fixture builders and the like
-# — lives there as executables and is linked here by name, exactly as the
-# plugins are. (Installed, they are on the dispatch plane — covered above.)
-if [ "$_installed" = 0 ] && [ -d "$_fleet/util/bin" ]; then
-  for _u in "$_fleet"/util/bin/*; do
-    [ -f "$_u" ] && [ -x "$_u" ] && ln -sf "$_u" "$_bin/$(basename "$_u")"
-  done
-fi
+# (util/bin's shell commands are gone — user-ruled 2026-11-14, everything
+# is `aoex <family> …`: the fixture builders are `aoex util testdata source
+# | chain | policy`, the stand-ins for external programs `aoex util
+# prvd-snap | prvd-sbatch`, which a setting names as a command line —
+# PKMG_SBATCH_BIN='aoex util prvd-sbatch'.)
 
 # Legacy escape hatch: an explicit "name=relpath" pair still wins, for a
 # binary whose file name is not `aoex-<family>`.
@@ -273,11 +269,14 @@ require_commands() {
 }
 
 # ── A small deterministic source tree ────────────────────────────────
-# make_source is now the COMMAND `ao-make-source` (ao-util/bin), linked onto
-# the case PATH above. A function could not be called from a workflow step, so
-# every scenario workflow inlined the same mkdir/printf. This shim keeps the
-# old name working for scripts that still call it directly.
-make_source() { ao-make-source "$@"; }
+# make_source is the COMMAND `aoex util testdata source --target <dir>`. A
+# function could not be called from a workflow step, so every scenario
+# workflow inlined the same mkdir/printf. This shim keeps the old name
+# working for scripts that still call it directly.
+make_source() {
+  [ $# -eq 1 ] && [ -n "$1" ] || { echo "usage: make_source <dir>" >&2; return 2; }
+  aoex util testdata source --target "$1"
+}
 
 # ── JSON field access (stdlib python — no jq dependency) ─────────────
 json_get() { # $1 = json file or '-', $2 = dotted path (a.b.0.c)

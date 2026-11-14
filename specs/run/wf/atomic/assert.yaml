@@ -22,7 +22,10 @@ variables:
   LEN: ''  # The field must be an array or object of exactly this length
   NE: ''  # The field must NOT equal this
   JSON_PATH: ''  # Dotted path to the field. Empty selects the whole document
+  TIME_LIMIT: ''  # the step's time limit (90s, 30m, 2h); empty = none — wlen ends the step at it
+  MEMORY_LIMIT: ''  # the step's memory limit (512MiB, 8GiB); empty = none
 tasks:
 - name: assert
   command: >-
     aoex util assert --contains "${CONTAINS}" --eq "${EQ}" --exists "${EXISTS}" --file "${FILE}" --ge "${GE}" --le "${LE}" --len "${LEN}" --ne "${NE}" --path "${JSON_PATH}"
+  constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}

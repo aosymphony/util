@@ -1,12 +1,18 @@
 #!/usr/bin/env python3
 """ao-make-testdata — a SOURCE TREE worth protecting.
 
-The big sibling of `ao-make-source`: where that writes the standard
-three-file fixture every pack scenario starts from, this writes a tree
-with enough shape and variety to SHOW something — and it lives in the
-same place, on PATH, callable by name from a workflow step, a script or
-a terminal, because test data is fleet plumbing rather than any one
-product's business.
+THE ENGINE OF `aoex util testdata` — no command of its own (user-ruled
+2026-11-14: everything is called as `aoex <family> …`): `aoex-util` runs
+it as `python3 <this file> …` from the util subtree's `scripts/` (the
+install's `$AO_HOME/util/scripts`, a checkout's `util/scripts`), never
+from PATH. The command line below is the engine's; callers use the verbs
+(`aoex util testdata --target D --scale tiny`, `… edit --edit-step N`,
+`… steps`, `--size 20G`, `change`, `reset`, `mark`, `report`, `check`).
+
+The big sibling of `aoex util testdata source`: where that writes the
+standard three-file fixture every pack scenario starts from, this writes
+a tree with enough shape and variety to SHOW something — test data is
+fleet plumbing rather than any one product's business.
 
 What it writes has SHAPE and VARIETY — several directories, some nested
 three deep, an empty directory, an empty file, a symlink, a file whose

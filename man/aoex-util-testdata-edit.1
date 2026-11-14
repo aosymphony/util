@@ -1,0 +1,24 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH edit 1  "edit " 
+.SH NAME
+edit \- Apply one edit step (1–10) to a scale tree
+.SH SYNOPSIS
+\fBedit\fR <\fB\-\-target\fR> <\fB\-\-edit\-step\fR> [\fB\-\-seed\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+Apply one edit step (1–10) to a scale tree.
+.PP
+Apply ONE edit step to a tree written with `\-\-scale`: each step is one kind of change a delta pack has to catch — content, a deletion, a move, a mode, a symlink target, an xattr, a hard link, new files, a touch (mtime only), a type change (`testdata steps` lists them). A chain of N packages is the base tree plus steps 1…N\-1. Deterministic for the step and the seed. Prints `<target>: step N (kind): what`.
+.SH OPTIONS
+.TP
+\fB\-\-target\fR \fI<TARGET>\fR
+The scale tree (made by `aoex util testdata \-\-scale …`)
+.TP
+\fB\-\-edit\-step\fR \fI<EDIT_STEP>\fR
+The edit step, 1–10 (`testdata steps` lists them)
+.TP
+\fB\-\-seed\fR \fI<SEED>\fR [default: 20260902]
+The seed the step draws from (empty = 20260902, the tree\*(Aqs default)
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)

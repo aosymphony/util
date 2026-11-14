@@ -1,0 +1,18 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH source 1  "source " 
+.SH NAME
+source \- Write the standard fixture tree every pack scenario starts from
+.SH SYNOPSIS
+\fBsource\fR <\fB\-\-target\fR> [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+Write the standard fixture tree every pack scenario starts from.
+.PP
+The three\-file source tree (`etc/a.conf`, `etc/b.conf`, `readme.txt`) every pack scenario starts from — DETERMINISTIC: the same bytes every time, so every suite\*(Aqs diffs can rely on it. Idempotent: a second run overwrites the same contents (a retried step is safe). Prints nothing.
+.SH OPTIONS
+.TP
+\fB\-\-target\fR \fI<TARGET>\fR
+The directory the fixture tree is written to (created when missing)
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)

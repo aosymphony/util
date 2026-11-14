@@ -1,0 +1,18 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH prvd-sbatch 1  "prvd-sbatch " 
+.SH NAME
+prvd\-sbatch \- A Slurm `sbatch` stand\-in: runs the batch script locally, prints a job id
+.SH SYNOPSIS
+\fBprvd\-sbatch\fR [\fB\-h\fR|\fB\-\-help\fR] [\fIPROGRAM_ARGS\fR] 
+.SH DESCRIPTION
+A Slurm `sbatch` stand\-in: runs the batch script locally, prints a job id.
+.PP
+What a scenario runs where no Slurm is (it was util/bin\*(Aqs ao\-prvd\-sbatch). The last argument is the batch script. With `\-\-array=<lo>\-<hi>[%<n>]` every task 0…hi runs in turn with SLURM_ARRAY_TASK_ID set; without it (a dependency or gather job) the script runs once. The scripts\*(Aq output goes to stderr; stdout is the job id (`1000`). Exit 1 when a task fails. The sbatch setting names it as a command line: `PKMG_SBATCH_BIN=\*(Aqaoex util prvd\-sbatch\*(Aq`.
+.SH OPTIONS
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
+.TP
+[\fIPROGRAM_ARGS\fR]
+The external program\*(Aqs own arguments, passed as they are

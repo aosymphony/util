@@ -147,6 +147,8 @@ commands:
             possible_values:
             - assert
             - testdata
+            - prvd-snap
+            - prvd-sbatch
           description:
             help: |-
               What the policy is for — kept with it, shown by
@@ -190,6 +192,14 @@ commands:
             - len
             - ne
             - path
+          prvd-sbatch:
+            about: |-
+              A Slurm `sbatch` stand-in: runs the batch script locally, prints
+              a job id
+          prvd-snap:
+            about: |-
+              A snapshot-provider stand-in: snapshots by copying, snapdiff by
+              comparing
           testdata:
             about: Generate a test data tree whose LAYOUT the parameters define
             parameters:
@@ -203,11 +213,61 @@ commands:
             - medium-max
             - mix
             - need-free-gb
+            - scale
             - seed
             - size
             - size-distribution
             - small-files
             - small-max
+  prvd-sbatch:
+    about: |-
+      A Slurm `sbatch` stand-in: runs the batch script locally, prints
+      a job id
+    about_long: |-
+      A Slurm `sbatch` stand-in: runs the batch script locally, prints
+      a job id.
+
+      What a scenario runs where no Slurm is (it was util/bin's
+      ao-prvd-sbatch). The last argument is the batch script. With
+      `--array=<lo>-<hi>[%<n>]` every task 0…hi runs in turn with
+      SLURM_ARRAY_TASK_ID set; without it (a dependency or gather job)
+      the script runs once. The scripts' output goes to stderr; stdout
+      is the job id (`1000`). Exit 1 when a task fails. The sbatch
+      setting names it as a command line: `PKMG_SBATCH_BIN='aoex util
+      prvd-sbatch'`.
+    positionals:
+    - name: program_args
+      help: |-
+        The external program's own arguments, passed as they are
+      type: string
+      repeatable: true
+  prvd-snap:
+    about: |-
+      A snapshot-provider stand-in: snapshots by copying, snapdiff by
+      comparing
+    about_long: |-
+      A snapshot-provider stand-in: snapshots by copying, snapdiff by
+      comparing.
+
+      What a scenario runs where no real snapshot provider is (it was
+      util/bin's ao-prvd-snap): `create <provider> --source <dir> -o
+      <descriptor>` copies the source (`cp -a`, metadata kept) into
+      the store and writes the descriptor
+      (`{"provider":"fake","snapshot_id":"fake@<n>","path":…}`);
+      `supports-snapdiff <provider>` exits 0 for `fake`; `snapdiff
+      <provider> --prev <id> --curr <id>` lists `+`/`M`/`-` TAB path
+      for the files added, changed (content, mode, owner, mtime or
+      xattrs) or deleted; `release <provider> --source
+      <descriptor|id>` removes the snapshot (idempotent). The store is
+      the directory AO_PRVD_SNAP_STORE names (its `map` file: one
+      `<id> <dir>` line per snapshot). A snap setting names it as a
+      command line: `AOEX_SNAP_BIN='aoex util prvd-snap'`.
+    positionals:
+    - name: program_args
+      help: |-
+        The external program's own arguments, passed as they are
+      type: string
+      repeatable: true
   testdata:
     about: Generate a test data tree whose LAYOUT the parameters define
     about_long: |-
@@ -228,11 +288,17 @@ commands:
 
       The same parameters and seed make the same tree, byte for byte.
       A parameter not given is the generator's default (the 20 GB demo
-      layout, scaled to `--size`). What is done to a tree once it is
+      layout, scaled to `--size`). `--scale tiny|small|demo|big`
+      writes the every-type tree alone instead (~40–105 files),
+      whose edit steps are `edit`. What is done to a tree once it is
       there are the subcommands: `change` (one recorded change step of
       a delta), `reset` (the base again), `mark`, `report` (what a
-      crawl diff must find) and `check` (did a package find exactly
-      that).
+      crawl diff must find), `check` (did a package find exactly
+      that), `edit` (one edit step of a scale tree) and `steps` (the
+      edit steps). The scenarios' fixtures are subcommands too:
+      `source` (the three-file tree every pack scenario starts from),
+      `chain` (a chain packed from it) and `policy` (a minimal prot
+      policy document).
     compiled: true
     parameters:
       adopt:
@@ -314,6 +380,17 @@ commands:
         type: string
         value: NEED_FREE_GB
         default: ''
+      scale:
+        help: |-
+          The every-type tree alone, at this scale: tiny (~40
+          files, a few KB) · small (~40 files, ~0.3 MB) · demo
+          (~55 files, ~3 MB) · big (~105 files, ~40 MB) — every
+          file type a filesystem has, no corpus, no manifest; its
+          edit steps are `testdata edit`. Only --seed and --clean
+          apply to it. Empty = a volume tree of --size
+        type: string
+        value: SCALE
+        default: ''
       seed:
         help: |-
           The seed: the same seed and parameters, the same tree
@@ -355,6 +432,38 @@ commands:
         value: TARGET
         required: true
     commands:
+      chain:
+        about: Build a real pkmg chain from a fresh fixture source
+        about_long: |-
+          Build a real pkmg chain from a fresh fixture source.
+
+          The fixture tree written at --source (as `testdata source`),
+          packed once into a new chain at --target by `aoex pkmg pack
+          --mode full --inline` — the COMPILED pack, so a fixture
+          depends on pack producing a chain, not on the pack workflow's
+          shape. The pack's report is dropped; its exit code is this
+          command's. Exit 2 when no `aoex` is on PATH.
+        parameters:
+          source:
+            help: |-
+              The directory the fixture tree is written to — the
+              pack's source
+            type: string
+            value: SOURCE
+            required: true
+          target:
+            help: |-
+              The chain the source is packed into (a new chain: a
+              full)
+            type: string
+            value: TARGET
+            required: true
+          work:
+            help: |-
+              The pack's scratch (empty = `<target>.work`)
+            type: string
+            value: WORK
+            default: ''
       change:
         about: Apply one recorded change step of a delta to the tree
         about_long: |-
@@ -443,6 +552,39 @@ commands:
             type: string
             value: TARGET
             required: true
+      edit:
+        about: Apply one edit step (1–10) to a scale tree
+        about_long: |-
+          Apply one edit step (1–10) to a scale tree.
+
+          Apply ONE edit step to a tree written with `--scale`: each step
+          is one kind of change a delta pack has to catch — content, a
+          deletion, a move, a mode, a symlink target, an xattr, a hard
+          link, new files, a touch (mtime only), a type change (`testdata
+          steps` lists them). A chain of N packages is the base tree plus
+          steps 1…N-1. Deterministic for the step and the seed. Prints
+          `<target>: step N (kind): what`.
+        parameters:
+          edit-step:
+            help: |-
+              The edit step, 1–10 (`testdata steps` lists them)
+            type: string
+            value: EDIT_STEP
+            required: true
+          seed:
+            help: |-
+              The seed the step draws from (empty = 20260902, the
+              tree's default)
+            type: string
+            value: SEED
+            default: '20260902'
+          target:
+            help: |-
+              The scale tree (made by `aoex util testdata --scale
+              …`)
+            type: string
+            value: TARGET
+            required: true
       mark:
         about: Remember the tree's current state under a name
         about_long: |-
@@ -461,6 +603,43 @@ commands:
           target:
             help: |-
               The test data tree (made by `aoex util testdata`)
+            type: string
+            value: TARGET
+            required: true
+      policy:
+        about: Write a minimal valid prot policy document
+        about_long: |-
+          Write a minimal valid prot policy document.
+
+          The fleet policy shape prot stores: a header — its `layers`
+          (an OAIS seal) and `retention` — and one entry, a filesystem:
+          `fs-<name>`, kind fs, its source and its chain. Every field
+          follows from the name, so two policies never collide in one
+          store; the file is what `aoex prot policy set --name N --file F`
+          takes.
+        parameters:
+          entry-source:
+            help: |-
+              The entry's source (empty = `/srv/<name>`)
+            type: string
+            value: ENTRY_SOURCE
+            default: ''
+          entry-target:
+            help: |-
+              The entry's chain (empty = `/srv/chains/<name>`)
+            type: string
+            value: ENTRY_TARGET
+            default: ''
+          name:
+            help: |-
+              The policy's name — its entry is `fs-<name>`
+            type: string
+            value: NAME
+            required: true
+          target:
+            help: |-
+              The policy file written (its directory created when
+              missing)
             type: string
             value: TARGET
             required: true
@@ -501,3 +680,28 @@ commands:
             type: string
             value: TARGET
             required: true
+      source:
+        about: Write the standard fixture tree every pack scenario starts from
+        about_long: |-
+          Write the standard fixture tree every pack scenario starts from.
+
+          The three-file source tree (`etc/a.conf`, `etc/b.conf`,
+          `readme.txt`) every pack scenario starts from — DETERMINISTIC:
+          the same bytes every time, so every suite's diffs can rely on
+          it. Idempotent: a second run overwrites the same contents (a
+          retried step is safe). Prints nothing.
+        parameters:
+          target:
+            help: |-
+              The directory the fixture tree is written to (created
+              when missing)
+            type: string
+            value: TARGET
+            required: true
+      steps:
+        about: List the edit steps of a scale tree
+        about_long: |-
+          List the edit steps of a scale tree.
+
+          The edit steps `testdata edit` applies, one per line: the
+          number, the kind of change and what it does to the tree.

@@ -3,7 +3,7 @@
 # THE TEST DATA GENERATOR AS A COMMAND (user-asked 2026-10-28: "add a test
 # data generator workflow with parameters which define the test data layout
 # to console, store"). Its one step is the compiled `aoex util testdata`
-# (the generator behind it is ao-util's `bin/ao-make-testdata`); every
+# (the generator behind it is util's `scripts/make-testdata.py`); every
 # parameter is a layout knob, and one not given is the generator's default
 # — the demo layout, scaled to SIZE. The same parameters and SEED make the
 # same tree, byte for byte, with its manifest beside it.
@@ -26,6 +26,9 @@ description: |-
 
   Parameters:
     TARGET - the directory the tree is written to. Required.
+    SCALE - tiny|small|demo|big: the every-type tree alone at that scale
+    (~40-105 files, no corpus, no manifest; its edit steps are `testdata
+    edit`); only SEED and CLEAN apply to it. Empty = a volume tree of SIZE.
     SIZE - how large: 1G, 500M, 20G.
     FILES - about this many files in all (the small files are the rest).
     SMALL_FILES - exactly this many small files (instead of FILES).
@@ -53,6 +56,7 @@ variables:
   WORKFLOW: 'wfen'             # wfen | queue — the workflow engine that runs this card
   WORKLOAD: 'wlen'             # wlen | slurm — the workload engine that places its work
   TARGET: ''                   # the directory the tree is written to. Required.
+  SCALE: ''                    # tiny | small | demo | big — the every-type tree alone; empty = a volume tree of SIZE
   SIZE: '1G'              # how large the tree is: 1G, 500M, 20G
   FILES: ''               # about this many files in all; empty = 11 000 per GB
   SMALL_FILES: ''              # exactly this many small files (instead of FILES)
@@ -71,7 +75,7 @@ variables:
 tasks:
 - name: generate
   command: >-
-    aoex util testdata --target "${TARGET}" --size "${SIZE}" --files "${FILES}" --small-files "${SMALL_FILES}"
+    aoex util testdata --target "${TARGET}" --scale "${SCALE}" --size "${SIZE}" --files "${FILES}" --small-files "${SMALL_FILES}"
     --mix "${MIX}" --size-distribution "${SIZE_DISTRIBUTION}" --small-max "${SMALL_MAX}" --medium-max "${MEDIUM_MAX}"
     --depth "${DEPTH}" --seed "${SEED}" --jobs "${JOBS}" --keep "${KEEP}" --clean "${CLEAN}" --adopt "${ADOPT}"
     --need-free-gb "${NEED_FREE_GB}" --manifest "${MANIFEST}"
