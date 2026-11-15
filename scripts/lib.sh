@@ -21,7 +21,11 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 # ── Self-inference: no per-repo family head needed ───────────────────
 # A case sources this core DIRECTLY (via AO_UTIL_LIB or the fleet-relative
 # path). Everything the old per-repo lib.sh head declared is derivable:
-#   _fleet  — this file lives at <fleet>/util/scripts/lib.sh;
+#   _fleet  — the directory this file's checkout stands in: op/ of the
+#             layout (ao/docs/md/open-closed-split-layout.md §2), so
+#             `$_fleet/<x>` is an open sibling; a flat fleet's root;
+#   _fleet_root — the fleet root above op/ cl/ in/ (`_fleet_checkout <x>`
+#             finds any family's checkout there);
 #   _repo   — the sourcing case lives at <repo>/tests/cli/<case>.sh;
 #   family  — the repo directory is <family> (an older ao-<family> alike);
 #   the bin — <repo>/target/debug/aoex-<family>, built from cli/ if absent.
@@ -61,6 +65,15 @@ else
   _installed=1; _ao_home="$(cd "$_lib_home/.." && pwd)"
 fi
 _fleet="${_fleet:-$(cd "$_lib_home/.." && pwd)}"
+# the fleet root: op/ (cl/, in/) stands for the directory above it
+_fleet_root="$_fleet"
+case "$(basename "$_fleet")" in op|cl|in) [ -d "$(dirname "$_fleet")/op" ] && _fleet_root="$(dirname "$_fleet")" ;; esac
+# a family's checkout: op/<x>, cl/<x>, in/<x> (REPOS.toml `dir`), or <x> in a flat fleet
+_fleet_checkout() {
+  local s
+  for s in op cl in; do [ -d "$_fleet_root/$s/$1" ] && { printf '%s' "$_fleet_root/$s/$1"; return; }; done
+  printf '%s' "$_fleet_root/$1"
+}
 _repo="${_repo:-$(cd "$_script_dir/../.." && pwd)}"
 if [ "$_installed" = 1 ]; then
   # the installed subtree is named for its family (`pkmg`)
@@ -77,13 +90,25 @@ else
     # a package without integration tests never materializes it under
     # `cargo test`, which is exactly the state a gate run arrives in.
     # Manifest ladder: cli/ package, lib/ package (ao-util), repo root.
+    # A SPLIT FAMILY (ao/docs/md/open-closed-split-layout.md §2) builds its
+    # enterprise superset — the same binary name — in its closed checkout
+    # cl/<x> beside op/<x>: that is the binary this host's suites test.
     if [ ! -x "$AO_TEST_BIN" ]; then
-      for _m in cli/Cargo.toml lib/Cargo.toml Cargo.toml; do
-        if [ -f "$_repo/$_m" ]; then
-          (cd "$_repo" && cargo build -q --manifest-path "$_m")
-          break
-        fi
-      done
+      _cl_repo=""
+      case "$(basename "$(dirname "$_repo")")" in
+        op) [ -f "$(dirname "$(dirname "$_repo")")/cl/$_repo_base/specs/deploy/host/repo.conf" ] \
+              && _cl_repo="$(dirname "$(dirname "$_repo")")/cl/$_repo_base" ;;
+      esac
+      if [ -n "$_cl_repo" ]; then
+        (cd "$_cl_repo" && cargo build -q -p "aoex-$AO_TEST_FAMILY-enterprise")
+      else
+        for _m in cli/Cargo.toml lib/Cargo.toml Cargo.toml; do
+          if [ -f "$_repo/$_m" ]; then
+            (cd "$_repo" && cargo build -q --manifest-path "$_m")
+            break
+          fi
+        done
+      fi
     fi
   fi
 fi
@@ -151,7 +176,7 @@ if [ "$_installed" = 1 ]; then
   _aoex="$_ao_home/bin/aoex"
   [ -x "$_aoex" ] || skip "aoex dispatcher not installed"
 else
-  _aoex="$_fleet/aoex/target/debug/aoex"
+  _aoex="$(_fleet_checkout aoex)/target/debug/aoex"
   # Under a gate run everything is built into the SHARED target dir
   # (CARGO_TARGET_DIR) — repo-local target/ trees may be stale or wiped.
   [ -x "$_aoex" ] || _aoex="${CARGO_TARGET_DIR:-/nonexistent}/debug/aoex"
@@ -187,7 +212,8 @@ fi
 if [ "$_installed" = 1 ]; then
   _plugin_globs=("$_ao_home"/bin/aoex-* "$_ao_home"/bin/ao-*)
 else
-  _plugin_globs=("$_fleet"/*/target/debug/aoex-* "$_fleet"/*/target/debug/ao-*
+  _plugin_globs=("$_fleet_root"/{op,cl,in}/*/target/debug/aoex-* "$_fleet_root"/{op,cl,in}/*/target/debug/ao-*
+                 "$_fleet_root"/*/target/debug/aoex-* "$_fleet_root"/*/target/debug/ao-*
                  ${CARGO_TARGET_DIR:+"$CARGO_TARGET_DIR"/debug/aoex-* "$CARGO_TARGET_DIR"/debug/ao-*})
 fi
 for _p in "${_plugin_globs[@]}"; do
@@ -224,6 +250,8 @@ for _pair in ${AO_TEST_PLUGINS:-}; do
   _src=""
   if [ -n "$_shared" ] && [ -x "$_shared/debug/$(basename "$_rel")" ]; then
     _src="$_shared/debug/$(basename "$_rel")"
+  elif [ -x "$(_fleet_checkout "${_rel%%/*}")/${_rel#*/}" ]; then   # `<x>/…` names the checkout of <x>
+    _src="$(_fleet_checkout "${_rel%%/*}")/${_rel#*/}"
   elif [ -x "$_fleet/$_rel" ]; then
     _src="$_fleet/$_rel"
   elif [ -x "$_fleet/${_rel#ao-}" ]; then          # a path naming the checkout `ao-<x>/…`: it is <x>/…
