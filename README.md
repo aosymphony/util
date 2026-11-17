@@ -41,8 +41,8 @@ ships one binary, `aoex-<family>`). One form lives here:
   demo-pkmg-pa-sy-pa-un-vf); a demo step is the family command itself,
   which the workflow engine records as a CHILD RUN of the demo's run, and
   the report is `aoex wfen history report RUN_ID` (the checks: `aoex util
-  testdata check`, `aoex pkmg verify --reference`, `aoex pkmg chain verify
-  --head-from`); a chain's directory on disk is `aoex pkmg chain dir`; a
+  testdata check`, `aoex pkmg verify --reference`, `aoex pkmg check chain
+  --head-from`); a chain's directory on disk is `aoex pkmg locate chain`; a
   signing key is `aoex pkmg keygen`. Utility verbs are not test-only — an
   assertion is as at home in a verify step or any workflow as in a
   scenario.
