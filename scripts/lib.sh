@@ -296,16 +296,6 @@ require_commands() {
   done
 }
 
-# ── A small deterministic source tree ────────────────────────────────
-# make_source is the COMMAND `aoex util testdata source --target <dir>`. A
-# function could not be called from a workflow step, so every scenario
-# workflow inlined the same mkdir/printf. This shim keeps the old name
-# working for scripts that still call it directly.
-make_source() {
-  [ $# -eq 1 ] && [ -n "$1" ] || { echo "usage: make_source <dir>" >&2; return 2; }
-  aoex util testdata source --target "$1"
-}
-
 # ── JSON field access (stdlib python — no jq dependency) ─────────────
 json_get() { # $1 = json file or '-', $2 = dotted path (a.b.0.c)
   python3 - "$1" "$2" <<'PY'
