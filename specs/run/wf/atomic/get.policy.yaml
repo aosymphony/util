@@ -2,26 +2,22 @@
 # — do not edit; regenerate. An ATOMIC command's card (user-ruled 2026-10-01):
 # one step, the compiled command itself, so it runs under a workflow engine
 # (and a workload engine's resource control) like every other command.
-name: testdata check
+name: get policy
 kind: atomic
-group: prove
+group: execute
 description: |-
-  Check that a package found exactly the changes made to the tree
+  Show the stored policies, or one of them by name
 runner: shell
-parameters:
-  CHAIN: {required: true}
-  TARGET: {required: true}
 variables:
   WORKFLOW: 'wfen'  # wfen | queue — the workflow engine that runs this card
   WORKLOAD: 'wlen'  # wlen | slurm — the workload engine that places its work
-  CHAIN: ''  # The chain the package is in: a directory that contains a chain, or an object chain (`s3://<bucket>/<prefix>?endpoint=<url>`) — read through `aoex pkmg report`
-  PACKAGE_ID: ''  # The package (empty = the chain's head, the newest package)
-  MARK: ''  # Compare with this mark instead of the base (empty = the base): the tree as the pack before this package saw it
-  TARGET: ''  # The test data tree the package was packed from
+  COMMAND: ''  # One command's policies (a policy is keyed by command and name): with --name the one policy, alone every policy of the command
+  JSON: 'false'  # Machine-readable: one JSON object (`{family, policies: […]}`) — true | false
+  NAME: ''  # One policy: `name`, or `name@version` for a kept version (none = every stored policy; without --command every command's of that name — `--name default` shows every command's default policy, each named like its command)
   TIME_LIMIT: ''  # the step's time limit (90s, 30m, 2h); empty = none — wlen ends the step at it
   MEMORY_LIMIT: ''  # the step's memory limit (512MiB, 8GiB); empty = none
 tasks:
-- name: check
+- name: policy
   command: >-
-    aoex util testdata check --chain "${CHAIN}" --package-id "${PACKAGE_ID}" --since "${MARK}" --target "${TARGET}"
+    aoex util get policy --command "${COMMAND}" --json "${JSON}" --name "${NAME}"
   constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}

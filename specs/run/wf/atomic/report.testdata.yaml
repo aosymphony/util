@@ -2,24 +2,23 @@
 # — do not edit; regenerate. An ATOMIC command's card (user-ruled 2026-10-01):
 # one step, the compiled command itself, so it runs under a workflow engine
 # (and a workload engine's resource control) like every other command.
-name: testdata mark
+name: report testdata
 kind: atomic
-group: prove
+group: execute
 description: |-
-  Remember the tree's current state under a name
+  Report the changes a crawl diff must find in the tree now
 runner: shell
 parameters:
-  MARK: {required: true}
   TARGET: {required: true}
 variables:
   WORKFLOW: 'wfen'  # wfen | queue — the workflow engine that runs this card
   WORKLOAD: 'wlen'  # wlen | slurm — the workload engine that places its work
-  MARK: ''  # The mark's name (letters, digits, `.`, `_`, `-`)
+  MARK: ''  # Compare with this mark instead of the base (empty = the base)
   TARGET: ''  # The test data tree (made by `aoex util testdata`)
   TIME_LIMIT: ''  # the step's time limit (90s, 30m, 2h); empty = none — wlen ends the step at it
   MEMORY_LIMIT: ''  # the step's memory limit (512MiB, 8GiB); empty = none
 tasks:
-- name: mark
+- name: testdata
   command: >-
-    aoex util testdata mark --name "${MARK}" --target "${TARGET}"
+    aoex util report testdata --since "${MARK}" --target "${TARGET}"
   constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}

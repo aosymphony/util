@@ -2,9 +2,9 @@
 # — do not edit; regenerate. An ATOMIC command's card (user-ruled 2026-10-01):
 # one step, the compiled command itself, so it runs under a workflow engine
 # (and a workload engine's resource control) like every other command.
-name: testdata change
+name: change testdata
 kind: atomic
-group: prove
+group: execute
 description: |-
   Apply one recorded change step of a delta to the tree
 runner: shell
@@ -20,7 +20,7 @@ variables:
   TIME_LIMIT: ''  # the step's time limit (90s, 30m, 2h); empty = none — wlen ends the step at it
   MEMORY_LIMIT: ''  # the step's memory limit (512MiB, 8GiB); empty = none
 tasks:
-- name: change
+- name: testdata
   command: >-
-    aoex util testdata change --data-step "${DATA_STEP}" --round "${ROUND}" --target "${TARGET}"
+    aoex util change testdata --data-step "${DATA_STEP}" --round "${ROUND}" --target "${TARGET}"
   constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}

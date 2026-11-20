@@ -1,18 +1,20 @@
 #!/usr/bin/env bash
-# testdata report.sh — standalone shell form of ../../../specs/run/wf/atomic/testdata.report.yaml.
-# Report the changes a crawl diff must find in the tree now
+# check testdata.sh — standalone shell form of ../../../specs/run/wf/atomic/check.testdata.yaml.
+# Check that a package found exactly the changes made to the tree
 # 1 step(s).
-# Required (export as environment variables): TARGET
+# Required (export as environment variables): CHAIN, TARGET
 # Optional (--flag, or environment variable): --workflow, --workload,
-# --mark, --time-limit, --memory-limit
+# --package-id, --mark, --time-limit, --memory-limit
 # Generated from the wfen workflow by ao/gen-wf-scripts.py — edit the yaml.
 
 set -euo pipefail
 
+: "${CHAIN:?required — set the CHAIN environment variable}"
 : "${TARGET:?required — set the TARGET environment variable}"
 
 WORKFLOW="${WORKFLOW:-wfen}"
 WORKLOAD="${WORKLOAD:-wlen}"
+PACKAGE_ID="${PACKAGE_ID:-}"
 MARK="${MARK:-}"
 TIME_LIMIT="${TIME_LIMIT:-}"
 MEMORY_LIMIT="${MEMORY_LIMIT:-}"
@@ -21,6 +23,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --workflow) WORKFLOW="$2"; shift 2 ;;
     --workload) WORKLOAD="$2"; shift 2 ;;
+    --package-id) PACKAGE_ID="$2"; shift 2 ;;
     --mark) MARK="$2"; shift 2 ;;
     --time-limit) TIME_LIMIT="$2"; shift 2 ;;
     --memory-limit) MEMORY_LIMIT="$2"; shift 2 ;;
@@ -31,7 +34,7 @@ done
 
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
-log "Step 1/1: report"
-${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex util testdata report --since "${MARK}" --target "${TARGET}"
+log "Step 1/1: testdata"
+${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex util check testdata --chain "${CHAIN}" --package-id "${PACKAGE_ID}" --since "${MARK}" --target "${TARGET}"
 
-log "testdata report complete."
+log "check testdata complete."

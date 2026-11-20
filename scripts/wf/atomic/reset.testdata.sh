@@ -1,21 +1,18 @@
 #!/usr/bin/env bash
-# testdata check.sh — standalone shell form of ../../../specs/run/wf/atomic/testdata.check.yaml.
-# Check that a package found exactly the changes made to the tree
+# reset testdata.sh — standalone shell form of ../../../specs/run/wf/atomic/reset.testdata.yaml.
+# Undo every change step and return the tree to its base
 # 1 step(s).
-# Required (export as environment variables): CHAIN, TARGET
+# Required (export as environment variables): TARGET
 # Optional (--flag, or environment variable): --workflow, --workload,
-# --package-id, --mark, --time-limit, --memory-limit
+# --time-limit, --memory-limit
 # Generated from the wfen workflow by ao/gen-wf-scripts.py — edit the yaml.
 
 set -euo pipefail
 
-: "${CHAIN:?required — set the CHAIN environment variable}"
 : "${TARGET:?required — set the TARGET environment variable}"
 
 WORKFLOW="${WORKFLOW:-wfen}"
 WORKLOAD="${WORKLOAD:-wlen}"
-PACKAGE_ID="${PACKAGE_ID:-}"
-MARK="${MARK:-}"
 TIME_LIMIT="${TIME_LIMIT:-}"
 MEMORY_LIMIT="${MEMORY_LIMIT:-}"
 
@@ -23,8 +20,6 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --workflow) WORKFLOW="$2"; shift 2 ;;
     --workload) WORKLOAD="$2"; shift 2 ;;
-    --package-id) PACKAGE_ID="$2"; shift 2 ;;
-    --mark) MARK="$2"; shift 2 ;;
     --time-limit) TIME_LIMIT="$2"; shift 2 ;;
     --memory-limit) MEMORY_LIMIT="$2"; shift 2 ;;
     -h | --help) grep "^# " "$0" | sed "s/^# //"; exit 0 ;;
@@ -34,7 +29,7 @@ done
 
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
-log "Step 1/1: check"
-${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex util testdata check --chain "${CHAIN}" --package-id "${PACKAGE_ID}" --since "${MARK}" --target "${TARGET}"
+log "Step 1/1: testdata"
+${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex util reset testdata --target "${TARGET}"
 
-log "testdata check complete."
+log "reset testdata complete."
