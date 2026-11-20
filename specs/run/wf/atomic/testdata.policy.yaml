@@ -4,7 +4,7 @@
 # (and a workload engine's resource control) like every other command.
 name: testdata policy
 kind: atomic
-group: prove
+group: govern
 description: |-
   Write a minimal valid prot policy document
 runner: shell
