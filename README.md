@@ -20,13 +20,14 @@ ships one binary, `aoex-<family>`). One form lives here:
   size, ≥ 200 000 small files, a manifest beside it), or `--scale
   tiny|small|demo|big` for the every-type tree alone (~40–105 files, no
   manifest), with its run card `specs/run/wf/base/testdata.yaml`. What is
-  done to a tree that is there are its subcommands: `change --data-step
-  modify|add|delete|rename|attrs [--round N]` (one recorded change step;
-  the five of a round own disjoint paths and journals, so they run in
-  parallel), `reset`, `mark --name`, `report [--since]`, `check --chain
-  [--package-id] [--since]` (the change report against the crawl diff a
-  package recorded), `edit --edit-step N [--seed]` (one of the ten edit
-  steps of a scale tree) and `steps` (what each edit step changes). The
+  done to a tree that is there names the verb first: `change testdata
+  --data-step modify|add|delete|rename|attrs [--round N]` (one recorded
+  change step; the five of a round own disjoint paths and journals, so they
+  run in parallel), `reset testdata`, `mark testdata --name`, `report
+  testdata [--since]`, `check testdata --chain [--package-id] [--since]`
+  (the change report against the crawl diff a package recorded), `edit
+  testdata --edit-step N [--seed]` (one of the ten edit steps of a scale
+  tree); `testdata steps` says what each edit step changes. The
   scenarios' FIXTURES are subcommands too: `source --target D` (the
   deterministic three-file tree every pack scenario starts from), `chain
   --source D --target C [--work W]` (a chain packed from it by the compiled
@@ -41,7 +42,7 @@ ships one binary, `aoex-<family>`). One form lives here:
   demo-pkmg-pa-sy-pa-un-vf); a demo step is the family command itself,
   which the workflow engine records as a CHILD RUN of the demo's run, and
   the report is `aoex wfen history report RUN_ID` (the checks: `aoex util
-  testdata check`, `aoex pkmg verify --reference`, `aoex pkmg check chain
+  check testdata`, `aoex pkmg verify --reference`, `aoex pkmg check chain
   --head-from`); a chain's directory on disk is `aoex pkmg locate chain`; a
   signing key is `aoex pkmg keygen`. Utility verbs are not test-only — an
   assertion is as at home in a verify step or any workflow as in a

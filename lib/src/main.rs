@@ -79,15 +79,34 @@ enum Cmd {
     /// parameter not given is the generator's default (the 20 GB demo
     /// layout, scaled to `--size`). `--scale tiny|small|demo|big` writes
     /// the every-type tree alone instead (~40–105 files), whose edit steps
-    /// are `edit`. What is done to a tree once it is there are the
-    /// subcommands: `change` (one recorded change step of a delta),
-    /// `reset` (the base again), `mark`, `report` (what a crawl diff must
-    /// find), `check` (did a package find exactly that), `edit` (one edit
-    /// step of a scale tree) and `steps` (the edit steps). The scenarios'
-    /// fixtures are subcommands too: `source` (the three-file tree every
-    /// pack scenario starts from), `chain` (a chain packed from it) and
-    /// `policy` (a minimal prot policy document).
+    /// are `edit testdata`. What is done to a tree once it is there names
+    /// the verb first: `change testdata` (one recorded change step of a
+    /// delta), `reset testdata` (the base again), `mark testdata`, `report
+    /// testdata` (what a crawl diff must find), `check testdata` (did a
+    /// package find exactly that), `edit testdata` (one edit step of a scale
+    /// tree); `testdata steps` lists the edit steps. The scenarios' fixtures
+    /// are subcommands: `source` (the three-file tree every pack scenario
+    /// starts from), `chain` (a chain packed from it) and `policy` (a
+    /// minimal prot policy document).
     Testdata(TestdataArgs),
+    /// Apply one recorded change step of a delta to a test data tree — `change testdata`.
+    #[command(subcommand)]
+    Change(ChangeCmd),
+    /// Undo every change step of a test data tree — `reset testdata`.
+    #[command(subcommand)]
+    Reset(ResetCmd),
+    /// Remember a test data tree's current state under a name — `mark testdata`.
+    #[command(subcommand)]
+    Mark(MarkCmd),
+    /// Report the changes a crawl diff must find in a test data tree — `report testdata`.
+    #[command(subcommand)]
+    Report(ReportCmd),
+    /// Check that a package found exactly the changes made to a test data tree — `check testdata`.
+    #[command(subcommand)]
+    Check(CheckCmd),
+    /// Apply one edit step to a scale test data tree — `edit testdata`.
+    #[command(subcommand)]
+    Edit(EditCmd),
     /// A snapshot-provider stand-in: snapshots by copying, snapdiff by comparing.
     ///
     /// What a scenario runs where no real snapshot provider is (it was
@@ -197,9 +216,9 @@ fn prvd_script_file(name: &str, text: &str) -> std::io::Result<std::path::PathBu
 #[derive(clap::Args)]
 #[command(args_conflicts_with_subcommands = true, subcommand_negates_reqs = true)]
 struct TestdataArgs {
-    /// What is done to a tree that is there (none = generate it).
+    /// The fixtures and the steps (none = generate the tree).
     #[command(subcommand)]
-    op: Option<TestdataOp>,
+    op: Option<TestdataCmd>,
     /// Where the tree is written (a directory; its manifest goes beside it).
     // (an Option only so a subcommand may stand without it; clap requires
     // it of the generating call)
@@ -208,7 +227,7 @@ struct TestdataArgs {
     /// The every-type tree alone, at this scale: tiny (~40 files, a few
     /// KB) · small (~40 files, ~0.3 MB) · demo (~55 files, ~3 MB) · big
     /// (~105 files, ~40 MB) — every file type a filesystem has, no corpus,
-    /// no manifest; its edit steps are `testdata edit`. Only --seed and
+    /// no manifest; its edit steps are `edit testdata`. Only --seed and
     /// --clean apply to it. Empty = a volume tree of --size.
     #[arg(long, value_name = "SCALE", default_value = "")]
     scale: String,
@@ -273,66 +292,14 @@ struct TestdataArgs {
     manifest: String,
 }
 
-/// WHAT IS DONE TO A TREE THAT IS THERE (user 2026-10-29: "create a command
-/// make-testdata in util; then the command can be executed like aoex util
-/// make-testdata" — `testdata` is that tool's command already, so its
-/// operations are its subcommands: one name for one tool). The demos' change
-/// steps, mark and checks call these instead of the generator's script and
-/// `ao-demo-check`. Every value may be given empty (a card passes every flag):
-/// empty is "not given".
+/// THE FIXTURES AND THE STEPS of the test data (`testdata source | chain |
+/// policy | steps`); what is done to a tree that is there names the verb
+/// first (`change | reset | mark | report | check | edit testdata`).
 #[derive(Subcommand)]
-enum TestdataOp {
-    /// Apply one recorded change step of a delta to the tree.
-    ///
-    /// Apply ONE recorded change step of a delta to the tree.
-    ///
-    /// modify · add · delete · rename · attrs — each deterministic for the
-    /// seed, each journalled apart (`<target>.undo/journal-<step>[-<round>].jsonl`)
-    /// so `reset` puts the base back. The steps of a round own disjoint paths
-    /// (a fixed partition of path and seed): they may run in any order or all
-    /// at once and make the same tree. A step already applied changes nothing
-    /// more. Prints the step's report (JSON).
-    Change(TdChange),
-    /// Undo every change step and return the tree to its base.
-    ///
-    /// Undo every change step of every round: the tree is its base again
-    /// (content, modes, times); the marks are dropped. Prints a JSON report.
-    Reset(TdTarget),
-    /// Remember the tree's current state under a name.
-    ///
-    /// Remember the tree as it is now under a name: `report --since NAME`
-    /// and `check --since NAME` compare with it instead of the base.
-    Mark(TdMark),
-    /// Report the changes a crawl diff must find in the tree now.
-    ///
-    /// What a crawl diff must find now: the tree compared with its base (or
-    /// a mark) — added, changed, deleted, unchanged entries — and the change
-    /// steps applied. JSON.
-    Report(TdReport),
-    /// Check that a package found exactly the changes made to the tree.
-    ///
-    /// Did the package find exactly the changes? The tree's change report
-    /// (since its base, or `--since` a mark) against the crawl diff the
-    /// package recorded — its added, changed and deleted counts, read from the
-    /// chain by `aoex pkmg report` (a chain in a directory or in a bucket;
-    /// the package metadata pack's diff wrote them into). Exit 1 when
-    /// they differ (an `unchanged` difference is noted, not failed: the
-    /// crawl does not carry every entry the tree holds), 2 when the package
-    /// recorded no diff (a full, or packed before the counts were recorded).
-    /// A JSON report.
-    Check(TdCheck),
-    /// Apply one edit step (1–10) to a scale tree.
-    ///
-    /// Apply ONE edit step to a tree written with `--scale`: each step is
-    /// one kind of change a delta pack has to catch — content, a deletion,
-    /// a move, a mode, a symlink target, an xattr, a hard link, new files,
-    /// a touch (mtime only), a type change (`testdata steps` lists them). A
-    /// chain of N packages is the base tree plus steps 1…N-1. Deterministic
-    /// for the step and the seed. Prints `<target>: step N (kind): what`.
-    Edit(TdEdit),
+enum TestdataCmd {
     /// List the edit steps of a scale tree.
     ///
-    /// The edit steps `testdata edit` applies, one per line: the number,
+    /// The edit steps `edit testdata` applies, one per line: the number,
     /// the kind of change and what it does to the tree.
     Steps,
     /// Write the standard fixture tree every pack scenario starts from.
@@ -358,7 +325,99 @@ enum TestdataOp {
     /// OAIS seal) and `retention` — and one entry, a filesystem: `fs-<name>`,
     /// kind fs, its source and its chain. Every field follows from the
     /// name, so two policies never collide in one store; the file is what
-    /// `aoex prot policy set --name N --file F` takes.
+    /// `aoex prot set policy --name N --file F` takes.
+    Policy(TdPolicy),
+}
+
+#[derive(Subcommand)]
+enum ChangeCmd {
+    /// Apply one recorded change step of a delta to the tree.
+    ///
+    /// Apply ONE recorded change step of a delta to the tree.
+    ///
+    /// modify · add · delete · rename · attrs — each deterministic for the
+    /// seed, each journalled apart (`<target>.undo/journal-<step>[-<round>].jsonl`)
+    /// so `reset testdata` puts the base back. The steps of a round own disjoint paths
+    /// (a fixed partition of path and seed): they may run in any order or all
+    /// at once and make the same tree. A step already applied changes nothing
+    /// more. Prints the step's report (JSON).
+    Testdata(TdChange),
+}
+
+#[derive(Subcommand)]
+enum ResetCmd {
+    /// Undo every change step and return the tree to its base.
+    ///
+    /// Undo every change step of every round: the tree is its base again
+    /// (content, modes, times); the marks are dropped. Prints a JSON report.
+    Testdata(TdTarget),
+}
+
+#[derive(Subcommand)]
+enum MarkCmd {
+    /// Remember the tree's current state under a name.
+    ///
+    /// Remember the tree as it is now under a name: `report testdata --since NAME`
+    /// and `check testdata --since NAME` compare with it instead of the base.
+    Testdata(TdMark),
+}
+
+#[derive(Subcommand)]
+enum ReportCmd {
+    /// Report the changes a crawl diff must find in the tree now.
+    ///
+    /// What a crawl diff must find now: the tree compared with its base (or
+    /// a mark) — added, changed, deleted, unchanged entries — and the change
+    /// steps applied. JSON.
+    Testdata(TdReport),
+}
+
+#[derive(Subcommand)]
+enum CheckCmd {
+    /// Check that a package found exactly the changes made to the tree.
+    ///
+    /// Did the package find exactly the changes? The tree's change report
+    /// (since its base, or `--since` a mark) against the crawl diff the
+    /// package recorded — its added, changed and deleted counts, read from the
+    /// chain by `aoex pkmg report` (a chain in a directory or in a bucket;
+    /// the package metadata pack's diff wrote them into). Exit 1 when
+    /// they differ (an `unchanged` difference is noted, not failed: the
+    /// crawl does not carry every entry the tree holds), 2 when the package
+    /// recorded no diff (a full, or packed before the counts were recorded).
+    /// A JSON report.
+    Testdata(TdCheck),
+}
+
+#[derive(Subcommand)]
+enum EditCmd {
+    /// Apply one edit step (1–10) to a scale tree.
+    ///
+    /// Apply ONE edit step to a tree written with `--scale`: each step is
+    /// one kind of change a delta pack has to catch — content, a deletion,
+    /// a move, a mode, a symlink target, an xattr, a hard link, new files,
+    /// a touch (mtime only), a type change (`testdata steps` lists them). A
+    /// chain of N packages is the base tree plus steps 1…N-1. Deterministic
+    /// for the step and the seed. Prints `<target>: step N (kind): what`.
+    Testdata(TdEdit),
+}
+
+/// WHAT IS DONE TO A TREE (user 2026-10-29: "create a command make-testdata
+/// in util; then the command can be executed like aoex util make-testdata"):
+/// the fixtures, the steps and the operations on a tree that is there —
+/// what the generator runs (`testdata_op`). The demos' change steps, mark
+/// and checks call these instead of the generator's script and
+/// `ao-demo-check`. Every value may be given empty (a card passes every
+/// flag): empty is "not given".
+enum TestdataOp {
+    Change(TdChange),
+    Reset(TdTarget),
+    Mark(TdMark),
+    Report(TdReport),
+    Check(TdCheck),
+    Edit(TdEdit),
+    Steps,
+    Source(TdSource),
+    Chain(TdChain),
     Policy(TdPolicy),
 }
 
@@ -949,10 +1008,27 @@ fn testdata_argv(a: &TestdataArgs) -> Result<Vec<String>, String> {
     Ok(v)
 }
 
+/// The tree operation a call names — `change | reset | mark | report |
+/// check | edit testdata` or a `testdata` subcommand — else the call back.
+fn tree_op(cmd: Cmd) -> Result<TestdataOp, Cmd> {
+    Ok(match cmd {
+        Cmd::Change(ChangeCmd::Testdata(c)) => TestdataOp::Change(c),
+        Cmd::Reset(ResetCmd::Testdata(t)) => TestdataOp::Reset(t),
+        Cmd::Mark(MarkCmd::Testdata(m)) => TestdataOp::Mark(m),
+        Cmd::Report(ReportCmd::Testdata(r)) => TestdataOp::Report(r),
+        Cmd::Check(CheckCmd::Testdata(c)) => TestdataOp::Check(c),
+        Cmd::Edit(EditCmd::Testdata(e)) => TestdataOp::Edit(e),
+        Cmd::Testdata(TestdataArgs { op: Some(op), .. }) => match op {
+            TestdataCmd::Steps => TestdataOp::Steps,
+            TestdataCmd::Source(s) => TestdataOp::Source(s),
+            TestdataCmd::Chain(c) => TestdataOp::Chain(c),
+            TestdataCmd::Policy(p) => TestdataOp::Policy(p),
+        },
+        other => return Err(other),
+    })
+}
+
 fn testdata(a: &TestdataArgs) -> i32 {
-    if let Some(op) = &a.op {
-        return testdata_op(op);
-    }
     let argv = match testdata_argv(a) {
         Ok(v) => v,
         Err(e) => {
@@ -1157,10 +1233,19 @@ fn main() {
     // comparison — `--ne ""` says "not empty" (the classify and the
     // not-wired scenarios asserted nothing, then refused, 2026-09-20).
     let cmd = command_spec::clap_bridge::nested_help(<Cli as clap::CommandFactory>::command()).no_binary_name(true);
-    // the fleet policy: policy set | get, --policy P | none, the default policy
-    let argv = command_spec::clap_bridge::policy_args(&cmd, std::env::args_os().skip(1));
+    // TWO SYNTAX ORDERS: a call in the other order (`testdata change`) in
+    // the parser's (`change testdata`) — before anything reads it
+    let argv = command_spec::clap_bridge::syntax_ordered(&cmd, std::env::args_os().skip(1).collect());
+    // the fleet policy: set | get policy, --policy P | none, the default policy
+    let argv = command_spec::clap_bridge::policy_args(&cmd, argv);
     let mut matches = command_spec::clap_bridge::policy_defaults(cmd, &argv).get_matches_from(argv);
     let cli = <Cli as clap::FromArgMatches>::from_arg_matches_mut(&mut matches).unwrap_or_else(|e| e.exit());
+    // what is done to a test data tree (verb first: `change testdata`), and
+    // the fixtures
+    let cli = match tree_op(cli.command) {
+        Ok(op) => std::process::exit(testdata_op(&op)),
+        Err(command) => Cli { command },
+    };
     let args = match &cli.command {
         Cmd::GenMan { out } => {
             if let Err(e) = gen_man(out) {
@@ -1170,6 +1255,8 @@ fn main() {
             return;
         }
         Cmd::Testdata(t) => std::process::exit(testdata(t)),
+        // taken by tree_op above
+        Cmd::Change(_) | Cmd::Reset(_) | Cmd::Mark(_) | Cmd::Report(_) | Cmd::Check(_) | Cmd::Edit(_) => unreachable!(),
         Cmd::PrvdSnap(a) => std::process::exit(prvd("snap", &a.program_args)),
         Cmd::PrvdSbatch(a) => std::process::exit(prvd("sbatch", &a.program_args)),
         Cmd::GenSpecsCli { out } => {
@@ -1289,30 +1376,40 @@ mod tests {
 
     #[test]
     fn testdata_subcommands_parse_without_the_layout() {
-        let c = parse(&["testdata", "change", "--target", "/t", "--data-step", "rename", "--round", "2"]).unwrap();
-        let Cmd::Testdata(t) = c.command else { panic!() };
-        let op = t.op.expect("a subcommand");
+        let c = parse(&["change", "testdata", "--target", "/t", "--data-step", "rename", "--round", "2"]).unwrap();
+        let op = tree_op(c.command).ok().expect("a tree operation");
         assert_eq!(testdata_op_argv(&op).unwrap(), ["/t", "--change", "rename", "--round", "2"]);
         // a card passes every flag, empty ones too
-        let c = parse(&["testdata", "change", "--target", "/t", "--data-step", "add", "--round", ""]).unwrap();
-        let Cmd::Testdata(t) = c.command else { panic!() };
-        assert_eq!(testdata_op_argv(&t.op.unwrap()).unwrap(), ["/t", "--change", "add", "--round", "1"]);
-        assert!(parse(&["testdata", "change", "--target", "/t", "--data-step", "shuffle"]).is_err(), "five steps only");
-        let c = parse(&["testdata", "report", "--target", "/t", "--since", ""]).unwrap();
-        let Cmd::Testdata(t) = c.command else { panic!() };
-        assert_eq!(testdata_op_argv(&t.op.unwrap()).unwrap(), ["/t", "--change-report"]);
-        let c = parse(&["testdata", "mark", "--target", "/t", "--name", "delta-1"]).unwrap();
-        let Cmd::Testdata(t) = c.command else { panic!() };
-        assert_eq!(testdata_op_argv(&t.op.unwrap()).unwrap(), ["/t", "--mark", "delta-1"]);
-        let c = parse(&["testdata", "reset", "--target", "/t"]).unwrap();
-        let Cmd::Testdata(t) = c.command else { panic!() };
-        assert_eq!(testdata_op_argv(&t.op.unwrap()).unwrap(), ["/t", "--reset"]);
+        let c = parse(&["change", "testdata", "--target", "/t", "--data-step", "add", "--round", ""]).unwrap();
+        let op = tree_op(c.command).ok().expect("a tree operation");
+        assert_eq!(testdata_op_argv(&op).unwrap(), ["/t", "--change", "add", "--round", "1"]);
+        assert!(parse(&["change", "testdata", "--target", "/t", "--data-step", "shuffle"]).is_err(), "five steps only");
+        let c = parse(&["report", "testdata", "--target", "/t", "--since", ""]).unwrap();
+        let op = tree_op(c.command).ok().expect("a tree operation");
+        assert_eq!(testdata_op_argv(&op).unwrap(), ["/t", "--change-report"]);
+        let c = parse(&["mark", "testdata", "--target", "/t", "--name", "delta-1"]).unwrap();
+        let op = tree_op(c.command).ok().expect("a tree operation");
+        assert_eq!(testdata_op_argv(&op).unwrap(), ["/t", "--mark", "delta-1"]);
+        let c = parse(&["reset", "testdata", "--target", "/t"]).unwrap();
+        let op = tree_op(c.command).ok().expect("a tree operation");
+        assert_eq!(testdata_op_argv(&op).unwrap(), ["/t", "--reset"]);
         // generating still needs its target; a subcommand does not take the layout
         assert!(parse(&["testdata"]).is_err());
         assert!(parse(&["testdata", "--size", "1G", "reset", "--target", "/t"]).is_err());
         let c = parse(&["testdata", "--target", "/t", "--size", "2G"]).unwrap();
         let Cmd::Testdata(t) = c.command else { panic!() };
         assert!(t.op.is_none() && testdata_argv(&t).unwrap()[..3] == ["/t", "--size", "2G"]);
+    }
+
+    /// The other order (`testdata change`) is the command (`change testdata`).
+    #[test]
+    fn the_other_order_is_the_command() {
+        let cmd = <Cli as clap::CommandFactory>::command().no_binary_name(true);
+        let v = |a: &[&str]| a.iter().map(std::ffi::OsString::from).collect::<Vec<_>>();
+        for verb in ["change", "reset", "mark", "report", "check", "edit"] {
+            assert_eq!(command_spec::clap_bridge::syntax_ordered(&cmd, v(&["testdata", verb, "--target", "/t"])), v(&[verb, "testdata", "--target", "/t"]), "{verb}");
+        }
+        assert_eq!(command_spec::clap_bridge::syntax_ordered(&cmd, v(&["testdata", "steps"])), v(&["testdata", "steps"]));
     }
 
     #[test]
@@ -1345,20 +1442,20 @@ mod tests {
 
     #[test]
     fn testdata_edit_and_steps_reach_the_generator() {
-        let c = parse(&["testdata", "edit", "--target", "/t", "--edit-step", "3"]).unwrap();
-        let Cmd::Testdata(t) = c.command else { panic!() };
-        assert_eq!(testdata_op_argv(&t.op.unwrap()).unwrap(), ["/t", "--step", "3", "--seed", "20260902"]);
-        let c = parse(&["testdata", "edit", "--target", "/t", "--edit-step", "10", "--seed", ""]).unwrap();
-        let Cmd::Testdata(t) = c.command else { panic!() };
-        assert_eq!(testdata_op_argv(&t.op.unwrap()).unwrap(), ["/t", "--step", "10", "--seed", "20260902"]);
+        let c = parse(&["edit", "testdata", "--target", "/t", "--edit-step", "3"]).unwrap();
+        let op = tree_op(c.command).ok().expect("a tree operation");
+        assert_eq!(testdata_op_argv(&op).unwrap(), ["/t", "--step", "3", "--seed", "20260902"]);
+        let c = parse(&["edit", "testdata", "--target", "/t", "--edit-step", "10", "--seed", ""]).unwrap();
+        let op = tree_op(c.command).ok().expect("a tree operation");
+        assert_eq!(testdata_op_argv(&op).unwrap(), ["/t", "--step", "10", "--seed", "20260902"]);
         for bad in ["0", "11", "two", ""] {
-            let c = parse(&["testdata", "edit", "--target", "/t", "--edit-step", bad]).unwrap();
-            let Cmd::Testdata(t) = c.command else { panic!() };
-            assert!(testdata_op_argv(&t.op.unwrap()).unwrap_err().contains("--edit-step"), "{bad}");
+            let c = parse(&["edit", "testdata", "--target", "/t", "--edit-step", bad]).unwrap();
+            let op = tree_op(c.command).ok().expect("a tree operation");
+            assert!(testdata_op_argv(&op).unwrap_err().contains("--edit-step"), "{bad}");
         }
         let c = parse(&["testdata", "steps"]).unwrap();
-        let Cmd::Testdata(t) = c.command else { panic!() };
-        assert_eq!(testdata_op_argv(&t.op.unwrap()).unwrap(), ["--steps"]);
+        let op = tree_op(c.command).ok().expect("a tree operation");
+        assert_eq!(testdata_op_argv(&op).unwrap(), ["--steps"]);
     }
 
     #[test]
@@ -1422,29 +1519,29 @@ mod tests {
         // the file and its directory, through the command
         let d = scratch("policy");
         let c = parse(&["testdata", "policy", "--target", d.join("sub/p.yaml").to_str().unwrap(), "--name", "fs-daily"]).unwrap();
-        let Cmd::Testdata(t) = c.command else { panic!() };
-        assert_eq!(testdata_fixture(&t.op.unwrap()), Some(0));
+        let op = tree_op(c.command).ok().expect("a tree operation");
+        assert_eq!(testdata_fixture(&op), Some(0));
         assert_eq!(std::fs::read_to_string(d.join("sub/p.yaml")).unwrap(), policy_text("fs-daily", "", ""));
         std::fs::remove_dir_all(&d).unwrap();
         // the musts
         let c = parse(&["testdata", "policy", "--target", "/x", "--name", ""]).unwrap();
-        let Cmd::Testdata(t) = c.command else { panic!() };
-        assert_eq!(testdata_fixture(&t.op.unwrap()), Some(2));
+        let op = tree_op(c.command).ok().expect("a tree operation");
+        assert_eq!(testdata_fixture(&op), Some(2));
         assert!(parse(&["testdata", "policy", "--target", "/x"]).is_err(), "--name is required");
     }
 
     #[test]
     fn chain_needs_its_source_target_and_an_aoex() {
         let c = parse(&["testdata", "chain", "--source", "", "--target", "/c"]).unwrap();
-        let Cmd::Testdata(t) = c.command else { panic!() };
-        assert_eq!(testdata_fixture(&t.op.unwrap()), Some(2));
+        let op = tree_op(c.command).ok().expect("a tree operation");
+        assert_eq!(testdata_fixture(&op), Some(2));
         // no aoex: exit 2 before anything is written
         let d = scratch("chain");
         let _env = ENV.lock().unwrap_or_else(|e| e.into_inner());
         std::env::set_var("AO_AOEX", "/nonexistent/aoex");
         let c = parse(&["testdata", "chain", "--source", d.join("src").to_str().unwrap(), "--target", d.join("chain").to_str().unwrap()]).unwrap();
-        let Cmd::Testdata(t) = c.command else { panic!() };
-        let code = testdata_fixture(&t.op.unwrap());
+        let op = tree_op(c.command).ok().expect("a tree operation");
+        let code = testdata_fixture(&op);
         std::env::remove_var("AO_AOEX");
         assert_eq!(code, Some(2));
         assert!(!d.join("src").exists(), "nothing written without an aoex");
@@ -1467,8 +1564,8 @@ mod tests {
         std::env::set_var("AO_WF_STEP", "1");
         std::env::set_var("AO_RESOLVE", "0");
         let c = parse(&["testdata", "chain", "--source", d.join("src").to_str().unwrap(), "--target", d.join("c").to_str().unwrap()]).unwrap();
-        let Cmd::Testdata(t) = c.command else { panic!() };
-        let code = testdata_fixture(&t.op.unwrap());
+        let op = tree_op(c.command).ok().expect("a tree operation");
+        let code = testdata_fixture(&op);
         for k in ["AO_AOEX", "AO_WF_STEP", "AO_RESOLVE"] {
             std::env::remove_var(k);
         }

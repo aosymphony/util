@@ -20,7 +20,7 @@ messages:
     text: "--{flag}: the value {policy_value} of policy {policy} is overridden by {value} (given on the call)"
   8004:
     severity: E
-    text: "`policy define` is gone — `policy set` defines a policy: {usage}"
+    text: "`policy define` is gone — `set policy` defines a policy: {usage}"
 
   # ── the dry run (ao-clap command-spec dry_run; block 8120-8129 in
   # every family) ──────────────────────────────────────────────────
