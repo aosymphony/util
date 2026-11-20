@@ -1,14 +1,14 @@
 .ie \n(.g .ds Aq \(aq
 .el .ds Aq '
-.TH mark 1  "mark " 
+.TH testdata 1  "testdata " 
 .SH NAME
-mark \- Remember the tree\*(Aqs current state under a name
+testdata \- Remember the tree\*(Aqs current state under a name
 .SH SYNOPSIS
-\fBmark\fR <\fB\-\-target\fR> <\fB\-\-name\fR> [\fB\-h\fR|\fB\-\-help\fR] 
+\fBtestdata\fR <\fB\-\-target\fR> <\fB\-\-name\fR> [\fB\-h\fR|\fB\-\-help\fR] 
 .SH DESCRIPTION
 Remember the tree\*(Aqs current state under a name.
 .PP
-Remember the tree as it is now under a name: `report \-\-since NAME` and `check \-\-since NAME` compare with it instead of the base.
+Remember the tree as it is now under a name: `report testdata \-\-since NAME` and `check testdata \-\-since NAME` compare with it instead of the base.
 .SH OPTIONS
 .TP
 \fB\-\-target\fR \fI<TARGET>\fR

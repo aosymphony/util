@@ -25,14 +25,35 @@ Assert on a field of a JSON document
 aoex\-util\-testdata(1)
 Generate a test data tree whose LAYOUT the parameters define
 .TP
+aoex\-util\-change(1)
+Apply one recorded change step of a delta to a test data tree — `change testdata`
+.TP
+aoex\-util\-reset(1)
+Undo every change step of a test data tree — `reset testdata`
+.TP
+aoex\-util\-mark(1)
+Remember a test data tree\*(Aqs current state under a name — `mark testdata`
+.TP
+aoex\-util\-report(1)
+Report the changes a crawl diff must find in a test data tree — `report testdata`
+.TP
+aoex\-util\-check(1)
+Check that a package found exactly the changes made to a test data tree — `check testdata`
+.TP
+aoex\-util\-edit(1)
+Apply one edit step to a scale test data tree — `edit testdata`
+.TP
 aoex\-util\-prvd\-snap(1)
 A snapshot\-provider stand\-in: snapshots by copying, snapdiff by comparing
 .TP
 aoex\-util\-prvd\-sbatch(1)
 A Slurm `sbatch` stand\-in: runs the batch script locally, prints a job id
 .TP
-aoex\-util\-policy(1)
-Set a parameter policy (one command\*(Aqs parameters with their values), or get the stored ones
+aoex\-util\-set(1)
+Set a parameter policy (`set policy`)
+.TP
+aoex\-util\-get(1)
+Show the stored parameter policies (`get policy`)
 .TP
 aoex\-util\-help(1)
 Print this message or the help of the given subcommand(s)

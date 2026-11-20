@@ -10,14 +10,14 @@ Generate a test data tree whose LAYOUT the parameters define.
 .PP
 A volume tree of `\-\-size` bytes: the every\-type tree (every shape a filesystem has: symlinks relative/absolute/dangling/to a directory, hard links, a fifo, sparse files, setuid/setgid/sticky, xattrs, unicode, 200\-character names, deep paths) plus a corpus of many file kinds and sizes — small source/text/binary files in a wide directory and a fan\-out tree, medium files of every kind (csv, log, json, xml, sql, docx, xlsx, pptx, pdf, png, jpg, zip, tar.gz, tar.zst, sqlite, parquet, .so, raw data, sparse images), a few large ones (a VM disk that is a real xfs image, media, a log, an SQL dump, a csv). A manifest is written beside it (`<target>.manifest.json`).
 .PP
-The same parameters and seed make the same tree, byte for byte. A parameter not given is the generator\*(Aqs default (the 20 GB demo layout, scaled to `\-\-size`). `\-\-scale tiny|small|demo|big` writes the every\-type tree alone instead (~40–105 files), whose edit steps are `edit`. What is done to a tree once it is there are the subcommands: `change` (one recorded change step of a delta), `reset` (the base again), `mark`, `report` (what a crawl diff must find), `check` (did a package find exactly that), `edit` (one edit step of a scale tree) and `steps` (the edit steps). The scenarios\*(Aq fixtures are subcommands too: `source` (the three\-file tree every pack scenario starts from), `chain` (a chain packed from it) and `policy` (a minimal prot policy document).
+The same parameters and seed make the same tree, byte for byte. A parameter not given is the generator\*(Aqs default (the 20 GB demo layout, scaled to `\-\-size`). `\-\-scale tiny|small|demo|big` writes the every\-type tree alone instead (~40–105 files), whose edit steps are `edit testdata`. What is done to a tree once it is there names the verb first: `change testdata` (one recorded change step of a delta), `reset testdata` (the base again), `mark testdata`, `report testdata` (what a crawl diff must find), `check testdata` (did a package find exactly that), `edit testdata` (one edit step of a scale tree); `testdata steps` lists the edit steps. The scenarios\*(Aq fixtures are subcommands: `source` (the three\-file tree every pack scenario starts from), `chain` (a chain packed from it) and `policy` (a minimal prot policy document).
 .SH OPTIONS
 .TP
 \fB\-\-target\fR \fI<TARGET>\fR
 Where the tree is written (a directory; its manifest goes beside it)
 .TP
 \fB\-\-scale\fR \fI<SCALE>\fR [default: ]
-The every\-type tree alone, at this scale: tiny (~40 files, a few KB) · small (~40 files, ~0.3 MB) · demo (~55 files, ~3 MB) · big (~105 files, ~40 MB) — every file type a filesystem has, no corpus, no manifest; its edit steps are `testdata edit`. Only \-\-seed and \-\-clean apply to it. Empty = a volume tree of \-\-size
+The every\-type tree alone, at this scale: tiny (~40 files, a few KB) · small (~40 files, ~0.3 MB) · demo (~55 files, ~3 MB) · big (~105 files, ~40 MB) — every file type a filesystem has, no corpus, no manifest; its edit steps are `edit testdata`. Only \-\-seed and \-\-clean apply to it. Empty = a volume tree of \-\-size
 .TP
 \fB\-\-size\fR \fI<SIZE>\fR [default: 1G]
 How large the tree is: 1G, 500M, 20G, 2GiB
@@ -67,24 +67,6 @@ The manifest (default: `<target>.manifest.json`)
 \fB\-h\fR, \fB\-\-help\fR
 Print help (see a summary with \*(Aq\-h\*(Aq)
 .SH SUBCOMMANDS
-.TP
-testdata\-change(1)
-Apply one recorded change step of a delta to the tree
-.TP
-testdata\-reset(1)
-Undo every change step and return the tree to its base
-.TP
-testdata\-mark(1)
-Remember the tree\*(Aqs current state under a name
-.TP
-testdata\-report(1)
-Report the changes a crawl diff must find in the tree now
-.TP
-testdata\-check(1)
-Check that a package found exactly the changes made to the tree
-.TP
-testdata\-edit(1)
-Apply one edit step (1–10) to a scale tree
 .TP
 testdata\-steps(1)
 List the edit steps of a scale tree

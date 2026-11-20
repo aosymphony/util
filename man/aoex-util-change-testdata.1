@@ -1,16 +1,16 @@
 .ie \n(.g .ds Aq \(aq
 .el .ds Aq '
-.TH change 1  "change " 
+.TH testdata 1  "testdata " 
 .SH NAME
-change \- Apply one recorded change step of a delta to the tree
+testdata \- Apply one recorded change step of a delta to the tree
 .SH SYNOPSIS
-\fBchange\fR <\fB\-\-target\fR> <\fB\-\-data\-step\fR> [\fB\-\-round\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+\fBtestdata\fR <\fB\-\-target\fR> <\fB\-\-data\-step\fR> [\fB\-\-round\fR] [\fB\-h\fR|\fB\-\-help\fR] 
 .SH DESCRIPTION
 Apply one recorded change step of a delta to the tree.
 .PP
 Apply ONE recorded change step of a delta to the tree.
 .PP
-modify · add · delete · rename · attrs — each deterministic for the seed, each journalled apart (`<target>.undo/journal\-<step>[\-<round>].jsonl`) so `reset` puts the base back. The steps of a round own disjoint paths (a fixed partition of path and seed): they may run in any order or all at once and make the same tree. A step already applied changes nothing more. Prints the step\*(Aqs report (JSON).
+modify · add · delete · rename · attrs — each deterministic for the seed, each journalled apart (`<target>.undo/journal\-<step>[\-<round>].jsonl`) so `reset testdata` puts the base back. The steps of a round own disjoint paths (a fixed partition of path and seed): they may run in any order or all at once and make the same tree. A step already applied changes nothing more. Prints the step\*(Aqs report (JSON).
 .SH OPTIONS
 .TP
 \fB\-\-target\fR \fI<TARGET>\fR

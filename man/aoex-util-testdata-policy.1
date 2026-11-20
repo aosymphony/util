@@ -8,7 +8,7 @@ policy \- Write a minimal valid prot policy document
 .SH DESCRIPTION
 Write a minimal valid prot policy document.
 .PP
-The fleet policy shape prot stores: a header — its `layers` (an OAIS seal) and `retention` — and one entry, a filesystem: `fs\-<name>`, kind fs, its source and its chain. Every field follows from the name, so two policies never collide in one store; the file is what `aoex prot policy set \-\-name N \-\-file F` takes.
+The fleet policy shape prot stores: a header — its `layers` (an OAIS seal) and `retention` — and one entry, a filesystem: `fs\-<name>`, kind fs, its source and its chain. Every field follows from the name, so two policies never collide in one store; the file is what `aoex prot set policy \-\-name N \-\-file F` takes.
 .SH OPTIONS
 .TP
 \fB\-\-target\fR \fI<TARGET>\fR

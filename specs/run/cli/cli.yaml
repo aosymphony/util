@@ -71,6 +71,145 @@ commands:
         type: string
         value: JSON_PATH
         default: ''
+  change:
+    about: |-
+      Apply one recorded change step of a delta to a test data tree
+      — `change testdata`
+    compiled: true
+    commands:
+      testdata:
+        about: Apply one recorded change step of a delta to the tree
+        about_long: |-
+          Apply one recorded change step of a delta to the tree.
+
+          Apply ONE recorded change step of a delta to the tree.
+
+          modify · add · delete · rename · attrs — each
+          deterministic for the seed, each journalled apart
+          (`<target>.undo/journal-<step>[-<round>].jsonl`) so `reset
+          testdata` puts the base back. The steps of a round own disjoint
+          paths (a fixed partition of path and seed): they may run in any
+          order or all at once and make the same tree. A step already
+          applied changes nothing more. Prints the step's report (JSON).
+        parameters:
+          data-step:
+            help: |-
+              The change step: modify (files grow, symlinks
+              retargeted) · add (a new directory of files) · delete
+              · rename (a directory and files) · attrs (modes and
+              mtimes)
+            type: enum
+            value: DATA_STEP
+            required: true
+            possible_values:
+            - modify
+            - add
+            - delete
+            - rename
+            - attrs
+          round:
+            help: |-
+              The round of change steps (empty = 1): a later round
+              changes paths no earlier round touched, with a seed and
+              a later mtime of its own
+            type: string
+            value: ROUND
+            default: ''
+          target:
+            help: |-
+              The test data tree (made by `aoex util testdata`)
+            type: string
+            value: TARGET
+            required: true
+  check:
+    about: |-
+      Check that a package found exactly the changes made to a test
+      data tree — `check testdata`
+    compiled: true
+    commands:
+      testdata:
+        about: Check that a package found exactly the changes made to the tree
+        about_long: |-
+          Check that a package found exactly the changes made to the tree.
+
+          Did the package find exactly the changes? The tree's change
+          report (since its base, or `--since` a mark) against the crawl
+          diff the package recorded — its added, changed and deleted
+          counts, read from the chain by `aoex pkmg report` (a chain in a
+          directory or in a bucket; the package metadata pack's diff wrote
+          them into). Exit 1 when they differ (an `unchanged` difference
+          is noted, not failed: the crawl does not carry every entry the
+          tree holds), 2 when the package recorded no diff (a full, or
+          packed before the counts were recorded). A JSON report.
+        parameters:
+          chain:
+            help: |-
+              The chain the package is in: a directory that contains a
+              chain, or an object chain
+              (`s3://<bucket>/<prefix>?endpoint=<url>`) — read
+              through `aoex pkmg report`
+            type: string
+            value: CHAIN
+            required: true
+          package-id:
+            help: |-
+              The package (empty = the chain's head, the newest
+              package)
+            type: string
+            value: PACKAGE_ID
+            default: ''
+          since:
+            help: |-
+              Compare with this mark instead of the base (empty = the
+              base): the tree as the pack before this package saw it
+            type: string
+            value: MARK
+            default: ''
+          target:
+            help: |-
+              The test data tree the package was packed from
+            type: string
+            value: TARGET
+            required: true
+  edit:
+    about: |-
+      Apply one edit step to a scale test data tree — `edit
+      testdata`
+    compiled: true
+    commands:
+      testdata:
+        about: Apply one edit step (1–10) to a scale tree
+        about_long: |-
+          Apply one edit step (1–10) to a scale tree.
+
+          Apply ONE edit step to a tree written with `--scale`: each step
+          is one kind of change a delta pack has to catch — content, a
+          deletion, a move, a mode, a symlink target, an xattr, a hard
+          link, new files, a touch (mtime only), a type change (`testdata
+          steps` lists them). A chain of N packages is the base tree plus
+          steps 1…N-1. Deterministic for the step and the seed. Prints
+          `<target>: step N (kind): what`.
+        parameters:
+          edit-step:
+            help: |-
+              The edit step, 1–10 (`testdata steps` lists them)
+            type: string
+            value: EDIT_STEP
+            required: true
+          seed:
+            help: |-
+              The seed the step draws from (empty = 20260902, the
+              tree's default)
+            type: string
+            value: SEED
+            default: '20260902'
+          target:
+            help: |-
+              The scale tree (made by `aoex util testdata --scale
+              …`)
+            type: string
+            value: TARGET
+            required: true
   gen-man:
     about: Write the roff man pages for this CLI to a directory
     about_long: |-
@@ -88,13 +227,11 @@ commands:
         type: path
         value: OUT
         default: man
-  policy:
-    about: |-
-      Set a parameter policy (one command's parameters with their
-      values), or get the stored ones
+  get:
+    about: Show the stored parameter policies (`get policy`)
     compiled: true
     commands:
-      get:
+      policy:
         about: Show the stored policies, or one of them by name
         about_long: |-
           Show the stored policies, or one of them by name.
@@ -126,99 +263,33 @@ commands:
               command's default policy, each named like its command)
             type: string
             value: NAME
-      set:
-        about: Set a parameter policy as its next version
+  mark:
+    about: |-
+      Remember a test data tree's current state under a name — `mark
+      testdata`
+    compiled: true
+    commands:
+      testdata:
+        about: Remember the tree's current state under a name
         about_long: |-
-          Set a parameter policy as its next version.
+          Remember the tree's current state under a name.
 
-          Set a parameter policy — its next version: the command
-          (--command) and every parameter of it given a value; a parameter
-          left out or given empty is not stored. `--help` lists every
-          parameter a policy of each command may hold.
+          Remember the tree as it is now under a name: `report testdata
+          --since NAME` and `check testdata --since NAME` compare with it
+          instead of the base.
         parameters:
-          command:
-            help: |-
-              The command whose parameters the policy holds — the
-              parameters after it are that command's own flags (listed
-              below per command)
-            type: enum
-            value: COMMAND
-            required: true
-            possible_values:
-            - assert
-            - testdata
-            - prvd-snap
-            - prvd-sbatch
-          description:
-            help: |-
-              What the policy is for — kept with it, shown by
-              `policy get`
-            type: string
-            value: DESCRIPTION
-          dry-run:
-            help: |-
-              true = a DRY RUN: the policy checked as a set checks it,
-              the version it would write and every parameter it would
-              change reported — nothing written (`--dry-run`,
-              `--dry-run true|false`)
-            type: enum
-            value: DRY_RUN
-            default: 'false'
-            possible_values:
-            - 'true'
-            - 'false'
           name:
             help: |-
-              The policy's name (the next version is written; a set
-              replaces it). The command's own name (`pack`, `restore
-              drill`) is its default policy — changed, never
-              replaced: the parameters given are merged into it
-              (`--<param> ""` takes one back to its built-in default);
-              `default` is an alias of it. `none` is reserved
-              (`--policy none` uses no stored policy)
+              The mark's name (letters, digits, `.`, `_`, `-`)
             type: string
-            value: NAME
+            value: MARK
             required: true
-        by_command:
-          assert:
-            about: Assert on a field of a JSON document
-            parameters:
-            - contains
-            - eq
-            - exists
-            - file
-            - ge
-            - le
-            - len
-            - ne
-            - path
-          prvd-sbatch:
-            about: |-
-              A Slurm `sbatch` stand-in: runs the batch script locally, prints
-              a job id
-          prvd-snap:
-            about: |-
-              A snapshot-provider stand-in: snapshots by copying, snapdiff by
-              comparing
-          testdata:
-            about: Generate a test data tree whose LAYOUT the parameters define
-            parameters:
-            - adopt
-            - clean
-            - depth
-            - files
-            - jobs
-            - keep
-            - manifest
-            - medium-max
-            - mix
-            - need-free-gb
-            - scale
-            - seed
-            - size
-            - size-distribution
-            - small-files
-            - small-max
+          target:
+            help: |-
+              The test data tree (made by `aoex util testdata`)
+            type: string
+            value: TARGET
+            required: true
   prvd-sbatch:
     about: |-
       A Slurm `sbatch` stand-in: runs the batch script locally, prints
@@ -268,6 +339,199 @@ commands:
         The external program's own arguments, passed as they are
       type: string
       repeatable: true
+  report:
+    about: |-
+      Report the changes a crawl diff must find in a test data tree
+      — `report testdata`
+    compiled: true
+    commands:
+      testdata:
+        about: Report the changes a crawl diff must find in the tree now
+        about_long: |-
+          Report the changes a crawl diff must find in the tree now.
+
+          What a crawl diff must find now: the tree compared with its base
+          (or a mark) — added, changed, deleted, unchanged entries —
+          and the change steps applied. JSON.
+        parameters:
+          since:
+            help: |-
+              Compare with this mark instead of the base (empty = the
+              base)
+            type: string
+            value: MARK
+            default: ''
+          target:
+            help: |-
+              The test data tree (made by `aoex util testdata`)
+            type: string
+            value: TARGET
+            required: true
+  reset:
+    about: Undo every change step of a test data tree — `reset testdata`
+    compiled: true
+    commands:
+      testdata:
+        about: Undo every change step and return the tree to its base
+        about_long: |-
+          Undo every change step and return the tree to its base.
+
+          Undo every change step of every round: the tree is its base
+          again (content, modes, times); the marks are dropped. Prints a
+          JSON report.
+        parameters:
+          target:
+            help: |-
+              The test data tree (made by `aoex util testdata`)
+            type: string
+            value: TARGET
+            required: true
+  set:
+    about: Set a parameter policy (`set policy`)
+    compiled: true
+    commands:
+      policy:
+        about: Set a parameter policy as its next version
+        about_long: |-
+          Set a parameter policy as its next version.
+
+          Set a parameter policy — its next version: the command
+          (--command) and every parameter of it given a value; a parameter
+          left out or given empty is not stored. `--help` lists every
+          parameter a policy of each command may hold.
+        parameters:
+          command:
+            help: |-
+              The command whose parameters the policy holds — the
+              parameters after it are that command's own flags (listed
+              below per command)
+            type: enum
+            value: COMMAND
+            required: true
+            possible_values:
+            - assert
+            - testdata
+            - testdata steps
+            - testdata source
+            - testdata chain
+            - testdata policy
+            - change testdata
+            - reset testdata
+            - mark testdata
+            - report testdata
+            - check testdata
+            - edit testdata
+            - prvd-snap
+            - prvd-sbatch
+          description:
+            help: |-
+              What the policy is for — kept with it, shown by `get
+              policy`
+            type: string
+            value: DESCRIPTION
+          dry-run:
+            help: |-
+              true = a DRY RUN: the policy checked as a set checks it,
+              the version it would write and every parameter it would
+              change reported — nothing written (`--dry-run`,
+              `--dry-run true|false`)
+            type: enum
+            value: DRY_RUN
+            default: 'false'
+            possible_values:
+            - 'true'
+            - 'false'
+          name:
+            help: |-
+              The policy's name (the next version is written; a set
+              replaces it). The command's own name (`pack`, `restore
+              drill`) is its default policy — changed, never
+              replaced: the parameters given are merged into it
+              (`--<param> ""` takes one back to its built-in default);
+              `default` is an alias of it. `none` is reserved
+              (`--policy none` uses no stored policy)
+            type: string
+            value: NAME
+            required: true
+        by_command:
+          assert:
+            about: Assert on a field of a JSON document
+            parameters:
+            - contains
+            - eq
+            - exists
+            - file
+            - ge
+            - le
+            - len
+            - ne
+            - path
+          change testdata:
+            about: Apply one recorded change step of a delta to the tree
+            parameters:
+            - data-step
+            - round
+          check testdata:
+            about: |-
+              Check that a package found exactly the changes made to the tree
+            parameters:
+            - chain
+            - package-id
+            - since
+          edit testdata:
+            about: Apply one edit step (1–10) to a scale tree
+            parameters:
+            - edit-step
+            - seed
+          mark testdata:
+            about: Remember the tree's current state under a name
+          prvd-sbatch:
+            about: |-
+              A Slurm `sbatch` stand-in: runs the batch script locally, prints
+              a job id
+          prvd-snap:
+            about: |-
+              A snapshot-provider stand-in: snapshots by copying, snapdiff by
+              comparing
+          report testdata:
+            about: Report the changes a crawl diff must find in the tree now
+            parameters:
+            - since
+          reset testdata:
+            about: Undo every change step and return the tree to its base
+          testdata:
+            about: Generate a test data tree whose LAYOUT the parameters define
+            parameters:
+            - adopt
+            - clean
+            - depth
+            - files
+            - jobs
+            - keep
+            - manifest
+            - medium-max
+            - mix
+            - need-free-gb
+            - scale
+            - seed
+            - size
+            - size-distribution
+            - small-files
+            - small-max
+          testdata chain:
+            about: Build a real pkmg chain from a fresh fixture source
+            parameters:
+            - work
+          testdata policy:
+            about: Write a minimal valid prot policy document
+            parameters:
+            - entry-source
+            - entry-target
+          testdata source:
+            about: |-
+              Write the standard fixture tree every pack scenario starts from
+          testdata steps:
+            about: List the edit steps of a scale tree
   testdata:
     about: Generate a test data tree whose LAYOUT the parameters define
     about_long: |-
@@ -290,15 +554,16 @@ commands:
       A parameter not given is the generator's default (the 20 GB demo
       layout, scaled to `--size`). `--scale tiny|small|demo|big`
       writes the every-type tree alone instead (~40–105 files),
-      whose edit steps are `edit`. What is done to a tree once it is
-      there are the subcommands: `change` (one recorded change step of
-      a delta), `reset` (the base again), `mark`, `report` (what a
-      crawl diff must find), `check` (did a package find exactly
-      that), `edit` (one edit step of a scale tree) and `steps` (the
-      edit steps). The scenarios' fixtures are subcommands too:
-      `source` (the three-file tree every pack scenario starts from),
-      `chain` (a chain packed from it) and `policy` (a minimal prot
-      policy document).
+      whose edit steps are `edit testdata`. What is done to a tree
+      once it is there names the verb first: `change testdata` (one
+      recorded change step of a delta), `reset testdata` (the base
+      again), `mark testdata`, `report testdata` (what a crawl diff
+      must find), `check testdata` (did a package find exactly that),
+      `edit testdata` (one edit step of a scale tree); `testdata
+      steps` lists the edit steps. The scenarios' fixtures are
+      subcommands: `source` (the three-file tree every pack scenario
+      starts from), `chain` (a chain packed from it) and `policy` (a
+      minimal prot policy document).
     compiled: true
     parameters:
       adopt:
@@ -386,7 +651,7 @@ commands:
           files, a few KB) · small (~40 files, ~0.3 MB) · demo
           (~55 files, ~3 MB) · big (~105 files, ~40 MB) — every
           file type a filesystem has, no corpus, no manifest; its
-          edit steps are `testdata edit`. Only --seed and --clean
+          edit steps are `edit testdata`. Only --seed and --clean
           apply to it. Empty = a volume tree of --size
         type: string
         value: SCALE
@@ -464,148 +729,6 @@ commands:
             type: string
             value: WORK
             default: ''
-      change:
-        about: Apply one recorded change step of a delta to the tree
-        about_long: |-
-          Apply one recorded change step of a delta to the tree.
-
-          Apply ONE recorded change step of a delta to the tree.
-
-          modify · add · delete · rename · attrs — each
-          deterministic for the seed, each journalled apart
-          (`<target>.undo/journal-<step>[-<round>].jsonl`) so `reset` puts
-          the base back. The steps of a round own disjoint paths (a fixed
-          partition of path and seed): they may run in any order or all at
-          once and make the same tree. A step already applied changes
-          nothing more. Prints the step's report (JSON).
-        parameters:
-          data-step:
-            help: |-
-              The change step: modify (files grow, symlinks
-              retargeted) · add (a new directory of files) · delete
-              · rename (a directory and files) · attrs (modes and
-              mtimes)
-            type: enum
-            value: DATA_STEP
-            required: true
-            possible_values:
-            - modify
-            - add
-            - delete
-            - rename
-            - attrs
-          round:
-            help: |-
-              The round of change steps (empty = 1): a later round
-              changes paths no earlier round touched, with a seed and
-              a later mtime of its own
-            type: string
-            value: ROUND
-            default: ''
-          target:
-            help: |-
-              The test data tree (made by `aoex util testdata`)
-            type: string
-            value: TARGET
-            required: true
-      check:
-        about: Check that a package found exactly the changes made to the tree
-        about_long: |-
-          Check that a package found exactly the changes made to the tree.
-
-          Did the package find exactly the changes? The tree's change
-          report (since its base, or `--since` a mark) against the crawl
-          diff the package recorded — its added, changed and deleted
-          counts, read from the chain by `aoex pkmg report` (a chain in a
-          directory or in a bucket; the package metadata pack's diff wrote
-          them into). Exit 1 when they differ (an `unchanged` difference
-          is noted, not failed: the crawl does not carry every entry the
-          tree holds), 2 when the package recorded no diff (a full, or
-          packed before the counts were recorded). A JSON report.
-        parameters:
-          chain:
-            help: |-
-              The chain the package is in: a directory that contains a
-              chain, or an object chain
-              (`s3://<bucket>/<prefix>?endpoint=<url>`) — read
-              through `aoex pkmg report`
-            type: string
-            value: CHAIN
-            required: true
-          package-id:
-            help: |-
-              The package (empty = the chain's head, the newest
-              package)
-            type: string
-            value: PACKAGE_ID
-            default: ''
-          since:
-            help: |-
-              Compare with this mark instead of the base (empty = the
-              base): the tree as the pack before this package saw it
-            type: string
-            value: MARK
-            default: ''
-          target:
-            help: |-
-              The test data tree the package was packed from
-            type: string
-            value: TARGET
-            required: true
-      edit:
-        about: Apply one edit step (1–10) to a scale tree
-        about_long: |-
-          Apply one edit step (1–10) to a scale tree.
-
-          Apply ONE edit step to a tree written with `--scale`: each step
-          is one kind of change a delta pack has to catch — content, a
-          deletion, a move, a mode, a symlink target, an xattr, a hard
-          link, new files, a touch (mtime only), a type change (`testdata
-          steps` lists them). A chain of N packages is the base tree plus
-          steps 1…N-1. Deterministic for the step and the seed. Prints
-          `<target>: step N (kind): what`.
-        parameters:
-          edit-step:
-            help: |-
-              The edit step, 1–10 (`testdata steps` lists them)
-            type: string
-            value: EDIT_STEP
-            required: true
-          seed:
-            help: |-
-              The seed the step draws from (empty = 20260902, the
-              tree's default)
-            type: string
-            value: SEED
-            default: '20260902'
-          target:
-            help: |-
-              The scale tree (made by `aoex util testdata --scale
-              …`)
-            type: string
-            value: TARGET
-            required: true
-      mark:
-        about: Remember the tree's current state under a name
-        about_long: |-
-          Remember the tree's current state under a name.
-
-          Remember the tree as it is now under a name: `report --since
-          NAME` and `check --since NAME` compare with it instead of the
-          base.
-        parameters:
-          name:
-            help: |-
-              The mark's name (letters, digits, `.`, `_`, `-`)
-            type: string
-            value: MARK
-            required: true
-          target:
-            help: |-
-              The test data tree (made by `aoex util testdata`)
-            type: string
-            value: TARGET
-            required: true
       policy:
         about: Write a minimal valid prot policy document
         about_long: |-
@@ -615,7 +738,7 @@ commands:
           (an OAIS seal) and `retention` — and one entry, a filesystem:
           `fs-<name>`, kind fs, its source and its chain. Every field
           follows from the name, so two policies never collide in one
-          store; the file is what `aoex prot policy set --name N --file F`
+          store; the file is what `aoex prot set policy --name N --file F`
           takes.
         parameters:
           entry-source:
@@ -643,43 +766,6 @@ commands:
             type: string
             value: TARGET
             required: true
-      report:
-        about: Report the changes a crawl diff must find in the tree now
-        about_long: |-
-          Report the changes a crawl diff must find in the tree now.
-
-          What a crawl diff must find now: the tree compared with its base
-          (or a mark) — added, changed, deleted, unchanged entries —
-          and the change steps applied. JSON.
-        parameters:
-          since:
-            help: |-
-              Compare with this mark instead of the base (empty = the
-              base)
-            type: string
-            value: MARK
-            default: ''
-          target:
-            help: |-
-              The test data tree (made by `aoex util testdata`)
-            type: string
-            value: TARGET
-            required: true
-      reset:
-        about: Undo every change step and return the tree to its base
-        about_long: |-
-          Undo every change step and return the tree to its base.
-
-          Undo every change step of every round: the tree is its base
-          again (content, modes, times); the marks are dropped. Prints a
-          JSON report.
-        parameters:
-          target:
-            help: |-
-              The test data tree (made by `aoex util testdata`)
-            type: string
-            value: TARGET
-            required: true
       source:
         about: Write the standard fixture tree every pack scenario starts from
         about_long: |-
@@ -703,5 +789,5 @@ commands:
         about_long: |-
           List the edit steps of a scale tree.
 
-          The edit steps `testdata edit` applies, one per line: the
+          The edit steps `edit testdata` applies, one per line: the
           number, the kind of change and what it does to the tree.
