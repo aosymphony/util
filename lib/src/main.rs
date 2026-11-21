@@ -314,7 +314,7 @@ enum TestdataCmd {
     ///
     /// The fixture tree written at --source (as `testdata source`), packed
     /// once into a new chain at --target by `aoex pkmg pack --mode full
-    /// --inline` — the COMPILED pack, so a fixture depends on pack
+    /// --source-type fs --target-type fs --target-copy-policy none --inline` — the COMPILED pack, so a fixture depends on pack
     /// producing a chain, not on the pack workflow's shape. The pack's
     /// report is dropped; its exit code is this command's. Exit 2 when no
     /// `aoex` is on PATH.
@@ -701,7 +701,10 @@ fn testdata_fixture(op: &TestdataOp) -> Option<i32> {
             // drops them here: the pack is called as a shell calls it — as it
             // was from the script step this command replaces.
             match std::process::Command::new(&aoex)
-                .args(["pkmg", "pack", "--mode", "full", "--source", &c.source, "--target", &c.target, "--work", &work, "--inline"])
+                // pack's musts (user-ruled 2026-11-21): the fixture tree and its chain are
+                // directories on this host; the fixture writes no copy
+                .args(["pkmg", "pack", "--mode", "full", "--source", &c.source, "--source-type", "fs", "--target", &c.target])
+                .args(["--target-type", "fs", "--target-copy-policy", "none", "--work", &work, "--inline"])
                 .env_remove("AO_WF_STEP")
                 .env_remove("AO_RESOLVE")
                 .env_remove("PKMG_COMPILED")
@@ -1571,7 +1574,7 @@ mod tests {
         }
         assert_eq!(code, Some(0));
         let argv = std::fs::read_to_string(d.join("argv")).unwrap();
-        assert_eq!(argv.trim(), format!("pkmg pack --mode full --source {0}/src --target {0}/c --work {0}/c.work --inline", d.display()));
+        assert_eq!(argv.trim(), format!("pkmg pack --mode full --source {0}/src --source-type fs --target {0}/c --target-type fs --target-copy-policy none --work {0}/c.work --inline", d.display()));
         let env = std::fs::read_to_string(d.join("env")).unwrap();
         assert!(!env.lines().any(|l| l.starts_with("AO_WF_STEP=") || l.starts_with("AO_RESOLVE=")), "{env}");
         assert_eq!(std::fs::read(d.join("src/readme.txt")).unwrap(), b"hello ao\n", "the source is the fixture tree");

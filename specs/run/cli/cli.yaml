@@ -704,10 +704,11 @@ commands:
 
           The fixture tree written at --source (as `testdata source`),
           packed once into a new chain at --target by `aoex pkmg pack
-          --mode full --inline` — the COMPILED pack, so a fixture
-          depends on pack producing a chain, not on the pack workflow's
-          shape. The pack's report is dropped; its exit code is this
-          command's. Exit 2 when no `aoex` is on PATH.
+          --mode full --source-type fs --target-type fs
+          --target-copy-policy none --inline` — the COMPILED pack, so a
+          fixture depends on pack producing a chain, not on the pack
+          workflow's shape. The pack's report is dropped; its exit code is
+          this command's. Exit 2 when no `aoex` is on PATH.
         parameters:
           source:
             help: |-
