@@ -60,7 +60,8 @@ enum Cmd {
     /// Assert on a field of a JSON document.
     ///
     /// `--path` is dotted, with integers indexing arrays: `targets.0`,
-    /// `per_package.2.package_id`. Exactly one comparison must be given.
+    /// `per_package.2.package_id`. Every comparison given is checked
+    /// (`--exists` given decides alone); none given = the field must exist.
     Assert(AssertArgs),
     /// Generate a test data tree whose LAYOUT the parameters define.
     ///
@@ -1060,25 +1061,28 @@ struct AssertArgs {
     #[arg(long, value_name = "JSON_PATH", default_value = "")]
     path: String,
     /// The field must equal this, compared as text so `--eq true` and
-    /// `--eq 3` read naturally against JSON bools and numbers.
+    /// `--eq 3` read naturally against JSON bools and numbers. Empty =
+    /// not checked.
     #[arg(long)]
     eq: Option<String>,
-    /// The field must NOT equal this.
+    /// The field must NOT equal this. Empty = not checked.
     #[arg(long)]
     ne: Option<String>,
-    /// Numeric: the field must be >= this.
+    /// Numeric: the field must be >= this. Empty = not checked.
     #[arg(long)]
     ge: Option<f64>,
-    /// Numeric: the field must be <= this.
+    /// Numeric: the field must be <= this. Empty = not checked.
     #[arg(long)]
     le: Option<f64>,
-    /// The field's text must contain this substring.
+    /// The field's text must contain this substring. Empty = not checked.
     #[arg(long)]
     contains: Option<String>,
     /// The field must be an array or object of exactly this length.
+    /// Empty = not checked.
     #[arg(long)]
     len: Option<usize>,
-    /// The field must be present (`true`) or absent (`false`).
+    /// The field must be present (`true`) or absent (`false`). Empty =
+    /// not checked (the other comparisons need the field present).
     #[arg(long, num_args = 0..=1, default_missing_value = "true",
           action = clap::ArgAction::Set)]
     exists: Option<bool>,

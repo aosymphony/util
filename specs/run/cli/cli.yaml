@@ -14,24 +14,28 @@ commands:
       Assert on a field of a JSON document.
 
       `--path` is dotted, with integers indexing arrays: `targets.0`,
-      `per_package.2.package_id`. Exactly one comparison must be
-      given.
+      `per_package.2.package_id`. Every comparison given is checked
+      (`--exists` given decides alone); none given = the field must
+      exist.
     parameters:
       contains:
         help: |-
-          The field's text must contain this substring
+          The field's text must contain this substring. Empty =
+          not checked
         type: string
         value: CONTAINS
       eq:
         help: |-
           The field must equal this, compared as text so `--eq
           true` and `--eq 3` read naturally against JSON bools and
-          numbers
+          numbers. Empty = not checked
         type: string
         value: EQ
       exists:
         help: |-
-          The field must be present (`true`) or absent (`false`)
+          The field must be present (`true`) or absent (`false`).
+          Empty = not checked (the other comparisons need the
+          field present)
         type: enum
         value: EXISTS
         possible_values:
@@ -45,23 +49,23 @@ commands:
         required: true
       ge:
         help: |-
-          Numeric: the field must be >= this
+          Numeric: the field must be >= this. Empty = not checked
         type: float
         value: GE
       le:
         help: |-
-          Numeric: the field must be <= this
+          Numeric: the field must be <= this. Empty = not checked
         type: float
         value: LE
       len:
         help: |-
           The field must be an array or object of exactly this
-          length
+          length. Empty = not checked
         type: uint
         value: LEN
       ne:
         help: |-
-          The field must NOT equal this
+          The field must NOT equal this. Empty = not checked
         type: string
         value: NE
       path:
