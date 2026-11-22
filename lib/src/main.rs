@@ -1231,6 +1231,8 @@ fn gen_man(out: &std::path::Path) -> Result<(), String> {
 }
 
 fn main() {
+    // the release this binary was built from: `--version`, `info`, the GUI
+    command_spec::release_main!();
     // NOT `parse_nested_help`: that sweep drops `--flag ""` as "not given"
     // (the card-default rule), and for `assert` an empty string IS the
     // comparison — `--ne ""` says "not empty" (the classify and the
