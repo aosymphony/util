@@ -13,14 +13,14 @@ parameters:
 variables:
   WORKFLOW: 'wfen'  # wfen | queue — the workflow engine that runs this card
   WORKLOAD: 'wlen'  # wlen | slurm — the workload engine that places its work
-  CONTAINS: ''  # The field's text must contain this substring
-  EQ: ''  # The field must equal this, compared as text so `--eq true` and `--eq 3` read naturally against JSON bools and numbers
-  EXISTS: ''  # The field must be present (`true`) or absent (`false`)
+  CONTAINS: ''  # The field's text must contain this substring. Empty = not checked
+  EQ: ''  # The field must equal this, compared as text so `--eq true` and `--eq 3` read naturally against JSON bools and numbers. Empty = not checked
+  EXISTS: ''  # The field must be present (`true`) or absent (`false`). Empty = not checked (the other comparisons need the field present)
   FILE: ''  # JSON file to read, or `-` for stdin
-  GE: ''  # Numeric: the field must be >= this
-  LE: ''  # Numeric: the field must be <= this
-  LEN: ''  # The field must be an array or object of exactly this length
-  NE: ''  # The field must NOT equal this
+  GE: ''  # Numeric: the field must be >= this. Empty = not checked
+  LE: ''  # Numeric: the field must be <= this. Empty = not checked
+  LEN: ''  # The field must be an array or object of exactly this length. Empty = not checked
+  NE: ''  # The field must NOT equal this. Empty = not checked
   JSON_PATH: ''  # Dotted path to the field. Empty selects the whole document
   TIME_LIMIT: ''  # the step's time limit (90s, 30m, 2h); empty = none — wlen ends the step at it
   MEMORY_LIMIT: ''  # the step's memory limit (512MiB, 8GiB); empty = none
