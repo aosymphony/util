@@ -1,0 +1,44 @@
+# AO workflow — scenario: testdata-parallel-stress
+#
+# THE WHOLE SCENARIO (doctrine: ao-pkmg wf/pack-verify-unpack.yaml).
+# `testdata --jobs` under contention: six trees generated at the same time,
+# each with eight writer jobs, from one seed — every tree and manifest is the
+# same as the tree one job writes alone (every regular file's content, the
+# number of entries; an absolute link names its own tree); then the five change steps of a
+# round run at once on every tree, and all six reports count the same.
+name: testdata-parallel-stress
+description: |-
+  Scenario: six test data trees generated concurrently with --jobs 8 from one seed are identical to a --jobs 1 tree; the five change steps run at once on all six trees and every report counts the same.
+runner: shell
+kinds: [stress]
+variables:
+  WORK: ''        # the trees. Required.
+  SCRATCH: ''     # captured reports. Required.
+sandbox:
+  env:
+    AO_UTIL_SCRIPTS: $_repo/scripts
+  dirs: ['$WORK']
+tier: single
+tasks:
+- name: six-trees-at-once
+  command: >-
+    pids="";
+    for i in 1 2 3 4 5 6; do aoex util testdata --target "${WORK}"/t$i --size 30M --seed 23 --jobs 8 > "${SCRATCH}"/gen$i.out 2>&1 & pids="$pids $!"; done;
+    for p in $pids; do wait $p || exit 1; done;
+    aoex util testdata --target "${WORK}"/one --size 30M --seed 23 --jobs 1 > "${SCRATCH}"/gen-one.out 2>&1 || exit 1;
+    sum() { (cd "$1" && find . -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum; find . | wc -l); };
+    sum "${WORK}"/one > "${SCRATCH}"/sum-one.txt;
+    test "$(tail -1 "${SCRATCH}"/sum-one.txt)" -gt 100 || exit 1;
+    for i in 1 2 3 4 5 6; do sum "${WORK}"/t$i | diff "${SCRATCH}"/sum-one.txt - || { echo "tree $i differs from the one-job tree"; exit 1; }; done
+- name: thirty-change-steps-at-once
+  command: >-
+    pids="";
+    for i in 1 2 3 4 5 6; do for s in modify add delete rename attrs; do
+    aoex util change testdata --target "${WORK}"/t$i --data-step $s --round 1 > "${SCRATCH}"/chg$i-$s.out 2>&1 & pids="$pids $!"; done; done;
+    for p in $pids; do wait $p || exit 1; done;
+    for i in 1 2 3 4 5 6; do aoex util report testdata --target "${WORK}"/t$i > "${SCRATCH}"/rep$i.json || exit 1;
+    aoex util assert --file "${SCRATCH}"/rep$i.json --path steps --len 5 || exit 1; done;
+    python3 -c 'import json,sys; n=lambda f: {k: v for k, v in json.load(open(f)).items() if k != "steps"}; a=[n(f) for f in sys.argv[1:]]; assert a[0]["added"] >= 1 and a[0]["changed"] >= 1 and a[0]["deleted"] >= 1, a[0]; sys.exit(0 if all(x == a[0] for x in a) else "the reports differ: %s" % a)' "${SCRATCH}"/rep1.json "${SCRATCH}"/rep2.json "${SCRATCH}"/rep3.json "${SCRATCH}"/rep4.json "${SCRATCH}"/rep5.json "${SCRATCH}"/rep6.json
+edges:
+- from: six-trees-at-once
+  to: thirty-change-steps-at-once
