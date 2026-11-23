@@ -39,3 +39,9 @@ scripts/aoex.sh util example testdata-delta
 
 - `check testdata`: it compares a tree's changes with the diff a pkmg package recorded, which needs a full and a delta pack; the scenario `specs/test/cli/wf/testdata.yaml` and pkmg's own scenarios cover it.
 - The shell-test core `scripts/lib.sh`: the sandbox every example runs in is built by it; `specs/test/cli/wf/sandbox-guard.yaml` shows its guard.
+
+## Policies — group `govern`
+
+| Example | Command | What it shows |
+|---|---|---|
+| `set-policy-get-policy` | `set policy`, `get policy` | the parameters of `testdata` (--scale tiny, --seed 7) stored as policy `tiny-tree`: a dry run, version 1, version 2, shown by `get policy` (all, by name, by name@version, JSON); a foreign flag and an unknown name refused |
