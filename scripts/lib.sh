@@ -163,6 +163,25 @@ ao_test_guard_data() {
   fi
 }
 ao_test_guard_data
+# …AND THE CONFIGURATION (AO_HOME): a case or an example that names no
+# AO_HOME of its own ran with the operator's — or with none, and the
+# binaries' fallback /appl/ao: an example that wrote configuration
+# (`$AO_HOME/config/…`) wrote it there. In a checkout the case gets an
+# AO_HOME of its own, $CASE_TMP/appl (the scenarios' convention), unless it
+# brought one inside its sandbox (its yaml's `sandbox: env: AO_HOME`);
+# AO_TEST_REAL_AO_HOME=1 keeps the inherited one, on purpose. The INSTALLED
+# suite keeps the installation's: its binaries, cards and catalogues ARE
+# $AO_HOME.
+if [ "$_installed" != 1 ] && [ "${AO_TEST_REAL_AO_HOME:-}" != 1 ]; then
+  _case_real="$(cd "$CASE_TMP" && pwd -P)"
+  _home_real="$(cd "${AO_HOME:-/nonexistent}" 2>/dev/null && pwd -P || echo "${AO_HOME:-}")"
+  case "$_home_real" in
+    "$_case_real"/*|"$CASE_TMP"/*) ;;
+    *) export AO_HOME="$CASE_TMP/appl" ;;
+  esac
+  mkdir -p "$AO_HOME/config"
+  unset _case_real _home_real
+fi
 export AO_TEST_SANDBOX="$CASE_TMP"
 
 # ── The operator environment: the REAL `aoex` dispatcher on PATH ────

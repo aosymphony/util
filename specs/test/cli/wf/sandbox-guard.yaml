@@ -9,10 +9,13 @@
 # a repo OUTSIDE the fleet still gets the sandbox (the launcher finds the
 # core beside itself); a launcher that finds NO core refuses (exit 2) and
 # writes nothing; and the core's own guard refuses an AO_DATA that is not
-# the case's.
+# the case's. AND THE CONFIGURATION: a case that names no AO_HOME gets one of
+# its own under its sandbox — never the operator's, never the binaries'
+# fallback /appl/ao; one it brought inside its sandbox is kept, and
+# AO_TEST_REAL_AO_HOME=1 keeps the inherited one.
 name: sandbox-guard
 description: |-
-  Scenario: a case cannot escape its sandbox — an outside repo is still sandboxed, a missing core is a refusal, an AO_DATA outside the case is refused.
+  Scenario: a case cannot escape its sandbox — an outside repo is still sandboxed, a missing core is a refusal, an AO_DATA outside the case is refused, and AO_HOME is the case's own unless it is asked for by name.
 runner: shell
 variables:
   SCRATCH: ''     # the pretend live estate, the probe repo, captured output. Required.
@@ -46,3 +49,19 @@ tasks:
     && ! bash "${FIXTURES}/sandbox-guard/guard.sh" "${_fleet}/util/scripts/lib.sh" "$foreign" > "${SCRATCH}/o3" 2>&1
     && grep -q 'not under the case' "${SCRATCH}/o3"
     && rmdir "$foreign"
+- name: the-home-is-the-cases-own
+  # the operator's AO_HOME, and none at all (the binaries' fallback is
+  # /appl/ao): the case's own, with its config directory, nothing written
+  # into the operator's; one inside the sandbox is kept; the real one by name
+  depends_on: [probe-repo]
+  command: >-
+    mkdir -p "${SCRATCH}/livehome" "${SCRATCH}/h1" "${SCRATCH}/h2" "${SCRATCH}/h3/own" "${SCRATCH}/h4"
+    && env -u AO_TEST_REAL_AO_HOME CASE_TMP="${SCRATCH}/h1" AO_HOME="${SCRATCH}/livehome" bash "${FIXTURES}/sandbox-guard/home.sh" "${_fleet}/util/scripts/lib.sh" > "${SCRATCH}/o4" 2>&1
+    && grep -qx "AO_HOME=${SCRATCH}/h1/appl" "${SCRATCH}/o4" && test -d "${SCRATCH}/h1/appl/config"
+    && test -z "$(ls -A "${SCRATCH}/livehome")"
+    && env -u AO_TEST_REAL_AO_HOME -u AO_HOME CASE_TMP="${SCRATCH}/h2" bash "${FIXTURES}/sandbox-guard/home.sh" "${_fleet}/util/scripts/lib.sh" > "${SCRATCH}/o5" 2>&1
+    && grep -qx "AO_HOME=${SCRATCH}/h2/appl" "${SCRATCH}/o5"
+    && env -u AO_TEST_REAL_AO_HOME CASE_TMP="${SCRATCH}/h3" AO_HOME="${SCRATCH}/h3/own" bash "${FIXTURES}/sandbox-guard/home.sh" "${_fleet}/util/scripts/lib.sh" > "${SCRATCH}/o6" 2>&1
+    && grep -qx "AO_HOME=${SCRATCH}/h3/own" "${SCRATCH}/o6"
+    && env AO_TEST_REAL_AO_HOME=1 CASE_TMP="${SCRATCH}/h4" AO_HOME="${SCRATCH}/livehome" bash "${FIXTURES}/sandbox-guard/home.sh" "${_fleet}/util/scripts/lib.sh" > "${SCRATCH}/o7" 2>&1
+    && grep -qx "AO_HOME=${SCRATCH}/livehome" "${SCRATCH}/o7"
