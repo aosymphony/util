@@ -18,12 +18,19 @@ commands:
       (`--exists` given decides alone); none given = the field must
       exist.
     parameters:
-      contains:
+      file:
         help: |-
-          The field's text must contain this substring. Empty =
-          not checked
+          JSON file to read, or `-` for stdin
         type: string
-        value: CONTAINS
+        value: FILE
+        required: true
+      path:
+        help: |-
+          Dotted path to the field. Empty selects the whole
+          document
+        type: string
+        value: JSON_PATH
+        default: ''
       eq:
         help: |-
           The field must equal this, compared as text so `--eq
@@ -31,22 +38,11 @@ commands:
           numbers. Empty = not checked
         type: string
         value: EQ
-      exists:
+      ne:
         help: |-
-          The field must be present (`true`) or absent (`false`).
-          Empty = not checked (the other comparisons need the
-          field present)
-        type: enum
-        value: EXISTS
-        possible_values:
-        - 'true'
-        - 'false'
-      file:
-        help: |-
-          JSON file to read, or `-` for stdin
+          The field must NOT equal this. Empty = not checked
         type: string
-        value: FILE
-        required: true
+        value: NE
       ge:
         help: |-
           Numeric: the field must be >= this. Empty = not checked
@@ -57,24 +53,28 @@ commands:
           Numeric: the field must be <= this. Empty = not checked
         type: float
         value: LE
+      contains:
+        help: |-
+          The field's text must contain this substring. Empty =
+          not checked
+        type: string
+        value: CONTAINS
       len:
         help: |-
           The field must be an array or object of exactly this
           length. Empty = not checked
         type: uint
         value: LEN
-      ne:
+      exists:
         help: |-
-          The field must NOT equal this. Empty = not checked
-        type: string
-        value: NE
-      path:
-        help: |-
-          Dotted path to the field. Empty selects the whole
-          document
-        type: string
-        value: JSON_PATH
-        default: ''
+          The field must be present (`true`) or absent (`false`).
+          Empty = not checked (the other comparisons need the
+          field present)
+        type: enum
+        value: EXISTS
+        possible_values:
+        - 'true'
+        - 'false'
   change:
     about: |-
       Apply one recorded change step of a delta to a test data tree
@@ -96,6 +96,12 @@ commands:
           order or all at once and make the same tree. A step already
           applied changes nothing more. Prints the step's report (JSON).
         parameters:
+          target:
+            help: |-
+              The test data tree (made by `aoex util testdata`)
+            type: string
+            value: TARGET
+            required: true
           data-step:
             help: |-
               The change step: modify (files grow, symlinks
@@ -119,12 +125,6 @@ commands:
             type: string
             value: ROUND
             default: ''
-          target:
-            help: |-
-              The test data tree (made by `aoex util testdata`)
-            type: string
-            value: TARGET
-            required: true
   check:
     about: |-
       Check that a package found exactly the changes made to a test
@@ -146,6 +146,19 @@ commands:
           tree holds), 2 when the package recorded no diff (a full, or
           packed before the counts were recorded). A JSON report.
         parameters:
+          target:
+            help: |-
+              The test data tree the package was packed from
+            type: string
+            value: TARGET
+            required: true
+          since:
+            help: |-
+              Compare with this mark instead of the base (empty = the
+              base): the tree as the pack before this package saw it
+            type: string
+            value: MARK
+            default: ''
           chain:
             help: |-
               The chain the package is in: a directory that contains a
@@ -162,19 +175,6 @@ commands:
             type: string
             value: PACKAGE_ID
             default: ''
-          since:
-            help: |-
-              Compare with this mark instead of the base (empty = the
-              base): the tree as the pack before this package saw it
-            type: string
-            value: MARK
-            default: ''
-          target:
-            help: |-
-              The test data tree the package was packed from
-            type: string
-            value: TARGET
-            required: true
   edit:
     about: |-
       Apply one edit step to a scale test data tree — `edit
@@ -194,6 +194,13 @@ commands:
           steps 1…N-1. Deterministic for the step and the seed. Prints
           `<target>: step N (kind): what`.
         parameters:
+          target:
+            help: |-
+              The scale tree (made by `aoex util testdata --scale
+              …`)
+            type: string
+            value: TARGET
+            required: true
           edit-step:
             help: |-
               The edit step, 1–10 (`testdata steps` lists them)
@@ -207,13 +214,6 @@ commands:
             type: string
             value: SEED
             default: '20260902'
-          target:
-            help: |-
-              The scale tree (made by `aoex util testdata --scale
-              …`)
-            type: string
-            value: TARGET
-            required: true
   gen-man:
     about: Write the roff man pages for this CLI to a directory
     about_long: |-
@@ -244,6 +244,14 @@ commands:
           the parameters it sets), or one with --name (`name`, or
           `name@version` for a kept version). None stored is an error.
         parameters:
+          name:
+            help: |-
+              One policy: `name`, or `name@version` for a kept version
+              (none = every stored policy; without --command every
+              command's of that name — `--name default` shows every
+              command's default policy, each named like its command)
+            type: string
+            value: NAME
           command:
             help: |-
               One command's policies (a policy is keyed by command and
@@ -259,14 +267,6 @@ commands:
             possible_values:
             - 'true'
             - 'false'
-          name:
-            help: |-
-              One policy: `name`, or `name@version` for a kept version
-              (none = every stored policy; without --command every
-              command's of that name — `--name default` shows every
-              command's default policy, each named like its command)
-            type: string
-            value: NAME
   mark:
     about: |-
       Remember a test data tree's current state under a name — `mark
@@ -282,17 +282,17 @@ commands:
           --since NAME` and `check testdata --since NAME` compare with it
           instead of the base.
         parameters:
-          name:
-            help: |-
-              The mark's name (letters, digits, `.`, `_`, `-`)
-            type: string
-            value: MARK
-            required: true
           target:
             help: |-
               The test data tree (made by `aoex util testdata`)
             type: string
             value: TARGET
+            required: true
+          name:
+            help: |-
+              The mark's name (letters, digits, `.`, `_`, `-`)
+            type: string
+            value: MARK
             required: true
   prvd-sbatch:
     about: |-
@@ -358,6 +358,12 @@ commands:
           (or a mark) — added, changed, deleted, unchanged entries —
           and the change steps applied. JSON.
         parameters:
+          target:
+            help: |-
+              The test data tree (made by `aoex util testdata`)
+            type: string
+            value: TARGET
+            required: true
           since:
             help: |-
               Compare with this mark instead of the base (empty = the
@@ -365,12 +371,6 @@ commands:
             type: string
             value: MARK
             default: ''
-          target:
-            help: |-
-              The test data tree (made by `aoex util testdata`)
-            type: string
-            value: TARGET
-            required: true
   reset:
     about: Undo every change step of a test data tree — `reset testdata`
     compiled: true
@@ -427,24 +427,6 @@ commands:
             - edit testdata
             - prvd-snap
             - prvd-sbatch
-          description:
-            help: |-
-              What the policy is for — kept with it, shown by `get
-              policy`
-            type: string
-            value: DESCRIPTION
-          dry-run:
-            help: |-
-              true = a DRY RUN: the policy checked as a set checks it,
-              the version it would write and every parameter it would
-              change reported — nothing written (`--dry-run`,
-              `--dry-run true|false`)
-            type: enum
-            value: DRY_RUN
-            default: 'false'
-            possible_values:
-            - 'true'
-            - 'false'
           name:
             help: |-
               The policy's name (the next version is written; a set
@@ -457,19 +439,37 @@ commands:
             type: string
             value: NAME
             required: true
+          dry-run:
+            help: |-
+              true = a DRY RUN: the policy checked as a set checks it,
+              the version it would write and every parameter it would
+              change reported — nothing written (`--dry-run`,
+              `--dry-run true|false`)
+            type: enum
+            value: DRY_RUN
+            default: 'false'
+            possible_values:
+            - 'true'
+            - 'false'
+          description:
+            help: |-
+              What the policy is for — kept with it, shown by `get
+              policy`
+            type: string
+            value: DESCRIPTION
         by_command:
           assert:
             about: Assert on a field of a JSON document
             parameters:
-            - contains
-            - eq
-            - exists
             - file
+            - path
+            - eq
+            - ne
             - ge
             - le
+            - contains
             - len
-            - ne
-            - path
+            - exists
           change testdata:
             about: Apply one recorded change step of a delta to the tree
             parameters:
@@ -479,9 +479,9 @@ commands:
             about: |-
               Check that a package found exactly the changes made to the tree
             parameters:
+            - since
             - chain
             - package-id
-            - since
           edit testdata:
             about: Apply one edit step (1–10) to a scale tree
             parameters:
@@ -506,22 +506,22 @@ commands:
           testdata:
             about: Generate a test data tree whose LAYOUT the parameters define
             parameters:
-            - adopt
-            - clean
-            - depth
+            - scale
+            - size
             - files
+            - small-files
+            - mix
+            - size-distribution
+            - small-max
+            - medium-max
+            - depth
+            - seed
             - jobs
             - keep
-            - manifest
-            - medium-max
-            - mix
+            - clean
+            - adopt
             - need-free-gb
-            - scale
-            - seed
-            - size
-            - size-distribution
-            - small-files
-            - small-max
+            - manifest
           testdata chain:
             about: Build a real pkmg chain from a fresh fixture source
             parameters:
@@ -570,29 +570,30 @@ commands:
       minimal prot policy document).
     compiled: true
     parameters:
-      adopt:
+      target:
         help: |-
-          true = take the EXISTING tree at the target as the one
-          these parameters describe: its journalled change steps
-          undone where they can be, its current state the new
-          base, a manifest with these parameters. Nothing is
-          generated (a tree trimmed or grown by hand is reused as
-          it is)
+          Where the tree is written (a directory; its manifest
+          goes beside it)
         type: string
-        value: ADOPT
-        default: 'false'
-      clean:
+        value: TARGET
+        required: true
+      scale:
         help: |-
-          true = empty the target first
+          The every-type tree alone, at this scale: tiny (~40
+          files, a few KB) · small (~40 files, ~0.3 MB) · demo
+          (~55 files, ~3 MB) · big (~105 files, ~40 MB) — every
+          file type a filesystem has, no corpus, no manifest; its
+          edit steps are `edit testdata`. Only --seed and --clean
+          apply to it. Empty = a volume tree of --size
         type: string
-        value: CLEAN
-        default: 'false'
-      depth:
-        help: |-
-          The deep chain's levels (default 64)
-        type: string
-        value: DEPTH
+        value: SCALE
         default: ''
+      size:
+        help: |-
+          How large the tree is: 1G, 500M, 20G, 2GiB
+        type: string
+        value: SIZE
+        default: 1G
       files:
         help: |-
           About this many files in all; the small files are what
@@ -601,6 +602,58 @@ commands:
         type: string
         value: FILES
         default: ''
+      small-files:
+        help: |-
+          Exactly this many small files (instead of --files)
+        type: string
+        value: SMALL_FILES
+        default: ''
+      mix:
+        help: |-
+          Weigh the kinds: `KIND=W,…`, W multiplies the kind's
+          default amount (0 = none, 3 = three times as many). KIND
+          is an extension (csv, docx, sqlite, png …), a group
+          (text, source, binary, image, office, archive, database)
+          or a shape (sparse, empty, hardlink, symlink, names =
+          the long/unicode/special-character names, deep,
+          every-type)
+        type: string
+        value: MIX
+        default: ''
+      size-distribution:
+        help: |-
+          The shares of the bytes: `small=S,medium=M,large=L`
+          (normalized). Empty = the default split (large files
+          scale with --size, the small files are drawn up to 32K,
+          the medium files take the rest)
+        type: string
+        value: SIZE_DISTRIBUTION
+        default: ''
+      small-max:
+        help: |-
+          The largest a small file is drawn (4K, 16K; default 32K)
+        type: string
+        value: SMALL_MAX
+        default: ''
+      medium-max:
+        help: |-
+          The largest a medium file is drawn (2M, 32M; default
+          192M)
+        type: string
+        value: MEDIUM_MAX
+        default: ''
+      depth:
+        help: |-
+          The deep chain's levels (default 64)
+        type: string
+        value: DEPTH
+        default: ''
+      seed:
+        help: |-
+          The seed: the same seed and parameters, the same tree
+        type: string
+        value: SEED
+        default: '20260902'
       jobs:
         help: |-
           Writer processes (the tree does not depend on it;
@@ -616,31 +669,23 @@ commands:
         type: string
         value: KEEP
         default: 'false'
-      manifest:
+      clean:
         help: |-
-          The manifest (default: `<target>.manifest.json`)
+          true = empty the target first
         type: string
-        value: MANIFEST
-        default: ''
-      medium-max:
+        value: CLEAN
+        default: 'false'
+      adopt:
         help: |-
-          The largest a medium file is drawn (2M, 32M; default
-          192M)
+          true = take the EXISTING tree at the target as the one
+          these parameters describe: its journalled change steps
+          undone where they can be, its current state the new
+          base, a manifest with these parameters. Nothing is
+          generated (a tree trimmed or grown by hand is reused as
+          it is)
         type: string
-        value: MEDIUM_MAX
-        default: ''
-      mix:
-        help: |-
-          Weigh the kinds: `KIND=W,…`, W multiplies the kind's
-          default amount (0 = none, 3 = three times as many). KIND
-          is an extension (csv, docx, sqlite, png …), a group
-          (text, source, binary, image, office, archive, database)
-          or a shape (sparse, empty, hardlink, symlink, names =
-          the long/unicode/special-character names, deep,
-          every-type)
-        type: string
-        value: MIX
-        default: ''
+        value: ADOPT
+        default: 'false'
       need-free-gb:
         help: |-
           Refuse (exit 3) unless this many GB stay free beside the
@@ -649,57 +694,12 @@ commands:
         type: string
         value: NEED_FREE_GB
         default: ''
-      scale:
+      manifest:
         help: |-
-          The every-type tree alone, at this scale: tiny (~40
-          files, a few KB) · small (~40 files, ~0.3 MB) · demo
-          (~55 files, ~3 MB) · big (~105 files, ~40 MB) — every
-          file type a filesystem has, no corpus, no manifest; its
-          edit steps are `edit testdata`. Only --seed and --clean
-          apply to it. Empty = a volume tree of --size
+          The manifest (default: `<target>.manifest.json`)
         type: string
-        value: SCALE
+        value: MANIFEST
         default: ''
-      seed:
-        help: |-
-          The seed: the same seed and parameters, the same tree
-        type: string
-        value: SEED
-        default: '20260902'
-      size:
-        help: |-
-          How large the tree is: 1G, 500M, 20G, 2GiB
-        type: string
-        value: SIZE
-        default: 1G
-      size-distribution:
-        help: |-
-          The shares of the bytes: `small=S,medium=M,large=L`
-          (normalized). Empty = the default split (large files
-          scale with --size, the small files are drawn up to 32K,
-          the medium files take the rest)
-        type: string
-        value: SIZE_DISTRIBUTION
-        default: ''
-      small-files:
-        help: |-
-          Exactly this many small files (instead of --files)
-        type: string
-        value: SMALL_FILES
-        default: ''
-      small-max:
-        help: |-
-          The largest a small file is drawn (4K, 16K; default 32K)
-        type: string
-        value: SMALL_MAX
-        default: ''
-      target:
-        help: |-
-          Where the tree is written (a directory; its manifest
-          goes beside it)
-        type: string
-        value: TARGET
-        required: true
     commands:
       chain:
         about: Build a real pkmg chain from a fresh fixture source
@@ -746,6 +746,19 @@ commands:
           store; the file is what `aoex prot set policy --name N --file F`
           takes.
         parameters:
+          target:
+            help: |-
+              The policy file written (its directory created when
+              missing)
+            type: string
+            value: TARGET
+            required: true
+          name:
+            help: |-
+              The policy's name — its entry is `fs-<name>`
+            type: string
+            value: NAME
+            required: true
           entry-source:
             help: |-
               The entry's source (empty = `/srv/<name>`)
@@ -758,19 +771,6 @@ commands:
             type: string
             value: ENTRY_TARGET
             default: ''
-          name:
-            help: |-
-              The policy's name — its entry is `fs-<name>`
-            type: string
-            value: NAME
-            required: true
-          target:
-            help: |-
-              The policy file written (its directory created when
-              missing)
-            type: string
-            value: TARGET
-            required: true
       source:
         about: Write the standard fixture tree every pack scenario starts from
         about_long: |-

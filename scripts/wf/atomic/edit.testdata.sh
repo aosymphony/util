@@ -2,15 +2,15 @@
 # edit testdata.sh — standalone shell form of ../../../specs/run/wf/atomic/edit.testdata.yaml.
 # Apply one edit step (1–10) to a scale tree
 # 1 step(s).
-# Required (export as environment variables): EDIT_STEP, TARGET
+# Required (export as environment variables): TARGET, EDIT_STEP
 # Optional (--flag, or environment variable): --workflow, --workload,
 # --seed, --time-limit, --memory-limit
 # Generated from the wfen workflow by ao/gen-wf-scripts.py — edit the yaml.
 
 set -euo pipefail
 
-: "${EDIT_STEP:?required — set the EDIT_STEP environment variable}"
 : "${TARGET:?required — set the TARGET environment variable}"
+: "${EDIT_STEP:?required — set the EDIT_STEP environment variable}"
 
 WORKFLOW="${WORKFLOW:-wfen}"
 WORKLOAD="${WORKLOAD:-wlen}"
@@ -33,6 +33,6 @@ done
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
 log "Step 1/1: testdata"
-${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex util edit testdata --edit-step "${EDIT_STEP}" --seed "${SEED}" --target "${TARGET}"
+${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex util edit testdata --target "${TARGET}" --edit-step "${EDIT_STEP}" --seed "${SEED}"
 
 log "edit testdata complete."

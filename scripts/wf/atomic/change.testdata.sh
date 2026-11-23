@@ -2,15 +2,15 @@
 # change testdata.sh — standalone shell form of ../../../specs/run/wf/atomic/change.testdata.yaml.
 # Apply one recorded change step of a delta to the tree
 # 1 step(s).
-# Required (export as environment variables): DATA_STEP, TARGET
+# Required (export as environment variables): TARGET, DATA_STEP
 # Optional (--flag, or environment variable): --workflow, --workload,
 # --round, --time-limit, --memory-limit
 # Generated from the wfen workflow by ao/gen-wf-scripts.py — edit the yaml.
 
 set -euo pipefail
 
-: "${DATA_STEP:?required — set the DATA_STEP environment variable}"
 : "${TARGET:?required — set the TARGET environment variable}"
+: "${DATA_STEP:?required — set the DATA_STEP environment variable}"
 
 WORKFLOW="${WORKFLOW:-wfen}"
 WORKLOAD="${WORKLOAD:-wlen}"
@@ -33,6 +33,6 @@ done
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
 log "Step 1/1: testdata"
-${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex util change testdata --data-step "${DATA_STEP}" --round "${ROUND}" --target "${TARGET}"
+${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex util change testdata --target "${TARGET}" --data-step "${DATA_STEP}" --round "${ROUND}"
 
 log "change testdata complete."

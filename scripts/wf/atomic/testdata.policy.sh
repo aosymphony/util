@@ -2,15 +2,15 @@
 # testdata policy.sh — standalone shell form of ../../../specs/run/wf/atomic/testdata.policy.yaml.
 # Write a minimal valid prot policy document
 # 1 step(s).
-# Required (export as environment variables): NAME, TARGET
+# Required (export as environment variables): TARGET, NAME
 # Optional (--flag, or environment variable): --workflow, --workload,
 # --entry-source, --entry-target, --time-limit, --memory-limit
 # Generated from the wfen workflow by ao/gen-wf-scripts.py — edit the yaml.
 
 set -euo pipefail
 
-: "${NAME:?required — set the NAME environment variable}"
 : "${TARGET:?required — set the TARGET environment variable}"
+: "${NAME:?required — set the NAME environment variable}"
 
 WORKFLOW="${WORKFLOW:-wfen}"
 WORKLOAD="${WORKLOAD:-wlen}"
@@ -35,6 +35,6 @@ done
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
 log "Step 1/1: policy"
-${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex util testdata policy --entry-source "${ENTRY_SOURCE}" --entry-target "${ENTRY_TARGET}" --name "${NAME}" --target "${TARGET}"
+${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex util testdata policy --target "${TARGET}" --name "${NAME}" --entry-source "${ENTRY_SOURCE}" --entry-target "${ENTRY_TARGET}"
 
 log "testdata policy complete."

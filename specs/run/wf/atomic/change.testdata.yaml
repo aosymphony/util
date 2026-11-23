@@ -9,18 +9,18 @@ description: |-
   Apply one recorded change step of a delta to the tree
 runner: shell
 parameters:
-  DATA_STEP: {required: true}
   TARGET: {required: true}
+  DATA_STEP: {required: true}
 variables:
   WORKFLOW: 'wfen'  # wfen | queue — the workflow engine that runs this card
   WORKLOAD: 'wlen'  # wlen | slurm — the workload engine that places its work
+  TARGET: ''  # The test data tree (made by `aoex util testdata`)
   DATA_STEP: ''  # The change step: modify (files grow, symlinks retargeted) · add (a new directory of files) · delete · rename (a directory and files) · attrs (modes and mtimes)
   ROUND: ''  # The round of change steps (empty = 1): a later round changes paths no earlier round touched, with a seed and a later mtime of its own
-  TARGET: ''  # The test data tree (made by `aoex util testdata`)
   TIME_LIMIT: ''  # the step's time limit (90s, 30m, 2h); empty = none — wlen ends the step at it
   MEMORY_LIMIT: ''  # the step's memory limit (512MiB, 8GiB); empty = none
 tasks:
 - name: testdata
   command: >-
-    aoex util change testdata --data-step "${DATA_STEP}" --round "${ROUND}" --target "${TARGET}"
+    aoex util change testdata --target "${TARGET}" --data-step "${DATA_STEP}" --round "${ROUND}"
   constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}

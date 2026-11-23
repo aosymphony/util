@@ -9,18 +9,18 @@ description: |-
   Apply one edit step (1–10) to a scale tree
 runner: shell
 parameters:
-  EDIT_STEP: {required: true}
   TARGET: {required: true}
+  EDIT_STEP: {required: true}
 variables:
   WORKFLOW: 'wfen'  # wfen | queue — the workflow engine that runs this card
   WORKLOAD: 'wlen'  # wlen | slurm — the workload engine that places its work
+  TARGET: ''  # The scale tree (made by `aoex util testdata --scale …`)
   EDIT_STEP: ''  # The edit step, 1–10 (`testdata steps` lists them)
   SEED: '20260902'  # The seed the step draws from (empty = 20260902, the tree's default)
-  TARGET: ''  # The scale tree (made by `aoex util testdata --scale …`)
   TIME_LIMIT: ''  # the step's time limit (90s, 30m, 2h); empty = none — wlen ends the step at it
   MEMORY_LIMIT: ''  # the step's memory limit (512MiB, 8GiB); empty = none
 tasks:
 - name: testdata
   command: >-
-    aoex util edit testdata --edit-step "${EDIT_STEP}" --seed "${SEED}" --target "${TARGET}"
+    aoex util edit testdata --target "${TARGET}" --edit-step "${EDIT_STEP}" --seed "${SEED}"
   constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}

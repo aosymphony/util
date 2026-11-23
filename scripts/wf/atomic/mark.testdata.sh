@@ -2,15 +2,15 @@
 # mark testdata.sh — standalone shell form of ../../../specs/run/wf/atomic/mark.testdata.yaml.
 # Remember the tree's current state under a name
 # 1 step(s).
-# Required (export as environment variables): MARK, TARGET
+# Required (export as environment variables): TARGET, MARK
 # Optional (--flag, or environment variable): --workflow, --workload,
 # --time-limit, --memory-limit
 # Generated from the wfen workflow by ao/gen-wf-scripts.py — edit the yaml.
 
 set -euo pipefail
 
-: "${MARK:?required — set the MARK environment variable}"
 : "${TARGET:?required — set the TARGET environment variable}"
+: "${MARK:?required — set the MARK environment variable}"
 
 WORKFLOW="${WORKFLOW:-wfen}"
 WORKLOAD="${WORKLOAD:-wlen}"
@@ -31,6 +31,6 @@ done
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
 log "Step 1/1: testdata"
-${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex util mark testdata --name "${MARK}" --target "${TARGET}"
+${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex util mark testdata --target "${TARGET}" --name "${MARK}"
 
 log "mark testdata complete."

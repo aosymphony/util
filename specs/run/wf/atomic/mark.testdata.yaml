@@ -9,17 +9,17 @@ description: |-
   Remember the tree's current state under a name
 runner: shell
 parameters:
-  MARK: {required: true}
   TARGET: {required: true}
+  MARK: {required: true}
 variables:
   WORKFLOW: 'wfen'  # wfen | queue — the workflow engine that runs this card
   WORKLOAD: 'wlen'  # wlen | slurm — the workload engine that places its work
-  MARK: ''  # The mark's name (letters, digits, `.`, `_`, `-`)
   TARGET: ''  # The test data tree (made by `aoex util testdata`)
+  MARK: ''  # The mark's name (letters, digits, `.`, `_`, `-`)
   TIME_LIMIT: ''  # the step's time limit (90s, 30m, 2h); empty = none — wlen ends the step at it
   MEMORY_LIMIT: ''  # the step's memory limit (512MiB, 8GiB); empty = none
 tasks:
 - name: testdata
   command: >-
-    aoex util mark testdata --name "${MARK}" --target "${TARGET}"
+    aoex util mark testdata --target "${TARGET}" --name "${MARK}"
   constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}
