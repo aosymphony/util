@@ -1,0 +1,40 @@
+# AO example workflow — the example IS this file.
+# Run it with: scripts/aoex.sh util example gen-man
+#
+# `aoex util gen-man`: the roff man pages of the util CLI written to a
+# directory — the fleet's template gate reads the flags out of them to check
+# that a workflow step names flags the command really has.
+
+name: gen-man
+kind: atomic
+group: execute
+card: gen-man
+description: |-
+  The util CLI's man pages written to a scratch directory, one of them rendered and checked for its flags.
+runner: shell
+variables:
+  OUT: ''                 # --out: where the *.1 pages go (bound by the sandbox)
+  WORK: ''                # the run's scratch (bound by the sandbox)
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    OUT: $CASE_TMP/work/man
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+    HOME: $CASE_TMP/user
+    AO_SESSION_FILE: $CASE_TMP/no-session
+    AO_USERS_FILE: $CASE_TMP/no-accounts.toml
+    AO_ROLES_FILE: $CASE_TMP/no-roles.yaml
+tier: single
+tasks:
+- name: a-scratch-estate
+  command: >-
+    set -e; mkdir -p "${WORK}" "${AO_DATA}" "${HOME}" "${AO_HOME}"
+- name: gen-man
+  depends_on: [a-scratch-estate]
+  command: >-
+    aoex util gen-man --out "${OUT}" && ls "${OUT}" | head -20
+- name: the-flags-are-there
+  depends_on: [gen-man]
+  command: >-
+    f=$(ls "${OUT}"/*assert*.1 | head -1) && test -n "$f" && grep -q 'contains' "$f" && echo "$f names --contains"

@@ -1,0 +1,65 @@
+# AO example workflow — the example IS this file.
+# Run it with: scripts/aoex.sh util example prvd-stand-ins
+#
+# The provider STAND-INS a scenario uses where no real one is: `aoex util
+# prvd-snap` is a snapshot provider that snapshots by copying (create,
+# snapdiff, release; its store is AO_PRVD_SNAP_STORE), `aoex util
+# prvd-sbatch` is Slurm's sbatch that runs the batch script locally (every
+# array task in turn) and prints a job id.
+
+name: prvd-stand-ins
+kind: atomic
+group: execute
+card: prvd-snap
+description: |-
+  Two snapshots by copying and the snapdiff between them, a snapshot released; a Slurm array job run locally by the sbatch stand-in, a failing task exits 1.
+runner: shell
+variables:
+  AO_PRVD_SNAP_STORE: ''  # the stand-in's snapshot store (bound by the sandbox)
+  ARRAY: '0-2%2'          # sbatch --array: tasks 0..2, two at a time
+  WORK: ''                # the run's scratch (bound by the sandbox)
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_PRVD_SNAP_STORE: $CASE_TMP/snapshots
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+    HOME: $CASE_TMP/user
+    AO_SESSION_FILE: $CASE_TMP/no-session
+    AO_USERS_FILE: $CASE_TMP/no-accounts.toml
+    AO_ROLES_FILE: $CASE_TMP/no-roles.yaml
+  dirs: ['$AO_PRVD_SNAP_STORE']
+tier: single
+tasks:
+- name: a-scratch-estate
+  command: >-
+    set -e; mkdir -p "${WORK}" "${AO_DATA}" "${HOME}" "${AO_HOME}"
+- name: two-snapshots
+  depends_on: [a-scratch-estate]
+  command: >-
+    set -e; mkdir -p "${WORK}/data"; echo one > "${WORK}/data/a.txt";
+    aoex util prvd-snap create fake --source "${WORK}/data" -o "${WORK}/s1.json";
+    echo two > "${WORK}/data/a.txt"; echo new > "${WORK}/data/b.txt";
+    aoex util prvd-snap create fake --source "${WORK}/data" -o "${WORK}/s2.json"; cat "${WORK}/s2.json"
+- name: snapdiff
+  depends_on: [two-snapshots]
+  # + added, M changed, - deleted
+  command: >-
+    aoex util prvd-snap supports-snapdiff fake &&
+    p=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["snapshot_id"])' "${WORK}/s1.json") &&
+    c=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["snapshot_id"])' "${WORK}/s2.json") &&
+    aoex util prvd-snap snapdiff fake --prev "$p" --curr "$c" | tee "${WORK}/diff.txt" && grep -q '^+.*b.txt' "${WORK}/diff.txt" && grep -q '^M.*a.txt' "${WORK}/diff.txt"
+- name: release
+  depends_on: [snapdiff]
+  command: >-
+    aoex util prvd-snap release fake --source "${WORK}/s1.json" && aoex util prvd-snap release fake --source "${WORK}/s1.json"
+- name: sbatch-array
+  depends_on: [a-scratch-estate]
+  command: >-
+    printf '#!/bin/sh\necho "task ${SLURM_ARRAY_TASK_ID:-none} on 192.0.2.20"\n' > "${WORK}/job.sh" &&
+    id=$(aoex util prvd-sbatch --array="${ARRAY}" "${WORK}/job.sh") && echo "job id $id" && test -n "$id"
+- name: a-failing-task
+  depends_on: [a-scratch-estate]
+  command: >-
+    printf '#!/bin/sh\ntest "$SLURM_ARRAY_TASK_ID" != 1\n' > "${WORK}/fail.sh";
+    rc=0; aoex util prvd-sbatch --array=0-2 "${WORK}/fail.sh" || rc=$?; test "$rc" -eq 1

@@ -1,0 +1,48 @@
+# AO example workflow — the example IS this file.
+# Run it with: scripts/aoex.sh util example testdata-fixtures
+#
+# The scenarios' fixtures as commands: `testdata source` writes the
+# three-file tree every pack scenario starts from (the same bytes every
+# time), `testdata policy` a minimal prot policy document, and `testdata
+# chain` packs the source into a real pkmg chain — that step needs the pkmg
+# family and SKIPs without it.
+
+name: testdata-fixtures
+kind: atomic
+group: execute
+card: testdata source
+description: |-
+  The standard three-file source (deterministic), a minimal prot policy document, and a real pkmg chain packed from the source (SKIP without pkmg).
+runner: shell
+variables:
+  POLICY_NAME: nightly    # --name of the policy document: its entry is fs-nightly
+  WORK: ''                # the run's scratch (bound by the sandbox)
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+    HOME: $CASE_TMP/user
+    AO_SESSION_FILE: $CASE_TMP/no-session
+    AO_USERS_FILE: $CASE_TMP/no-accounts.toml
+    AO_ROLES_FILE: $CASE_TMP/no-roles.yaml
+tier: single
+tasks:
+- name: a-scratch-estate
+  command: >-
+    set -e; mkdir -p "${WORK}" "${AO_DATA}" "${HOME}" "${AO_HOME}"
+- name: testdata-source
+  depends_on: [a-scratch-estate]
+  command: >-
+    aoex util testdata source --target "${WORK}/src" && find "${WORK}/src" -type f | sort &&
+    sha256sum "${WORK}/src/readme.txt" > "${WORK}/sum" && aoex util testdata source --target "${WORK}/src" && sha256sum -c "${WORK}/sum"
+- name: testdata-policy
+  depends_on: [a-scratch-estate]
+  command: >-
+    aoex util testdata policy --target "${WORK}/policy.yaml" --name "${POLICY_NAME}" --entry-source "${WORK}/src" --entry-target "${WORK}/chain" &&
+    cat "${WORK}/policy.yaml" && grep -q "fs-${POLICY_NAME}" "${WORK}/policy.yaml"
+- name: testdata-chain
+  depends_on: [testdata-source]
+  command: >-
+    command -v aoex-pkmg > /dev/null || { echo "SKIP: the pkmg family (aoex-pkmg) is not installed"; exit 77; };
+    aoex util testdata chain --source "${WORK}/chain-src" --target "${WORK}/chain" && ls "${WORK}/chain"

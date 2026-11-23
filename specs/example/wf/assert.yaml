@@ -1,0 +1,57 @@
+# AO example workflow — the example IS this file.
+# Run it with: scripts/aoex.sh util example assert
+#
+# `aoex util assert`: one check on one field of a JSON document — what every
+# scenario step uses instead of a jq one-liner. `--path` is dotted with array
+# indices (`hosts.0.addr`); `--eq` compares as text, `--ge`/`--le` as
+# numbers, `--len` counts an array, `--contains` looks into text,
+# `--exists false` wants the field absent. A failed check exits 1 and says
+# what it found.
+
+name: assert
+kind: atomic
+group: execute
+card: assert
+description: |-
+  Checks on a JSON document: equality, a numeric range, a length, a substring, presence and absence, stdin; a failed check exits 1.
+runner: shell
+variables:
+  WORK: ''                # the run's scratch (bound by the sandbox)
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+    HOME: $CASE_TMP/user
+    AO_SESSION_FILE: $CASE_TMP/no-session
+    AO_USERS_FILE: $CASE_TMP/no-accounts.toml
+    AO_ROLES_FILE: $CASE_TMP/no-roles.yaml
+tier: single
+tasks:
+- name: a-scratch-estate
+  command: >-
+    set -e; mkdir -p "${WORK}" "${AO_DATA}" "${HOME}" "${AO_HOME}"
+- name: a-document
+  depends_on: [a-scratch-estate]
+  command: >-
+    printf '%s' '{"name": "web-1", "ok": true, "hosts": [{"addr": "192.0.2.10", "port": 443}, {"addr": "192.0.2.11", "port": 8443}], "url": "https://www.example.org/status"}'
+    > "${WORK}/doc.json"
+- name: equal-range-length
+  depends_on: [a-document]
+  command: >-
+    aoex util assert --file "${WORK}/doc.json" --path name --eq web-1 &&
+    aoex util assert --file "${WORK}/doc.json" --path ok --eq true &&
+    aoex util assert --file "${WORK}/doc.json" --path hosts.1.port --ge 1024 --le 65535 &&
+    aoex util assert --file "${WORK}/doc.json" --path hosts --len 2
+- name: contains-exists-stdin
+  depends_on: [a-document]
+  command: >-
+    aoex util assert --file "${WORK}/doc.json" --path url --contains example.org &&
+    aoex util assert --file "${WORK}/doc.json" --path hosts.0.addr --exists true &&
+    aoex util assert --file "${WORK}/doc.json" --path owner --exists false &&
+    cat "${WORK}/doc.json" | aoex util assert --file - --path hosts.0.addr --ne 192.0.2.99
+- name: a-failed-check
+  depends_on: [a-document]
+  command: >-
+    rc=0; aoex util assert --file "${WORK}/doc.json" --path hosts.0.port --eq 80 > "${WORK}/fail.txt" 2>&1 || rc=$?;
+    cat "${WORK}/fail.txt"; test "$rc" -eq 1

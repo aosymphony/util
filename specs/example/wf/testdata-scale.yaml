@@ -1,0 +1,58 @@
+# AO example workflow — the example IS this file.
+# Run it with: scripts/aoex.sh util example testdata-scale
+#
+# `aoex util testdata --scale`: the EVERY-TYPE tree alone — every shape a
+# filesystem has (relative, absolute and dangling symlinks, hard links, a
+# fifo, sparse files, setuid/sticky bits, xattrs, unicode and 200-character
+# names, deep paths) in a few dozen files. The same seed makes the same tree.
+# `testdata steps` lists its ten edit steps, `edit testdata` applies one.
+
+name: testdata-scale
+kind: atomic
+group: execute
+card: testdata
+description: |-
+  The every-type tree at scale tiny, made twice from one seed (the same tree), its edit steps listed and one applied; an out-of-range step refused.
+runner: shell
+variables:
+  SCALE: tiny             # --scale: tiny · small · demo · big
+  SEED: '7'               # --seed: the same seed, the same tree
+  EDIT_STEP: '3'          # --edit-step: which of the ten edit steps (3 = a move)
+  WORK: ''                # the run's scratch (bound by the sandbox)
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+    HOME: $CASE_TMP/user
+    AO_SESSION_FILE: $CASE_TMP/no-session
+    AO_USERS_FILE: $CASE_TMP/no-accounts.toml
+    AO_ROLES_FILE: $CASE_TMP/no-roles.yaml
+tier: single
+tasks:
+- name: a-scratch-estate
+  command: >-
+    set -e; mkdir -p "${WORK}" "${AO_DATA}" "${HOME}" "${AO_HOME}"
+- name: the-tree
+  depends_on: [a-scratch-estate]
+  command: >-
+    aoex util testdata --target "${WORK}/tiny" --scale "${SCALE}" --seed "${SEED}" --clean true &&
+    find "${WORK}/tiny" | wc -l && test -f "${WORK}/tiny/config/app.yaml"
+- name: the-same-seed-the-same-tree
+  depends_on: [the-tree]
+  command: >-
+    aoex util testdata --target "${WORK}/again" --scale "${SCALE}" --seed "${SEED}" --clean true > /dev/null &&
+    for d in tiny again; do (cd "${WORK}/$d" && find . -type f -print0 | sort -z | xargs -0 sha256sum) > "${WORK}/$d.sums"; done &&
+    cmp "${WORK}/tiny.sums" "${WORK}/again.sums" && echo "the same $(wc -l < "${WORK}/tiny.sums") regular files, byte for byte"
+- name: the-edit-steps
+  depends_on: [the-tree]
+  command: >-
+    aoex util testdata steps
+- name: edit-testdata
+  depends_on: [the-same-seed-the-same-tree, the-edit-steps]
+  command: >-
+    aoex util edit testdata --target "${WORK}/tiny" --edit-step "${EDIT_STEP}" | tee "${WORK}/edit.txt" && grep -q "step ${EDIT_STEP}" "${WORK}/edit.txt"
+- name: a-step-out-of-range
+  depends_on: [edit-testdata]
+  command: >-
+    rc=0; aoex util edit testdata --target "${WORK}/tiny" --edit-step 11 || rc=$?; test "$rc" -eq 2

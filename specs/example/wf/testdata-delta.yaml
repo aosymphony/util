@@ -1,0 +1,63 @@
+# AO example workflow — the example IS this file.
+# Run it with: scripts/aoex.sh util example testdata-delta
+#
+# A VOLUME test data tree and the delta a crawl must find: `aoex util
+# testdata` writes a tree of `--size` bytes with its manifest; `change
+# testdata` applies one recorded change step (modify, add, delete, rename,
+# attrs) and journals it; `report testdata` counts what a crawl diff must
+# find; `mark testdata` remembers a state, `report --since` counts from it;
+# `reset testdata` undoes every step — the base again.
+
+name: testdata-delta
+kind: atomic
+group: execute
+card: change testdata
+description: |-
+  A 20 MB tree with its manifest, a round of five change steps, the report of what a crawl must find, a mark and a second round, the reset to the base.
+runner: shell
+variables:
+  SIZE: 20M               # --size: how large the tree is
+  SEED: '11'              # --seed: the same seed, the same tree
+  MARK: round-1           # --name of the mark between the rounds
+  WORK: ''                # the run's scratch (bound by the sandbox)
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+    HOME: $CASE_TMP/user
+    AO_SESSION_FILE: $CASE_TMP/no-session
+    AO_USERS_FILE: $CASE_TMP/no-accounts.toml
+    AO_ROLES_FILE: $CASE_TMP/no-roles.yaml
+tier: single
+tasks:
+- name: a-scratch-estate
+  command: >-
+    set -e; mkdir -p "${WORK}" "${AO_DATA}" "${HOME}" "${AO_HOME}"
+- name: the-tree
+  depends_on: [a-scratch-estate]
+  command: >-
+    aoex util testdata --target "${WORK}/src" --size "${SIZE}" --seed "${SEED}" --jobs 2 > /dev/null &&
+    test -f "${WORK}/src.manifest.json" && du -sh "${WORK}/src"
+- name: round-1
+  depends_on: [the-tree]
+  command: >-
+    for s in modify add delete rename attrs; do aoex util change testdata --target "${WORK}/src" --data-step $s --round 1 || exit 1; done
+- name: report
+  depends_on: [round-1]
+  command: >-
+    aoex util report testdata --target "${WORK}/src" | tee "${WORK}/r1.json" &&
+    aoex util assert --file "${WORK}/r1.json" --path added --ge 1 && aoex util assert --file "${WORK}/r1.json" --path steps --len 5
+- name: mark-and-round-2
+  depends_on: [report]
+  command: >-
+    aoex util mark testdata --target "${WORK}/src" --name "${MARK}" &&
+    aoex util change testdata --target "${WORK}/src" --data-step add --round 2 &&
+    aoex util report testdata --target "${WORK}/src" --since "${MARK}" > "${WORK}/r2.json" &&
+    aoex util assert --file "${WORK}/r2.json" --path since --eq "${MARK}"
+- name: reset
+  depends_on: [mark-and-round-2]
+  command: >-
+    aoex util reset testdata --target "${WORK}/src" > /dev/null &&
+    aoex util report testdata --target "${WORK}/src" > "${WORK}/base.json" &&
+    aoex util assert --file "${WORK}/base.json" --path added --eq 0 && aoex util assert --file "${WORK}/base.json" --path deleted --eq 0
