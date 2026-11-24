@@ -1314,6 +1314,7 @@ mod tests {
         }
     }
 
+    // tests: assert
     #[test]
     fn dotted_path_walks_objects_and_array_indices() {
         let d = json!({"a": {"b": [10, 20, {"c": "hit"}]}});
@@ -1324,6 +1325,7 @@ mod tests {
         assert!(lookup(&d, "").is_some());
     }
 
+    // tests: assert
     #[test]
     fn scalars_render_as_a_caller_would_type_them() {
         // A string unquoted so `--eq 1` works; a bool and a number
@@ -1484,6 +1486,7 @@ mod tests {
         d
     }
 
+    // tests: testdata source
     #[test]
     fn source_is_the_same_three_files_every_time() {
         let d = scratch("source");
@@ -1587,6 +1590,7 @@ mod tests {
         std::fs::remove_dir_all(&d).unwrap();
     }
 
+    // tests: prvd-sbatch, prvd-snap
     #[test]
     fn prvd_passes_the_external_programs_arguments_as_they_are() {
         // sbatch's own flags (`--array=…`, `--dependency=…`) and snap's
@@ -1602,6 +1606,7 @@ mod tests {
         assert!(PRVD_SBATCH.starts_with("#!/bin/sh") && PRVD_SBATCH.contains("SLURM_ARRAY_TASK_ID"));
     }
 
+    // tests: check testdata
     #[test]
     fn check_reads_the_recorded_diff_from_the_package_report() {
         let rep = json!({"package_id": "2", "delta": true, "diff": {"added": 24, "changed": 74, "deleted": 21, "unchanged": 4800}});
@@ -1628,6 +1633,7 @@ mod tests {
     /// let another reach a real `aoex`.
     static ENV: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
+    // tests: check testdata
     #[test]
     fn check_says_why_when_the_report_cannot_run() {
         let _env = ENV.lock().unwrap_or_else(|e| e.into_inner());
@@ -1637,6 +1643,7 @@ mod tests {
         assert!(e.contains("pkmg report"), "{e}");
     }
 
+    // tests: assert
     #[test]
     fn exists_distinguishes_absent_from_present_and_null() {
         let d = json!({"present": null});
