@@ -1,0 +1,61 @@
+# AO workflow — scenario: standins
+#
+# THE WHOLE SCENARIO (doctrine: ao-pkmg wf/pack-verify-unpack.yaml).
+# The stand-ins for external programs the `-fake` scenarios of the fleet run
+# against: `prvd-snap` (a snapshot provider: create, supports-snapdiff,
+# snapdiff, release) and `prvd-sbatch` (Slurm's sbatch: an --array submission
+# runs every task with SLURM_ARRAY_TASK_ID, anything else runs once; a job id
+# is printed; a failing batch script fails the submission).
+name: standins
+description: |-
+  Scenario: the stand-ins prvd-snap (create two snapshots, snapdiff names the added, changed and deleted file, release removes one) and prvd-sbatch (array tasks 0..2 and a single job run, a failing script exits 1).
+runner: shell
+variables:
+  WORK: ''        # the tree, the snapshot store, the batch scripts. Required.
+  SCRATCH: ''     # captured answers. Required.
+sandbox:
+  env:
+    AO_PRVD_SNAP_STORE: $CASE_TMP/snaps
+  dirs: ['$WORK', '$CASE_TMP/snaps']
+tier: single
+tasks:
+- name: snap-create-diff-release
+  command: >-
+    mkdir -p "${WORK}"/tree && echo one > "${WORK}"/tree/keep && echo two > "${WORK}"/tree/change && echo three > "${WORK}"/tree/drop
+    && aoex util prvd-snap create fake --source "${WORK}"/tree -o "${SCRATCH}"/a.json
+    && aoex util assert --file "${SCRATCH}"/a.json --path provider --eq fake
+    && echo changed > "${WORK}"/tree/change && rm "${WORK}"/tree/drop && echo new > "${WORK}"/tree/added
+    && sleep 0.01
+    && aoex util prvd-snap create fake --source "${WORK}"/tree -o "${SCRATCH}"/b.json
+    && A=$(python3 -c "import json; print(json.load(open('${SCRATCH}/a.json'))['snapshot_id'])")
+    && B=$(python3 -c "import json; print(json.load(open('${SCRATCH}/b.json'))['snapshot_id'])")
+    && aoex util prvd-snap snapdiff fake --prev "$A" --curr "$B" | sort > "${SCRATCH}"/diff.txt
+    && printf '+\tadded\n-\tdrop\nM\tchange\n' | sort | diff - "${SCRATCH}"/diff.txt
+    && aoex util prvd-snap release --source "${SCRATCH}"/a.json
+    && test ! -e "$(python3 -c "import json; print(json.load(open('${SCRATCH}/a.json'))['path'])")"
+    && test -d "$(python3 -c "import json; print(json.load(open('${SCRATCH}/b.json'))['path'])")"
+- name: snap-says-what-it-supports
+  command: >-
+    aoex util prvd-snap supports-snapdiff fake
+    && ! aoex util prvd-snap supports-snapdiff zfs
+    && ! aoex util prvd-snap snapdiff fake --prev fake@0 --curr fake@1 2> "${SCRATCH}"/unknown.err
+    && grep -q 'unknown snapshot name' "${SCRATCH}"/unknown.err
+- name: sbatch-runs-an-array-and-a-single-job
+  command: >-
+    printf 'echo "task ${SLURM_ARRAY_TASK_ID:-single}" >> "%s"/ran\n' "${WORK}" > "${WORK}"/job.sh
+    && test "$(aoex util prvd-sbatch --parsable --array=0-2%1 --job-name=x "${WORK}"/job.sh 2>/dev/null)" = 1000
+    && printf 'task 0\ntask 1\ntask 2\n' | diff - "${WORK}"/ran
+    && test "$(aoex util prvd-sbatch --parsable --dependency=afterok:1000 "${WORK}"/job.sh 2>/dev/null)" = 1000
+    && test "$(tail -1 "${WORK}"/ran)" = 'task single'
+- name: sbatch-fails-with-its-script
+  command: >-
+    echo 'exit 3' > "${WORK}"/bad.sh
+    && { rc=0; aoex util prvd-sbatch --array=0-1 "${WORK}"/bad.sh > "${SCRATCH}"/bad.out 2>&1 || rc=$?; test "$rc" -eq 1; }
+    && ! grep -q 1000 "${SCRATCH}"/bad.out
+edges:
+- from: snap-create-diff-release
+  to: snap-says-what-it-supports
+- from: snap-says-what-it-supports
+  to: sbatch-runs-an-array-and-a-single-job
+- from: sbatch-runs-an-array-and-a-single-job
+  to: sbatch-fails-with-its-script
