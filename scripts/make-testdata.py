@@ -1374,6 +1374,8 @@ def exec_item(v: "Volume", it) -> int:
             u = uuid.UUID(int=random.Random(f"{v.seed}:uuid:{rel}").getrandbits(128), version=4)
             _subprocess.run([mkfs, "-q", "-f", "-L", "demo-vm", "-m", f"uuid={u}", str(p)], check=True,
                             stdout=_subprocess.DEVNULL)
+            if not _xfs_reproducible(p):
+                v.notes.add("no xfs_db: the vm disk image carries mkfs's clock (the same seed gives another image)")
             v.written += n
             v._done(p, mode)
         else:
@@ -1402,6 +1404,29 @@ def _worker_init(root: str, seed: int):
 def _worker_run(batch):
     n = sum(exec_item(_WORKER, it) for it in batch)
     return n, len(batch), sorted(_WORKER.notes)
+
+
+def _xfs_reproducible(p: pathlib.Path) -> bool:
+    """THE SAME SEED, THE SAME IMAGE: mkfs.xfs stamps every inode of the
+    first chunk with the clock (atime, mtime, ctime, crtime) and a random
+    generation number — two runs, or the trees of six workers against one,
+    never matched. Those fields of the 64 inodes from the root on are set to
+    0 (xfs_db rewrites each inode's CRC). False where xfs_db is not there."""
+    xdb = _shutil.which("xfs_db")
+    if not xdb:
+        return False
+    out = _subprocess.run([xdb, "-r", "-c", "sb 0", "-c", "p rootino", str(p)], capture_output=True, text=True)
+    try:
+        root = int(out.stdout.split("=")[1])
+    except (IndexError, ValueError):
+        return False
+    args = [xdb, "-x"]
+    for ino in range(root, root + 64):
+        args += ["-c", f"inode {ino}", "-c", "write -d core.gen 0"]
+        for t in ("core.atime", "core.mtime", "core.ctime", "v3.crtime"):
+            args += ["-c", f"write -d {t}.sec 0", "-c", f"write -d {t}.nsec 0"]
+    args.append(str(p))
+    return _subprocess.run(args, stdout=_subprocess.DEVNULL, stderr=_subprocess.DEVNULL).returncode == 0
 
 
 def build_volume(S: pathlib.Path, total: int, seed: int, small_files: int, jobs: int, say,
