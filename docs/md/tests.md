@@ -47,16 +47,22 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | integration | `crwl:bounded-crawl` (bounded-crawl) | exit | pack's crawl spilling 1 000-row runs writes the same files-meta and rows as one held run |
 | `assert` | integration | `disc:asset-lifecycle` (asset-lifecycle) | exit | asset register CRUD — idempotent apply, sorted/filtered list, path-separator identifiers, structured 404/422. |
 | `assert` | integration | `disc:classify` (classify) | exit | source classification — a local dir is a directory of its mount with fstype + subpath |
+| `assert` | integration | `disc:estate-reports` (estate-reports) | exit | aoex disc completeness scores a saved result |
 | `assert` | integration | `disc:export-cmdb-apply` (export-cmdb-apply) | exit | export cmdb --apply — identification by correlation_id and reconciliation (upsert / create / update) against a Table API stand-in. |
 | `assert` | integration | `disc:export-estate` (export-estate) | exit | cmdb + graph exporters — mappings, formats, orphan/ unmapped handling, structured errors. |
+| `assert` | integration | `disc:fabric-discover` (fabric-discover) | exit | aoex disc discover fabric ib discover and ports, nvme-of discover, gpu topology and roce discover against stand-ins of ibstat, nvme and nvidia-smi — the assets and edges counted, streamed into a ONE store |
+| `assert` | integration | `disc:host-discovery` (host-discovery) | exit | aoex disc discover blk devices, network arp dump, fabric roce discover, storage fabric topology and the fs walk tools against this host's real lsblk, kernel tables, sysfs and file system — each compared with what the ho… |
 | `assert` | integration | `disc:inventory-ssh` (inventory-ssh) | exit | host inventory (os-release, kernel, rpm / dpkg) locally and over a real ssh session to a private sshd on localhost. |
 | `assert` | integration | `disc:reachable` (reachable) | exit | the reachable primitive — local path reachable, declared NFS on a local mount unreachable, missing path unreachable. |
 | `assert` | integration | `disc:run-records` (run-records) | exit | run-record store — zero-not-error, enumeration + skip, agent/human get, 404/422/500 guards. |
 | `assert` | integration | `disc:run-start` (run-start) | exit | the scan backend — a plan runs, the record lands in the run store, history serves it, input guards hold. |
+| `assert` | integration | `disc:storage-objstor-data` (storage-objstor-data) | exit | aoex disc discover blk devices, facts, objstor rgw buckets and users and data db oracle against stand-ins and fixtures, their assets read back |
 | `assert` | integration | `dmsp:capture-scans` (capture-scans) | exit | capture a scan folder — OCR (a stand-in), rules, the files moved away, the recognised text searchable, a re-drop deduplicated. |
 | `assert` | integration | `dmsp:capture-share` (capture-share) | exit | capture a share through the crawler, classified by rules |
 | `assert` | integration | `dmsp:doc-lifecycle` (doc-lifecycle) | exit | define a library and a type, create a document, check it out and in, search it, get an old version back, verify the audit trail and catch a tampered one. |
+| `assert` | integration | `dmsp:doc-verbs` (doc-verbs) | exit | aoex dmsp list libraries and types, cancel-checkout, doc history, restore doc, doc edit-url, render, decide-review, withdraw doc and register doc from a git-backed library — each with its refusal |
 | `assert` | integration | `dmsp:review-four-eyes` (review-four-eyes) | exit | submit a draft, the workflow engine asks an approver, a second person releases it as 1.0 |
+| `assert` | integration | `dmsp:serve-stress` (serve-stress) | exit | aoex dmsp serve answers its REST API while 12 parallel writers create documents and 16 readers ask it — no document lost, every id its own, the audit chain of the library unbroken, the daemon stopped cleanly. |
 | `assert` | integration | `emit:dry-run` (dry-run) | exit | --dry-run for live-target (calls planned, none sent), asset-graph, pkmg-archive, the restore path and the package fan-out — structured, nothing written. |
 | `assert` | integration | `emit:list` (list) | exit | the emit target registry lists pairs, with at least one fully wired vendor. |
 | `assert` | integration | `emit:package-policy` (package-policy) | exit | emit package under a satisfiable policy — digits enforced, policy echoed, rule-0 verify implied. |
@@ -64,34 +70,45 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | integration | `emit:resume-rate` (resume-rate) | exit | resume an interrupted live-target write and an interrupted package fan-out from their per-target journals |
 | `assert` | integration | `emit:write-asset-graph` (write-asset-graph) | exit | asset-graph writer — sandboxed store, report echo, latest link, cat_required. |
 | `assert` | integration | `emit:write-stream` (write-stream) | exit | pkmg unpack → stream → emit write --target fs:<dir> |
+| `assert` | integration | `iclc:cards-under-the-engine` (cards-under-the-engine) | exit | the cards content, binding, errata, patch and access run as commands under the workflow engine and leave the same store as the compiled commands |
 | `assert` | integration | `iclc:content-lifecycle` (content-lifecycle) | exit | define repositories, a view and a dev → test path |
 | `assert` | integration | `iclc:host-compliance` (host-compliance) | exit | collect this host's inventory through disc, judge errata built from its real bash version (applies / installed / not relevant), and the compliance report per host and per content view, with CVE ids. |
+| `assert` | integration | `iclc:katello-stand-in` (katello-stand-in) | exit | export a Katello organisation (stand-in Foreman/Katello API v2) as ICLC's model, import it live and from the export file, then sync, publish, promote, define an activation key, place a host and install errata through re… |
 | `assert` | integration | `iclc:rollout-parallel` (rollout-parallel) | exit | the rollout card patches four hosts (three over ssh to a private sshd, one local) in parallel under a limit of 2, placed by wlen |
 | `assert` | integration | `icsv:service-catalogue` (service-catalogue) | exit | define service (owner, stage, ifsv's levels and CIs as references), the refusals, list, show, lifecycle moves and retire. |
 | `assert` | integration | `mftr:audit-chain` (audit-chain) | exit | partner ops append to the audit log |
 | `assert` | integration | `mftr:not-wired-contract` (not-wired-contract) | exit | transfer definition/partner/audit stubs refuse with structured E501 naming the real surface |
+| `assert` | integration | `mftr:not-wired-verbs` (not-wired-verbs) | exit | the twelve declared-but-not-wired transfer verbs (partner add, remove and test, transfer delete, run and status, audit query, recv and send over OFTP2, PeSIT and Connect:Direct) each refuse with a structured E501 naming… |
 | `assert` | integration | `mftr:partner-guards` (partner-guards) | exit | partner-register guards — 404/422/state filter, agent-mode reports, deep links, machine help. |
+| `assert` | integration | `mftr:partner-keys-tokens` (partner-keys-tokens) | exit | aoex mftr publish-key partner stores a partner's key under its type with our fingerprint, one per type |
 | `assert` | integration | `mftr:partner-lifecycle` (partner-lifecycle) | exit | partner onboard → suspend → resume → rotate-key → offboard over a sandboxed KV, states and secret generations asserted at each step. |
+| `assert` | integration | `mftr:self-service-catalog` (self-service-catalog) | exit | aoex mftr transfer self-service list shows a role its catalog items, describe one item's inputs, submit validates and builds a request (auto-approved or pending), status names the api-server route it waits for |
 | `assert` | integration | `mftr:transfer-governance` (transfer-governance) | exit | refused, failed and bad-key transfers are all audited under one request id each |
 | `assert` | integration | `micv:cutover-ladder` (cutover-ladder) | exit | the cutover phase engine — inert gate, driverless E501, order gate, and the exec-driven ladder to completed. |
 | `assert` | integration | `micv:plan-lifecycle` (plan-lifecycle) | exit | cutover plan round trip — create with derived id, list, get, status, delete. |
+| `assert` | integration | `micv:rollback` (rollback) | exit | micv rollback phase — refused for an inert plan, before the switch and for no plan |
 | `assert` | integration | `micv:subcommand-cards` (subcommand-cards) | exit | the plans' and the phases' atomic cards dispatch to their compiled commands |
 | `assert` | integration | `micv:user-exits` (user-exits) | exit | user exits on micv — the declared points listed, a before exit vetoes a switch phase (exit 4, MICV8110E, the plan stays drained), an after exit runs status plan of the plan switched. |
 | `assert` | integration | `migr:catalog` (catalog) | exit | the migration catalog — list names the bindings and the step workflows, get returns the pair's shape, render emits the run invocations. |
 | `assert` | integration | `migr:not-wired-contract` (not-wired-contract) | exit | plan risk answers E501 not_yet_wired with a hint. |
+| `assert` | integration | `migr:plan-catalog-slurm-words` (plan-catalog-slurm-words) | exit | set plan along the lifecycle and its refusals, plan and plan risk, the catalog card's subcommands, verify slurm's gate, the words slurm and cutover. |
 | `assert` | integration | `migr:plan-guards` (plan-guards) | exit | plan-store guard rails — id derivation, E404/E409/escape, silent skip, deep link, validate quartet. |
 | `assert` | integration | `migr:plan-lifecycle` (plan-lifecycle) | exit | create plan → list → get → delete over a sandboxed store, with the E404 contract on a missing plan. |
 | `assert` | integration | `migr:subcommand-cards` (subcommand-cards) | exit | the plan/catalog/slurm SUBCOMMAND cards dispatch to their compiled subcommands |
 | `assert` | integration | `migr:wf-run` (wf-run) | exit | list catalogs sees the step workflow, run --kind fs executes it (marker written by the step exists). |
+| `assert` | integration | `mntc:cards-codes-plans` (cards-codes-plans) | exit | mntc list cards, show card, update card, delete card (refused while a plan names it), show plan, define code and list codes, with their refusals |
 | `assert` | integration | `mntc:company-catalogue` (company-catalogue) | exit | a company type's plant built by plnt, its recurring work adopted by mntc, its first orders raised in work |
 | `assert` | integration | `mntc:preventive-maintenance` (preventive-maintenance) | exit | a maintenance plan on a plnt position raises its orders in work when due — anchor, interval, open order, dry run, meter — and the four eyes close in work between them. |
+| `assert` | integration | `obsv:alerts` (alerts) | exit | aoex obsv list alerts, ack alert, evaluate alerts and correlate alerts against a stubbed alert manager and metric backend — the state filter, a silence of exactly the alert's labels, firing / inactive / error per rule,… |
 | `assert` | integration | `obsv:capacity-guards` (capacity-guards) | exit | capacity tiers, kritis warning, hyperscaler multiplier, human table, structured rejections. |
 | `assert` | integration | `obsv:capacity-plan` (capacity-plan) | exit | plan capacity from the ingest-plan fixture — tier, total ingest, the four storage tiers and the monthly cost range. |
 | `assert` | integration | `obsv:dashboard-lifecycle` (dashboard-lifecycle) | exit | validate, apply, list, get, perses export/import round-trip and delete of a Dashboard manifest over a sandboxed KV. |
 | `assert` | integration | `obsv:grafana-roundtrip` (grafana-roundtrip) | exit | Grafana import/export over real JSON fixtures — schema tolerance, warnings, label/tag mapping, full roundtrip, structured 404. |
+| `assert` | integration | `obsv:ingest-stress` (ingest-stress) | exit | aoex obsv ingest serve under 32 parallel writers (16000 points), 8 readers and 8 malformed posts — every batch 204, every malformed body 400, no point lost or doubled, the listener healthy afterwards. |
 | `assert` | integration | `obsv:manifest-guards` (manifest-guards) | exit | rule/view roundtrips, umbrella list + kind filter, dry-run, namespace isolation, label selector. |
 | `assert` | integration | `obsv:mode-contracts` (mode-contracts) | exit | agent/human switching, stream separation, structured vs prose errors, promql validation depth, elapsed. |
 | `assert` | integration | `obsv:profile-resolution` (profile-resolution) | exit | profile → kv_path resolution ladder + unknown-profile errors. |
+| `assert` | integration | `obsv:rules-views-logs` (rules-views-logs) | exit | aoex obsv validate, list and delete rule and view |
 | `assert` | integration | `obsv:service-measures-dashboard` (service-measures-dashboard) | exit | the shipped icsv-service-measures dashboard validates, applies and reads back |
 | `assert` | integration | `obsv:subcommand-cards` (subcommand-cards) | exit | the dashboards/rules/alert/metric SUBCOMMAND cards dispatch to their compiled subcommands |
 | `assert` | integration | `obsv:telemetry-store` (telemetry-store-memory, telemetry-store-greptime) | exit | obsv's own time-series store — the ingest listener (line protocol, moni archive JSON), the historical query, and over a live GreptimeDB the store reads, PromQL and per-metric retention. |
@@ -121,33 +138,41 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | integration | `pkmg:unpack` (unpack) | exit | pack a source, unpack it elsewhere — every file comes back |
 | `assert` | integration | `pkmg:verify` (verify) | exit | verify a good chain, then a damaged one — the verdict has to move |
 | `assert` | integration | `plnt:company-catalogue` (company-catalogue) | exit | the company types — the catalogue lists and shows them, a plant is built from one, its codes are the site's, and an unknown type is refused. |
+| `assert` | integration | `plnt:connections-drawings-history` (connections-drawings-history) | exit | plnt disconnect link (by the connection's id, once), unplace plan (once) and object history (every change in order, and one object's) over a plant of two connected, pinned locations |
 | `assert` | integration | `plnt:show-and-cards` (show-and-cards) | exit | the reading verbs — show, list and structure in json and text — and the card path: a bare verb runs its specs/run/wf card through the workflow engine. |
 | `assert` | integration | `plnt:structure-lifecycle` (structure-lifecycle) | exit | the plant structure — the three object kinds (location, position, asset), their hierarchies and their links |
+| `assert` | integration | `proj:apply-card` (apply-card) | exit | the apply card run by the engine applies the shipped template backup-rollout — its one PARAM field carries the template's three musts as a list. |
+| `assert` | integration | `proj:project-by-hand` (project-by-hand) | exit | aoex proj define, list and show project, add and list phases, add, link and remove tasks, remove phase, list issues, list and show templates, import a Jira export, close and archive — each with its refusal |
 | `assert` | integration | `proj:template-to-status` (template-to-status) | exit | a template applied and checked against prot and pkmg, refusals that store nothing, the compiled card, start --dry-run, and status, plan and report from a stand-in run view. |
 | `assert` | integration | `prot:archive-hold-seal` (archive-hold-seal) | exit | `aoex prot hold archive / release / seal` — a legal hold that housekeeping and chain init --fresh honour, released and still recorded |
 | `assert` | integration | `prot:backup-dispatch` (backup-db-cassandra, backup-db-db2, backup-db-edb-epas, … (29 cases)) | exit | per-asset backup dispatch — direct dry-run triple, engine delegation artefacts, guards. |
 | `assert` | integration | `prot:empty-set-contract` (empty-set-contract) | exit | the uninitialised-set contract — history list answers an empty list, recovery list of a chain never written E404 with error key, hint and message |
 | `assert` | integration | `prot:history-evidence-governance` (history-evidence-governance) | exit | list history, export evidence and check governance read the chains' packages and the run records — a real chain of any name packed by backup, a policy entry without a chain, one with a chain elsewhere. |
 | `assert` | integration | `prot:housekeeping-chain-protected` (housekeeping-chain-protected) | exit | the guard's audit trail — five buckets accounting for every package, both protected with per-package reasons (C2 descends-from, C3 chain tip), the persisted plan carrying the record, execute agreeing, nothing destroyed. |
-| `assert` | integration | `prot:housekeeping-dry-run` (housekeeping-dry-run) | exit | housekeeping execute and prune-execute under --dry-run — the marker and the directory named, nothing marked, nothing removed. |
-| `assert` | integration | `prot:housekeeping-plan-execute` (housekeeping-plan-execute) | exit | plan → execute → prune-plan over a real chain — durable plan artefact, counters agreeing across stages, wrong-chain refusal, idempotent re-execution, nothing destroyed. |
+| `assert` | integration | `prot:housekeeping-dry-run` (housekeeping-dry-run) | exit | housekeeping execute and prune execute under --dry-run — the marker and the directory named, nothing marked, nothing removed. |
+| `assert` | integration | `prot:housekeeping-plan-execute` (housekeeping-plan-execute) | exit | plan → execute → prune plan over a real chain — durable plan artefact, counters agreeing across stages, wrong-chain refusal, idempotent re-execution, nothing destroyed. |
 | `assert` | integration | `prot:housekeeping-plan` (housekeeping-plan) | exit | the retention plan — defaults on a young chain, explicit threshold + injected clock, RFC3339-only --now, the chain-safety guard on an expired head, and E400 for a missing chain root. |
-| `assert` | integration | `prot:housekeeping-prune-plan` (housekeeping-prune-plan) | exit | prune-plan — a live package is never a candidate (age alone never reclaims, even with zero grace), explicit output path, and the plan is a pure read. |
+| `assert` | integration | `prot:housekeeping-prune-plan` (housekeeping-prune-plan) | exit | prune plan — a live package is never a candidate (age alone never reclaims, even with zero grace), explicit output path, and the plan is a pure read. |
 | `assert` | integration | `prot:policy-guards` (policy-guards) | exit | policy-store guards — name, yaml, unknown key and entry rejections at set, from a file and from flags |
 | `assert` | integration | `prot:policy-lifecycle` (policy-lifecycle) | exit | the policy lifecycle — an empty store lists none, set stores version 1, get shows its defaults and entries and one policy as yaml, setting it again keeps the version, a flag's change is version 2 with version 1 kept, a… |
 | `assert` | integration | `prot:policy-set-rejections` (policy-set-rejections) | exit | set policy rejections — unparseable and incomplete input answer E422 policy_invalid, a missing file exits non-zero. |
 | `assert` | integration | `prot:policy-set` (policy-set) | exit | set policy (the entry form) — a valid policy from a file and the same one from flags are set as version 1 and read back alike |
 | `assert` | integration | `prot:recover-db-executes` (recover-db-executes) | exit | recover --type db executes the RMAN recover script through a stand-in rman — dry run runs nothing, success reports the exit status, a failing tool fails the command. |
 | `assert` | integration | `prot:recover-fs-check` (recover-fs-check) | exit | recover --type fs checks an image through a stand-in e2fsck — read-only by default (clean, exit 0), issues found (exit 4, nothing changed), --repair (repaired), --dry-run (nothing run), an operational failure, and the r… |
+| `assert` | integration | `prot:recovery-steps` (recovery-steps) | exit | verify recovery (ok, --full, a changed container fails), restore drill start and report (pass, rto-missed), remove vault (record only, twice refused) — over a real chain of two packages. |
+| `assert` | integration | `prot:restore-drill-report-check-failed` (restore-drill-report-check-failed) | exit | `restore drill report` on a drill whose recorded isolated check failed says verdict check-failed and exits 1 (it said pass, exit 0) |
 | `assert` | integration | `prot:restore-drill` (restore-drill) | exit | `aoex prot restore drill` — the composition subcommand of restore: help, facts, the card it resolves, a real drill |
 | `assert` | integration | `prot:restore-fs-guards` (restore-fs-guards) | exit | restore fs fail-closed ladder — chain locator lookup, locator bypass, target-dir preflight, prose error, retired flags. |
+| `assert` | integration | `prot:restore-fs-roundtrip` (restore-fs-roundtrip) | exit | aoex prot restore fs brings a filesystem back by its id from the chain aoex prot backup wrote (full + delta) — the head equal to the source, --as-of the full's tree, the dry run's counts |
 | `assert` | integration | `prot:restore-plan-apply` (restore-plan-apply) | exit | restore plan → the restore card over a base+delta chain — the plan round-trips, the card (pkmg unpack) restores the delta's content, the chain survives, a missing chain and a malformed storage target are refused. |
 | `assert` | integration | `prot:restore-plan-force` (restore-plan-force) | exit | restore plan vs logically-deleted/invalid packages — halt, force-include, force-skip, mutual exclusion. |
 | `assert` | integration | `prot:restore-plan` (restore-plan) | exit | the restore plan — single-package chain, explicit output path, a delta whose walk reaches its base, and a non-zero exit for an absent package. |
+| `assert` | integration | `prot:retention-run` (retention-run) | exit | housekeeping retention over a real chain of two packages — the dry run names what --keep-fulls 1 expires and deletes nothing, the run deletes exactly that and the chain still verifies |
 | `assert` | integration | `prot:runbook-recovery` (runbook-recovery) | exit | DR runbook — the ordered plan shown, executed against two chains, a failure stopping it, a resume with --from. |
 | `assert` | integration | `prot:scan-anomaly` (scan-anomaly) | exit | anomaly scan over package crawls — a clean delta, an in-place encryption (entropy jump) and a rename sweep (renames + ransomware extensions + note). |
 | `assert` | integration | `prot:search-crawl` (search-crawl) | exit | search across the recovery points of a chain — name/path globs, size, mtime, type, one package |
 | `assert` | integration | `prot:vault-airgap` (vault-airgap) | exit | air-gapped vault — sync windows (attach, copy, offline verify, detach), the vault closed between them, a failed window still closed. |
+| `assert` | integration | `prot:verify-recovery-one-package` (verify-recovery-one-package) | exit | `verify recovery --package-id 2` verifies package 2 alone — it passes with package 1 damaged, where `--package-id 1` and the whole chain fail |
 | `assert` | integration | `trfm:lift-lower-roundtrip` (lift-lower-roundtrip) | exit | grafana → IR → perses and grafana → IR → grafana — the PromQL query and the title survive both lowers. |
 | `assert` | integration | `trfm:scheduler-conversion` (scheduler-conversion) | exit | Control-M classic XML + DEFCAL + Automic CALE → IR + wfen calendar/resource define files → defined in wfen |
 | `assert` | integration | `uasm:facets-and-gaps` (facets-and-gaps) | exit | facets written by key=value and by JSON, merged with their evidence |
@@ -156,27 +181,43 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | integration | `uasm:migrate-pasm` (migrate-pasm) | exit | the pasm register migrated — dry run, real run, a second run that writes nothing, the source untouched. |
 | `assert` | integration | `uasm:pasm-and-discovery` (pasm-and-discovery) | exit | pasm and discovery write into one register — acquired, discovered, merged by serial, shown whole, still valued by pasm. |
 | `assert` | integration | `uasm:register-ingest` (register-ingest) | exit | discovery output ingested all or nothing, then read back by id prefix, by facet and as statistics. |
+| `assert` | integration | `user:approvals-and-grants` (approvals-and-grants) | exit | request, list, show, grant and reject an approval under four eyes |
+| `assert` | integration | `user:approve-lab` (approve-lab) | exit | approve directory-account --lab against a stand-in Keycloak — dry run, approval into both groups, idempotence, unknown person refused, no lab group refused before anything changes. |
 | `assert` | integration | `user:identity-keycloak` (identity-keycloak) | exit | a keycloak provider by connection, listed |
 | `assert` | integration | `user:rights-check` (rights-check) | exit | an installation with one product, an account with grants on one family only — the compiled table, access check with its reasons, authorize from the table, the version |
 | `assert` | integration | `user:roles-define-list` (roles-define-list) | exit | the default roles, a site role defined and listed, an unknown permission refused, a hand edit seen at once. |
 | `assert` | integration | `user:service-account` (service-account) | exit | a runner role, a service account created with it, listed, a session minted from its key, the refusals, rotate ends the old key, drop. |
+| `assert` | integration | `user:sessions-and-certs` (sessions-and-certs) | exit | whoami, list sessions, end session (dry run, by account, by id), logout |
 | `assert` | integration | `wfen:calendar-years` (calendar-years) | exit | a year array and a layered calendar defined, every day typed in the grid and the year list, a reference cycle refused, retire. |
 | `assert` | integration | `wfen:dry-runs` (dry-runs) | exit | send broker, send message, run --file and migrate timeframe under --dry-run — reported, nothing published, posted, run or written. |
 | `assert` | integration | `wfen:registry-guards` (registry-guards) | exit | wfen registry guards — dual-mode list/delete, deep link, E404 quartet, path/reload, machine help. |
 | `assert` | integration | `wfen:registry-inspect` (registry-inspect) | exit | wfen registry surface — list, validate, inspect the compiled Petri net, stats, get. |
 | `assert` | integration | `wfen:rights-admission` (rights-admission) | exit | one admission per run against the compiled rights table — pkmg pack admitted with its run capability, prot backup refused with the reason, a revoke during a two-step run stopping it before step two, a schedule's fire ad… |
+| `assert` | integration | `wfen:rulebook-wfkind-validate` (rulebook-wfkind-validate) | exit | validate (a card accepted, a broken one refused by its edge), wfkind soundness and store-form, lift rulebook and run rulebook to its shutdown, the refusals and the words alone. |
 | `assert` | integration | `wfen:run-and-wfkind` (run-and-wfkind) | exit | wfen run to completion, wfkind downgradable vs blocked, runner/scheduler built-ins, migrate retirement contract. |
 | `assert` | integration | `wfen:schedule-stored` (schedule-stored) | exit | a schedule (when) and a stored command (what) — defined, listed, fired, and the run recorded as launched by the schedule. |
 | `assert` | integration | `wfen:workflow-run-kinds` (workflow-run-kinds) | exit | run workflow across kinds/engines — markers, events, overrides, bpmn, fail-closed ladder. |
+| `assert` | integration | `wlen:run-admission` (run-admission) | exit | aoex wlen admit run holds the one unit of a limit, list runs names the holder, a second run is refused with exit 75 after --max-wait, release run frees the unit and the second run is admitted |
 | `assert` | integration | `wlph:board-and-plan` (board-and-plan) | exit | two crews, three jobs, one plan — placement by capability, a job that no resource can do coming back unplaced with its reason, a day off honoured, and work taken off the board when it is done. |
 | `assert` | integration | `wlph:changes-in-place` (changes-in-place) | exit | set resource, set work, attributes, priority and the audit trail of every change. |
 | `assert` | integration | `wlph:machines-follow-their-assets` (machines-follow-their-assets) | exit | people and a machine on one board, a job needing both, the machine held to its pasm asset's state and its maintenance day, the kinds' rules refused by number, and a crews board migrated. |
+| `assert` | integration | `work:cards-under-the-engine` (cards-under-the-engine) | exit | one work order from the part and the performer to the four-eyes close, every stage run as its verb's card under the workflow engine |
+| `assert` | integration | `work:cost-grouped-by-order` (cost-grouped-by-order) | exit | `order cost --group-by order` — the default grouping, given by name — lists the cost per order like the call without the flag does. |
 | `assert` | integration | `work:parts-and-labour` (parts-and-labour) | exit | a parts catalogue with stock, reserve / issue / return on a work order, time booked per performer and craft and one booking reversed, the cost of the order and the roll-up per asset. |
 | `assert` | integration | `work:performers-and-permits` (performers-and-permits) | exit | people, crews and robots assigned by skill and hands, a permit to work signed step by step and handed back, a robot released by its supervisor and refused at dispatch, feedback for both. |
+| `assert` | integration | `work:registers-and-stock` (registers-and-stock) | exit | list parts, performers, permits and rates |
+| `assert` | integration | `work:serve-api` (serve-api) | exit | serve refuses a wrong --listen |
 | `assert` | integration | `work:workorder-lifecycle` (workorder-lifecycle) | exit | work orders on plnt positions — the standard lifecycle with the four-eyes close, the ad-hoc fault order, the location plnt derives, a position plnt does not have, and plnt asking work before a delete. |
 | `assert` | stress | `testdata-parallel-stress` | exit | six test data trees generated concurrently with --jobs 8 from one seed are identical to a --jobs 1 tree |
+| `assert` | stress | `dmsp:serve-stress` (serve-stress) | exit | aoex dmsp serve answers its REST API while 12 parallel writers create documents and 16 readers ask it — no document lost, every id its own, the audit chain of the library unbroken, the daemon stopped cleanly. |
 | `assert` | stress | `iclc:rollout-parallel` (rollout-parallel) | exit | the rollout card patches four hosts (three over ssh to a private sshd, one local) in parallel under a limit of 2, placed by wlen |
+| `assert` | stress | `obsv:ingest-stress` (ingest-stress) | exit | aoex obsv ingest serve under 32 parallel writers (16000 points), 8 readers and 8 malformed posts — every batch 204, every malformed body 400, no point lost or doubled, the listener healthy afterwards. |
 | `assert` | stress | `prot:backup-dispatch` (backup-db-cassandra, backup-db-db2, backup-db-edb-epas, … (29 cases)) | exit | per-asset backup dispatch — direct dry-run triple, engine delegation artefacts, guards. |
+| `assert` | failure | `prot:recovery-steps` (recovery-steps) | exit | verify recovery (ok, --full, a changed container fails), restore drill start and report (pass, rto-missed), remove vault (record only, twice refused) — over a real chain of two packages. |
+| `assert` | failure | `prot:restore-drill-report-check-failed` (restore-drill-report-check-failed) | exit | `restore drill report` on a drill whose recorded isolated check failed says verdict check-failed and exits 1 (it said pass, exit 0) |
+| `assert` | failure | `prot:retention-run` (retention-run) | exit | housekeeping retention over a real chain of two packages — the dry run names what --keep-fulls 1 expires and deletes nothing, the run deletes exactly that and the chain still verifies |
+| `assert` | failure | `prot:verify-recovery-one-package` (verify-recovery-one-package) | exit | `verify recovery --package-id 2` verifies package 2 alone — it passes with package 1 damaged, where `--package-id 1` and the whole chain fail |
+| `assert` | integration | `disc:db-oracle-live` | live-unverified | aoex disc discover data db oracle against a live Oracle database and its real SQL*Plus — the HR schema's function and procedure with source and table dependencies. |
 | `assert` | integration | `emit:live-airflow` | live-unverified | emit into a live Airflow 3 — dry run sends nothing |
 | `assert` | integration | `emit:live-db` | live-unverified | emit a dump into a live PostgreSQL / MariaDB through the restore path |
 | `assert` | integration | `emit:live-gitlab` | live-unverified | emit into a live GitLab CE — dry run commits nothing |
@@ -184,10 +225,18 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | integration | `emit:live-kestra` | live-unverified | emit into a live Kestra — dry run deploys nothing |
 | `assert` | integration | `emit:write-live-target` | live-unverified | live-target vendor dispatch — wired transport claim, wiring_pending shape, list, config/object-type guards. |
 | `assert` | integration | `iclc:providers-live` | live-unverified | ICLC against a real Pulp (sync an rpm repository with an advisory, publish, promote, serve |
+| `assert` | integration | `obsv:alerts-live` | live-unverified | aoex obsv list alerts, ack alert and correlate alerts against a live Prometheus Alertmanager, evaluate alerts against a live Prometheus — the alert manager's own fingerprints and states, the silence read back from its A… |
+| `assert` | integration | `obsv:dashboards-live` | live-unverified | aoex obsv export dashboard --to grafana is accepted by a live Grafana and read back from its API |
+| `assert` | integration | `obsv:store-journey` | live-unverified | collect writes the real engine's runs into a real GreptimeDB |
 | `assert` | integration | `pkmg:endpoints-live` | live-unverified | an SMB share mounted with mfsymlinks and an RGW bucket, each pack → unpack → verify with 0 mismatches (symlinks stay symlinks |
+| `assert` | integration | `prot:backup-asset-live` | live-unverified | aoex prot backup asset and its step backup asset execute against a live PostgreSQL or MariaDB in a container — two packages on one chain, restored into a second instance and compared row for row |
+| `assert` | integration | `prot:recover-db-live` | live-unverified | aoex prot recover db against a live Oracle database and its real RMAN — the dry run calls nothing |
+| `assert` | integration, failure | `prot:recover-fs-live` | live-unverified | recover --type fs with the real e2fsck on a real ext4 image — clean |
 | `assert` | integration | `prot:restore-db-live` | live-unverified | database full + log deltas through extr / pkmg pack, then prot restore (a db target) to a package and to a point in time into a fresh instance, the content compared (PostgreSQL WAL, MariaDB binlog). |
 | `assert` | integration | `prot:restore-drill-isolated` | live-unverified | `restore drill` with the isolated check (podman, no network, read-only) and the malware scan, timed against an RTO. |
+| `assert` | integration, failure | `prot:restore-drill-sandbox` | live-unverified | aoex prot restore drill sandbox in a real podman container (no network, read-only) — a passing check is recorded and reported, a write into the restored tree and a failing check fail the stage, an unknown runtime is ref… |
 | `assert` | integration | `prot:restore-scan` | live-unverified | malware scan before restore — EICAR refused, quarantined, a clean selection placed |
+| `assert` | integration, failure | `prot:scan-malware` | live-unverified | aoex prot scan malware against the host's ClamAV with the EICAR test file — a clean tree is clean and placed |
 | `change testdata` | cli | `chain-check` | exit | testdata chain packs the fixture tree as a chain (pkmg reports its full package) |
 | `change testdata` | cli | `testdata` | exit | the test data command — generate, the five change steps in parallel, report, mark, a second round, reset |
 | `change testdata` | unit | `ao-util-cli` `testdata_subcommands_parse_without_the_layout` | test | testdata subcommands parse without the layout |
@@ -232,14 +281,20 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `testdata` | unit | `ao-util-cli` `testdata_scale_is_the_every_type_tree` | test | testdata scale is the every type tree |
 | `testdata` | integration | `chain-check` | exit | testdata chain packs the fixture tree as a chain (pkmg reports its full package) |
 | `testdata` | integration | `crwl:bounded-crawl` (bounded-crawl) | exit | pack's crawl spilling 1 000-row runs writes the same files-meta and rows as one held run |
+| `testdata` | integration | `ctnr:build-work-lease` (build-work-lease) | exit | two ctnr build work lease workers at once over one plan's partition list — every partition built once, the barrier verified, the finalized package restores the source |
+| `testdata` | integration | `ctnr:dispatch-stress` (dispatch-stress) | exit | ctnr dispatch with 8 workers (2 compression threads each) over a plan of many partitions |
 | `testdata` | integration | `migr:fs-migration` (fs-migration) | exit | initial, delta and cutover of one fs migration (pack → unpack → verify through its chain), deletions and renames reaching the target |
 | `testdata` | integration | `pkmg:chain-on-tape` (chain-on-tape) | exit | a chain on tape — pack full + delta into an LTFS-like path (a plain directory) and into an emulated tape://library/pool, unpack and verify each (0 mismatches) |
 | `testdata` | integration | `pkmg:encryption` (encryption) | exit | encrypted packages — every length 1..10 and every file type round-trip |
 | `testdata` | integration | `pkmg:endpoints` (endpoints) | exit | file:// endpoints round-trip (pack → unpack → verify, 0 mismatches) |
 | `testdata` | integration | `pkmg:hard-links` (hard-links) | exit | hard-linked names are packed once and restored as links — a full pack, then a link added, removed, renamed and its count changed from outside the tree, each restored and verified against the source and the package |
+| `testdata` | integration | `pkmg:pack-parallel-stress` (pack-parallel-stress) | exit | eight packs at once into eight chains all succeed and verify |
 | `testdata` | integration | `prot:backup-chain-length` (backup-chain-1, backup-chain-2, backup-chain-3, … (10 cases)) | exit | a chain of N packages (N = 1…10) from the every-type tree, one generator step per delta backup |
 | `testdata` | integration | `prot:backup-file-types` (backup-file-types) | exit | the every-type tree backs up and restores with each type intact through prot's backup and restore. |
 | `testdata` | stress | `testdata-parallel-stress` | exit | six test data trees generated concurrently with --jobs 8 from one seed are identical to a --jobs 1 tree |
+| `testdata` | stress | `ctnr:build-work-lease` (build-work-lease) | exit | two ctnr build work lease workers at once over one plan's partition list — every partition built once, the barrier verified, the finalized package restores the source |
+| `testdata` | stress | `ctnr:dispatch-stress` (dispatch-stress) | exit | ctnr dispatch with 8 workers (2 compression threads each) over a plan of many partitions |
+| `testdata` | stress | `pkmg:pack-parallel-stress` (pack-parallel-stress) | exit | eight packs at once into eight chains all succeed and verify |
 | `testdata` | integration | `pkmg:endpoints-live` | live-unverified | an SMB share mounted with mfsymlinks and an RGW bucket, each pack → unpack → verify with 0 mismatches (symlinks stay symlinks |
 | `testdata` | integration | `prot:archive-tier` | live-unverified | `aoex prot archive tier` against the live RGW — sealed packages of an s3 chain moved to the storage class COLD and to a separate cold bucket and back, the chain verified and unpacked (one file by a ranged read) after ea… |
 | `testdata chain` | cli | `chain-check` | asserted | testdata chain packs the fixture tree as a chain (pkmg reports its full package) |
@@ -254,14 +309,16 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `testdata chain` | integration | `emit:resume-rate` (resume-rate) | exit | resume an interrupted live-target write and an interrupted package fan-out from their per-target journals |
 | `testdata chain` | integration | `emit:write-stream` (write-stream) | exit | pkmg unpack → stream → emit write --target fs:<dir> |
 | `testdata chain` | integration | `pkmg:chain-dir` (chain-dir) | exit | chain dir — the chain's directory (any name, a file:// path alike), a package's by its number, a container's archive by its id |
+| `testdata chain` | integration | `pkmg:deliver-app` (deliver-app) | exit | unpack to an application target app:nfs:<dir> — endpoints names the view, deliver hands it to emit's writer and removes it, the files arrive |
 | `testdata chain` | integration | `prot:archive-hold-seal` (archive-hold-seal) | exit | `aoex prot hold archive / release / seal` — a legal hold that housekeeping and chain init --fresh honour, released and still recorded |
 | `testdata chain` | integration | `prot:archive-tape` (archive-tape) | exit | `aoex prot archive tape` — the composition subcommand of archive: help, facts, the card it resolves, `archive-to-tape` refused naming the new form, the real select → emit --verify under the declared copy policy, a polic… |
 | `testdata chain` | integration | `prot:audit-immutability` (audit-immutability) | exit | `aoex prot audit immutability` — the composition subcommand of audit: help, facts, the card it resolves, a real audit |
 | `testdata chain` | integration | `prot:housekeeping-chain-protected` (housekeeping-chain-protected) | exit | the guard's audit trail — five buckets accounting for every package, both protected with per-package reasons (C2 descends-from, C3 chain tip), the persisted plan carrying the record, execute agreeing, nothing destroyed. |
-| `testdata chain` | integration | `prot:housekeeping-dry-run` (housekeeping-dry-run) | exit | housekeeping execute and prune-execute under --dry-run — the marker and the directory named, nothing marked, nothing removed. |
-| `testdata chain` | integration | `prot:housekeeping-plan-execute` (housekeeping-plan-execute) | exit | plan → execute → prune-plan over a real chain — durable plan artefact, counters agreeing across stages, wrong-chain refusal, idempotent re-execution, nothing destroyed. |
+| `testdata chain` | integration | `prot:housekeeping-dry-run` (housekeeping-dry-run) | exit | housekeeping execute and prune execute under --dry-run — the marker and the directory named, nothing marked, nothing removed. |
+| `testdata chain` | integration | `prot:housekeeping-plan-execute` (housekeeping-plan-execute) | exit | plan → execute → prune plan over a real chain — durable plan artefact, counters agreeing across stages, wrong-chain refusal, idempotent re-execution, nothing destroyed. |
 | `testdata chain` | integration | `prot:housekeeping-plan` (housekeeping-plan) | exit | the retention plan — defaults on a young chain, explicit threshold + injected clock, RFC3339-only --now, the chain-safety guard on an expired head, and E400 for a missing chain root. |
-| `testdata chain` | integration | `prot:housekeeping-prune-plan` (housekeeping-prune-plan) | exit | prune-plan — a live package is never a candidate (age alone never reclaims, even with zero grace), explicit output path, and the plan is a pure read. |
+| `testdata chain` | integration | `prot:housekeeping-prune-plan` (housekeeping-prune-plan) | exit | prune plan — a live package is never a candidate (age alone never reclaims, even with zero grace), explicit output path, and the plan is a pure read. |
+| `testdata chain` | integration | `prot:housekeeping-retention-not-a-chain` (housekeeping-retention-not-a-chain) | exit | `housekeeping retention` on an existing directory that is not a chain is refused like a missing one (it exited 0) |
 | `testdata chain` | integration | `prot:restore-drill` (restore-drill) | exit | `aoex prot restore drill` — the composition subcommand of restore: help, facts, the card it resolves, a real drill |
 | `testdata chain` | integration | `prot:restore-files` (restore-files) | exit | granular file restore — prot restore onto a directory with --source-paths / --source-paths-file restores only the selected files |
 | `testdata chain` | integration | `prot:restore-plan-apply` (restore-plan-apply) | exit | restore plan → the restore card over a base+delta chain — the plan round-trips, the card (pkmg unpack) restores the delta's content, the chain survives, a missing chain and a malformed storage target are refused. |
@@ -269,6 +326,9 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `testdata chain` | integration | `prot:restore-plan` (restore-plan) | exit | the restore plan — single-package chain, explicit output path, a delta whose walk reaches its base, and a non-zero exit for an absent package. |
 | `testdata chain` | integration | `prot:rst-rcv` (rst-rcv) | exit | rst-rcv restores a filesystem recovery point onto a directory, then recovers the instance through a stand-in rman |
 | `testdata chain` | integration | `prot:verb-cards` (verb-cards) | exit | the workflow-typed verb cards — archive is a branch whose hold card runs, restore and backup list their subcommand cards (the hyphenated names refused), query cards answer on an empty estate. |
+| `testdata chain` | integration | `prot:verify-recovery-one-package` (verify-recovery-one-package) | exit | `verify recovery --package-id 2` verifies package 2 alone — it passes with package 1 damaged, where `--package-id 1` and the whole chain fail |
+| `testdata chain` | failure | `prot:housekeeping-retention-not-a-chain` (housekeeping-retention-not-a-chain) | exit | `housekeeping retention` on an existing directory that is not a chain is refused like a missing one (it exited 0) |
+| `testdata chain` | failure | `prot:verify-recovery-one-package` (verify-recovery-one-package) | exit | `verify recovery --package-id 2` verifies package 2 alone — it passes with package 1 damaged, where `--package-id 1` and the whole chain fail |
 | `testdata chain` | integration | `prot:restore-drill-isolated` | live-unverified | `restore drill` with the isolated check (podman, no network, read-only) and the malware scan, timed against an RTO. |
 | `testdata policy` | cli | `fixtures` | exit | the shared fixture builders (aoex util testdata source / policy) — deterministic source tree, keygen via the dispatcher, policy document. |
 | `testdata policy` | unit | `ao-util-cli` `policy_is_the_pinned_document` | test | policy is the pinned document |
@@ -278,6 +338,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `testdata source` | cli | `fixtures` | exit | the shared fixture builders (aoex util testdata source / policy) — deterministic source tree, keygen via the dispatcher, policy document. |
 | `testdata source` | unit | `ao-util-cli` `source_is_the_same_three_files_every_time` | test | source is the same three files every time |
 | `testdata source` | integration | `ao:user-exits` (user-exits) | exit | user exits — an after exit runs aoex pkmg verify of the chain a pack wrote, a failing after exit leaves the pack's outcome alone, a before veto blocks a restore (exit 4, PROT8110E), an exit never fires itself and nothin… |
+| `testdata source` | integration | `pkcm:copy-sets-adopt-scrub` (copy-sets-adopt-scrub) | exit | pkcm list copies, show copy, remove copy and rebuild copies over a real copy set |
 | `testdata source` | integration | `pkcm:copy-target-check` (copy-target-check) | exit | pkcm check refuses a copy target that is the chain, its source, nested in either, or unreachable |
 | `testdata source` | integration | `pkcm:synthesize-criteria` (synthesize-criteria) | exit | report --synthesize-when due with --synthetic-max-restore-packages and --synthetic-max-anchor-age (met / not met / malformed) |
 | `testdata source` | integration | `pkcm:tsa-seal` (tsa-seal) | exit | a local RFC 3161 TSA in podman |
@@ -307,6 +368,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `testdata source` | integration | `pkmg:policy` (policy) | exit | set a pack and an unpack parameter policy, get them, pack and unpack by them — the CLI wins, the package records it |
 | `testdata source` | integration | `pkmg:report` (report) | exit | report a delta by id (every parameter written out) — its counts, its base and the verified flag |
 | `testdata source` | integration | `pkmg:rest-serve` (rest-serve) | exit | aoex pkmg serve on a free port — list, describe, refuse (400), start init chain (202 + Location), follow the run to succeeded, the OpenAPI document |
+| `testdata source` | integration | `pkmg:results-delete-chain` (results-delete-chain) | exit | three packs register their chain as a run result with the deleter pkmg delete chain |
 | `testdata source` | integration | `pkmg:seal` (seal) | exit | pack, sign, seal — and a seal on an unsigned chain is refused. |
 | `testdata source` | integration | `pkmg:sign` (sign) | exit | pack, sign the head, and have the signature ladder pass on it. |
 | `testdata source` | integration | `pkmg:sy-un-vf` (sy-un-vf) | exit | synthesize, unpack the new full and its origin, compare the two restores — the head's view (three steps, the run's scratch removed, the restore of its own kept), then an older package's with every parameter written out. |
@@ -335,6 +397,6 @@ None.
 
 | command | reason |
 |---|---|
-| `get policy` | the router's own commands (ao-clap, the same code in every family) — tested once, in the clap and aoex suites |
-| `set policy` | the router's own commands (ao-clap, the same code in every family) — tested once, in the clap and aoex suites |
+| `get policy` | the router's own commands (ao-clap, the same code in every family) — tested once, by aoex's scenario policy-router |
+| `set policy` | the router's own commands (ao-clap, the same code in every family) — tested once, by aoex's scenario policy-router |
 
