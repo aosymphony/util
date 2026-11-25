@@ -8,14 +8,14 @@ assert \- Assert on a field of a JSON document
 .SH DESCRIPTION
 Assert on a field of a JSON document.
 .PP
-`\-\-path` is dotted, with integers indexing arrays: `targets.0`, `per_package.2.package_id`. Every comparison given is checked (`\-\-exists` given decides alone); none given = the field must exist.
+`\-\-path` is dotted, with integers indexing arrays: `targets.0`, `per_package.2.package_id`. A path that names no nested field is read as a literal key that contains the dots (`net.rx.bytes` in a flat map of gauge names); the nested reading wins where both exist. Every comparison given is checked (`\-\-exists` given decides alone); none given = the field must exist.
 .SH OPTIONS
 .TP
 \fB\-\-file\fR \fI<FILE>\fR
 JSON file to read, or `\-` for stdin
 .TP
 \fB\-\-path\fR \fI<JSON_PATH>\fR [default: ]
-Dotted path to the field. Empty selects the whole document
+Dotted path to the field: nested first, then a literal key that contains the dots. Empty selects the whole document
 .TP
 \fB\-\-eq\fR \fI<EQ>\fR
 The field must equal this, compared as text so `\-\-eq true` and `\-\-eq 3` read naturally against JSON bools and numbers. Empty = not checked

@@ -60,8 +60,11 @@ enum Cmd {
     /// Assert on a field of a JSON document.
     ///
     /// `--path` is dotted, with integers indexing arrays: `targets.0`,
-    /// `per_package.2.package_id`. Every comparison given is checked
-    /// (`--exists` given decides alone); none given = the field must exist.
+    /// `per_package.2.package_id`. A path that names no nested field is read
+    /// as a literal key that contains the dots (`net.rx.bytes` in a flat map
+    /// of gauge names); the nested reading wins where both exist. Every
+    /// comparison given is checked (`--exists` given decides alone); none
+    /// given = the field must exist.
     Assert(AssertArgs),
     /// Generate a test data tree whose LAYOUT the parameters define.
     ///
@@ -1058,7 +1061,8 @@ struct AssertArgs {
     /// JSON file to read, or `-` for stdin.
     #[arg(long)]
     file: String,
-    /// Dotted path to the field. Empty selects the whole document.
+    /// Dotted path to the field: nested first, then a literal key that
+    /// contains the dots. Empty selects the whole document.
     // (its value name is JSON_PATH: PATH is a filesystem path in the fleet
     // vocabulary)
     #[arg(long, value_name = "JSON_PATH", default_value = "")]
@@ -1093,18 +1097,31 @@ struct AssertArgs {
 
 /// Walk a dotted path. Returns `None` for a missing field — distinct from a
 /// field that is present and null, which `--exists` must be able to tell apart.
+///
+/// The nested reading comes first: every part is one step down. Where that
+/// reading finds nothing, parts are read as ONE literal key that contains
+/// dots — `net.rx.bytes` in a flat map of gauge names — at whichever level
+/// the dotted key sits (`gauges.net.rx.bytes` finds it under `gauges` too).
 fn lookup<'a>(doc: &'a Value, path: &str) -> Option<&'a Value> {
     if path.is_empty() {
         return Some(doc);
     }
-    let mut cur = doc;
-    for part in path.split('.') {
-        cur = match cur {
-            Value::Array(a) => a.get(part.parse::<usize>().ok()?)?,
-            _ => cur.get(part)?,
-        };
+    let parts: Vec<&str> = path.split('.').collect();
+    walk(doc, &parts)
+}
+
+/// One level of [`lookup`]: the shortest key first (the nested reading), then
+/// ever longer literal keys joined from the parts that follow. A key that is
+/// there but leads nowhere does not end the search — the longer key is tried.
+fn walk<'a>(cur: &'a Value, parts: &[&str]) -> Option<&'a Value> {
+    if parts.is_empty() {
+        return Some(cur);
     }
-    Some(cur)
+    if let Value::Array(a) = cur {
+        // An array has indices only, never dotted keys.
+        return walk(a.get(parts[0].parse::<usize>().ok()?)?, &parts[1..]);
+    }
+    (1..=parts.len()).find_map(|n| walk(cur.get(parts[..n].join("."))?, &parts[n..]))
 }
 
 /// Render a scalar the way a caller would write it on the command line: a
@@ -1323,6 +1340,40 @@ mod tests {
             file: String::new(), path: path.into(), eq: None, ne: None,
             ge: None, le: None, contains: None, len: None, exists: None,
         }
+    }
+
+    // tests: assert
+    #[test]
+    fn dotted_path_falls_back_to_a_literal_dotted_key() {
+        // A flat map of gauge names, as `--emit gauges` prints it.
+        let d = json!({"net.rx.bytes": 42, "host.up": 1, "_meta": {"source": "snmp"}});
+        assert_eq!(lookup(&d, "net.rx.bytes").map(as_text).as_deref(), Some("42"));
+        assert_eq!(lookup(&d, "host.up").map(as_text).as_deref(), Some("1"));
+        assert_eq!(lookup(&d, "_meta.source").map(as_text).as_deref(), Some("snmp"));
+        assert_eq!(lookup(&d, "net.tx.bytes"), None);
+        assert_eq!(lookup(&d, "net.rx"), None, "a prefix of a flat key is no field");
+        // The dotted key under a nested object, and a path that goes on below it.
+        let d = json!({"gauges": {"net.rx.bytes": {"value": 7, "per.if": [3, 4]}}});
+        assert_eq!(lookup(&d, "gauges.net.rx.bytes.value").map(as_text).as_deref(), Some("7"));
+        assert_eq!(lookup(&d, "gauges.net.rx.bytes.per.if.1").map(as_text).as_deref(), Some("4"));
+        assert_eq!(lookup(&d, "gauges.net.rx.bytes.nope"), None);
+    }
+
+    // tests: assert
+    #[test]
+    fn nested_path_wins_over_a_literal_dotted_key() {
+        let d = json!({"a": {"b": "nested"}, "a.b": "flat"});
+        assert_eq!(lookup(&d, "a.b").map(as_text).as_deref(), Some("nested"));
+        // The nested reading dead-ends (`a` has no `c`): the literal key is read.
+        let d = json!({"a": {"b": 1}, "a.c": "flat"});
+        assert_eq!(lookup(&d, "a.c").map(as_text).as_deref(), Some("flat"));
+        // A null at the end of the nested path is PRESENT — it still wins.
+        let d = json!({"a": {"b": null}, "a.b": "flat"});
+        assert_eq!(lookup(&d, "a.b"), Some(&Value::Null));
+        // An array takes indices only.
+        let d = json!({"a": [{"x.y": 5}]});
+        assert_eq!(lookup(&d, "a.0.x.y").map(as_text).as_deref(), Some("5"));
+        assert_eq!(lookup(&d, "a.x.y"), None);
     }
 
     // tests: assert

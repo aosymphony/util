@@ -14,9 +14,11 @@ commands:
       Assert on a field of a JSON document.
 
       `--path` is dotted, with integers indexing arrays: `targets.0`,
-      `per_package.2.package_id`. Every comparison given is checked
-      (`--exists` given decides alone); none given = the field must
-      exist.
+      `per_package.2.package_id`. A path that names no nested field is
+      read as a literal key that contains the dots (`net.rx.bytes` in
+      a flat map of gauge names); the nested reading wins where both
+      exist. Every comparison given is checked (`--exists` given
+      decides alone); none given = the field must exist.
     parameters:
       file:
         help: |-
@@ -26,7 +28,8 @@ commands:
         required: true
       path:
         help: |-
-          Dotted path to the field. Empty selects the whole
+          Dotted path to the field: nested first, then a literal
+          key that contains the dots. Empty selects the whole
           document
         type: string
         value: JSON_PATH

@@ -3,7 +3,8 @@
 #
 # `aoex util assert`: one check on one field of a JSON document — what every
 # scenario step uses instead of a jq one-liner. `--path` is dotted with array
-# indices (`hosts.0.addr`); `--eq` compares as text, `--ge`/`--le` as
+# indices (`hosts.0.addr`), and a path that names no nested field is read as
+# a literal key that contains the dots (`net.rx.bytes`); `--eq` compares as text, `--ge`/`--le` as
 # numbers, `--len` counts an array, `--contains` looks into text,
 # `--exists false` wants the field absent. A failed check exits 1 and says
 # what it found.

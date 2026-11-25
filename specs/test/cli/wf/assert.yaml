@@ -3,7 +3,8 @@
 # THE WHOLE SCENARIO (doctrine: ao-pkmg wf/pack-verify-unpack.yaml).
 # `aoex util assert` is the assertion vocabulary every OTHER
 # scenario in the fleet leans on — so its own contract gets pinned
-# here: dotted paths with array indices, text-compared equality that
+# here: dotted paths with array indices, the literal dotted key of a flat
+# map (nested reading first), text-compared equality that
 # reads naturally against JSON bools and numbers, numeric ge/le,
 # contains, ne, stdin via `--file -`, and the failing form — exit 1
 # with `expected … found …` naming the path.
@@ -30,6 +31,20 @@ tasks:
     && aoex util assert --file "${SCRATCH}"/d.json --path a.b.0.n --le 3
     && aoex util assert --file "${SCRATCH}"/d.json --path msg --contains 'lo wo'
     && aoex util assert --file "${SCRATCH}"/d.json --path msg --ne hello
+- name: flat-dotted-keys
+  # A flat map of gauge names (`--emit gauges`): the path that names no
+  # nested field is the literal key; where both readings exist the nested
+  # one wins; a prefix of a flat key is no field.
+  command: >-
+    printf '{"net.rx.bytes":42,"host.up":1,"_meta":{"source":"snmp"},"a":{"b":"nested"},"a.b":"flat","g":{"wl.jobs.pending":{"value":5}}}'
+    > "${SCRATCH}"/flat.json
+    && aoex util assert --file "${SCRATCH}"/flat.json --path net.rx.bytes --eq 42
+    && aoex util assert --file "${SCRATCH}"/flat.json --path host.up --ge 1
+    && aoex util assert --file "${SCRATCH}"/flat.json --path _meta.source --eq snmp
+    && aoex util assert --file "${SCRATCH}"/flat.json --path a.b --eq nested
+    && aoex util assert --file "${SCRATCH}"/flat.json --path g.wl.jobs.pending.value --eq 5
+    && aoex util assert --file "${SCRATCH}"/flat.json --path net.rx --exists false
+    && aoex util assert --file "${SCRATCH}"/flat.json --path net.tx.bytes --exists false
 - name: stdin-dash
   command: >-
     cat "${SCRATCH}"/d.json | aoex util assert --file - --path a.b.1.n --eq 7
@@ -45,6 +60,8 @@ edges:
 - from: fixture-document
   to: paths-and-comparisons
 - from: paths-and-comparisons
+  to: flat-dotted-keys
+- from: flat-dotted-keys
   to: stdin-dash
 - from: stdin-dash
   to: failure-names-path-and-values

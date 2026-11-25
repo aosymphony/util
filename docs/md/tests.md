@@ -16,14 +16,14 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 | CLI scenarios | `specs/test/cli/scenarios.tab` | 7 cases in 7 scenario files |
 | CLI scenarios, tier journey | `specs/test/cli/scenarios.tab` | 1 |
 | CLI scenarios, tier single | `specs/test/cli/scenarios.tab` | 6 |
-| unit tests | `#[test]` in the crates' `src/` | 18 |
+| unit tests | `#[test]` in the crates' `src/` | 20 |
 | integration tests | `#[test]` in the crates' `tests/` | 1 |
 
 ### Rust tests per crate
 
 | crate | unit | integration | ignored |
 |---|---|---|---|
-| `ao-util-cli` | 18 | 1 | 0 |
+| `ao-util-cli` | 20 | 1 | 0 |
 
 ## 2. The commands and their tests
 
@@ -40,6 +40,8 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | cli | `standins` | exit | the stand-ins prvd-snap (create two snapshots, snapdiff names the added, changed and deleted file, release removes one) and prvd-sbatch (array tasks 0..2 and a single job run, a failing script exits 1). |
 | `assert` | cli | `testdata-parallel-stress` | exit | six test data trees generated concurrently with --jobs 8 from one seed are identical to a --jobs 1 tree |
 | `assert` | cli | `testdata` | exit | the test data command — generate, the five change steps in parallel, report, mark, a second round, reset |
+| `assert` | unit | `ao-util-cli` `dotted_path_falls_back_to_a_literal_dotted_key` | test | dotted path falls back to a literal dotted key |
+| `assert` | unit | `ao-util-cli` `nested_path_wins_over_a_literal_dotted_key` | test | nested path wins over a literal dotted key |
 | `assert` | unit | `ao-util-cli` `dotted_path_walks_objects_and_array_indices` | test | dotted path walks objects and array indices |
 | `assert` | unit | `ao-util-cli` `scalars_render_as_a_caller_would_type_them` | test | scalars render as a caller would type them |
 | `assert` | unit | `ao-util-cli` `exists_distinguishes_absent_from_present_and_null` | test | exists distinguishes absent from present and null |
@@ -115,7 +117,6 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | integration | `obsv:poll-hosts-platforms` (poll-hosts-platforms) | exit | poll system --kind host/linux (Linux local, Windows over a recorded WinRM), --kind virt/vsphere (vSphere over a recorded REST API), --kind orc/kubernetes (Kubernetes from recorded API answers), --kind ctr/podman (a reco… |
 | `assert` | integration | `obsv:poll-system-guards` (poll-system-guards) | exit | poll system refuses no selector and two selectors, v3 without --snmp-user, names a silent device (timeout), and refuses generic over gnmi — each exits non-zero with a structured error. |
 | `assert` | integration | `obsv:poll-system-kind` (poll-system-kind) | exit | poll system refusals, kind listing, a down system as data. |
-| `assert` | integration | `obsv:poll-system-net` (poll-system-net) | exit | poll system --vendor generic from a recorded SNMP walk — interface state, errors, CPU, memory, temperature, fans, BGP/OSPF gauges in moni's format |
 | `assert` | integration | `obsv:profile-resolution` (profile-resolution) | exit | profile → kv_path resolution ladder + unknown-profile errors. |
 | `assert` | integration | `obsv:rules-views-logs` (rules-views-logs) | exit | aoex obsv validate, list and delete rule and view |
 | `assert` | integration | `obsv:service-measures-dashboard` (service-measures-dashboard) | exit | the shipped icsv-service-measures dashboard validates, applies and reads back |
