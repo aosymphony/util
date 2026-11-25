@@ -1234,10 +1234,10 @@ fn gen_man(out: &std::path::Path) -> Result<(), String> {
     Ok(())
 }
 
-/// THE READS whose path names no read word (the dry-run registry's
+/// THE READS whose verb is no read (the dry-run registry's
 /// reads of util, ao-ao specs/catalogs/dry-run.yaml): under the dry run's
 /// latch they run — an assertion reported as not run would pass silently.
-const READS: &[&str] = &["assert", "check testdata", "report testdata"];
+const READS: &[&str] = &["assert"];
 
 fn main() {
     // the release this binary was built from: `--version`, `info`, the GUI
