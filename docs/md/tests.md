@@ -17,13 +17,13 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 | CLI scenarios, tier journey | `specs/test/cli/scenarios.tab` | 1 |
 | CLI scenarios, tier single | `specs/test/cli/scenarios.tab` | 6 |
 | unit tests | `#[test]` in the crates' `src/` | 18 |
-| integration tests | `#[test]` in the crates' `tests/` | 0 |
+| integration tests | `#[test]` in the crates' `tests/` | 1 |
 
 ### Rust tests per crate
 
 | crate | unit | integration | ignored |
 |---|---|---|---|
-| `ao-util-cli` | 18 | 0 | 0 |
+| `ao-util-cli` | 18 | 1 | 0 |
 
 ## 2. The commands and their tests
 
@@ -208,6 +208,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | integration | `work:registers-and-stock` (registers-and-stock) | exit | list parts, performers, permits and rates |
 | `assert` | integration | `work:serve-api` (serve-api) | exit | serve refuses a wrong --listen |
 | `assert` | integration | `work:workorder-lifecycle` (workorder-lifecycle) | exit | work orders on plnt positions — the standard lifecycle with the four-eyes close, the ad-hoc fault order, the location plnt derives, a position plnt does not have, and plnt asking work before a delete. |
+| `assert` | integration | `ao-util-cli` `under_the_latch_a_change_is_reported_and_a_read_runs` | test | under the latch a change is reported and a read runs |
 | `assert` | stress | `testdata-parallel-stress` | exit | six test data trees generated concurrently with --jobs 8 from one seed are identical to a --jobs 1 tree |
 | `assert` | stress | `dmsp:serve-stress` (serve-stress) | exit | aoex dmsp serve answers its REST API while 12 parallel writers create documents and 16 readers ask it — no document lost, every id its own, the audit chain of the library unbroken, the daemon stopped cleanly. |
 | `assert` | stress | `iclc:rollout-parallel` (rollout-parallel) | exit | the rollout card patches four hosts (three over ssh to a private sshd, one local) in parallel under a limit of 2, placed by wlen |
@@ -245,6 +246,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `check testdata` | unit | `ao-util-cli` `check_reads_the_recorded_diff_from_the_package_report` | test | check reads the recorded diff from the package report |
 | `check testdata` | unit | `ao-util-cli` `check_says_why_when_the_report_cannot_run` | test | check says why when the report cannot run |
 | `check testdata` | integration | `chain-check` | asserted | testdata chain packs the fixture tree as a chain (pkmg reports its full package) |
+| `check testdata` | integration | `ao-util-cli` `under_the_latch_a_change_is_reported_and_a_read_runs` | test | under the latch a change is reported and a read runs |
 | `edit testdata` | cli | `testdata` | asserted | the test data command — generate, the five change steps in parallel, report, mark, a second round, reset |
 | `edit testdata` | unit | `ao-util-cli` `testdata_edit_and_steps_reach_the_generator` | test | testdata edit and steps reach the generator |
 | `edit testdata` | integration | `migr:fs-migration` (fs-migration) | exit | initial, delta and cutover of one fs migration (pack → unpack → verify through its chain), deletions and renames reaching the target |
@@ -256,6 +258,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `mark testdata` | cli | `testdata` | exit | the test data command — generate, the five change steps in parallel, report, mark, a second round, reset |
 | `mark testdata` | unit | `ao-util-cli` `testdata_subcommands_parse_without_the_layout` | test | testdata subcommands parse without the layout |
 | `mark testdata` | integration | `chain-check` | exit | testdata chain packs the fixture tree as a chain (pkmg reports its full package) |
+| `mark testdata` | integration | `ao-util-cli` `under_the_latch_a_change_is_reported_and_a_read_runs` | test | under the latch a change is reported and a read runs |
 | `prvd-sbatch` | cli | `standins` | asserted | the stand-ins prvd-snap (create two snapshots, snapdiff names the added, changed and deleted file, release removes one) and prvd-sbatch (array tasks 0..2 and a single job run, a failing script exits 1). |
 | `prvd-sbatch` | unit | `ao-util-cli` `prvd_passes_the_external_programs_arguments_as_they_are` | test | prvd passes the external programs arguments as they are |
 | `prvd-snap` | cli | `standins` | asserted | the stand-ins prvd-snap (create two snapshots, snapdiff names the added, changed and deleted file, release removes one) and prvd-sbatch (array tasks 0..2 and a single job run, a failing script exits 1). |

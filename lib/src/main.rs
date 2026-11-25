@@ -1234,6 +1234,11 @@ fn gen_man(out: &std::path::Path) -> Result<(), String> {
     Ok(())
 }
 
+/// THE READS whose path names no read word (the dry-run registry's
+/// reads of util, ao-ao specs/catalogs/dry-run.yaml): under the dry run's
+/// latch they run — an assertion reported as not run would pass silently.
+const READS: &[&str] = &["assert", "check testdata", "report testdata"];
+
 fn main() {
     // the release this binary was built from: `--version`, `info`, the GUI
     command_spec::release_main!();
@@ -1247,6 +1252,12 @@ fn main() {
     let argv = command_spec::clap_bridge::syntax_ordered(&cmd, std::env::args_os().skip(1).collect());
     // the fleet policy: set | get policy, --policy P | none, the default policy
     let argv = command_spec::clap_bridge::policy_args(&cmd, argv);
+    // THE DRY RUN'S LATCH (AO_DRY_RUN, command_spec::dry_run): a change
+    // with no dry run of its own is reported, not run; a read runs — the
+    // assertions among them (READS) too, so an `assert` under the latch
+    // still fails on a false assertion
+    command_spec::dry_run::declare_reads(READS);
+    let argv = command_spec::clap_bridge::dry_run_taken(&cmd, argv);
     let mut matches = command_spec::clap_bridge::policy_defaults(cmd, &argv).get_matches_from(argv);
     let cli = <Cli as clap::FromArgMatches>::from_arg_matches_mut(&mut matches).unwrap_or_else(|e| e.exit());
     // what is done to a test data tree (verb first: `change testdata`), and
