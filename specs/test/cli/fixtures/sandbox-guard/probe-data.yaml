@@ -1,0 +1,11 @@
+# a scenario that brings its own AO_DATA inside its sandbox (sandbox-guard's
+# fifth probe): the core keeps it — the step sees it and writes there
+name: probe-data
+description: writes a marker into the AO_DATA its sandbox names
+runner: shell
+sandbox:
+  env:
+    AO_DATA: $CASE_TMP/data
+tasks:
+- name: probe
+  command: test "${AO_DATA}" = "${CASE_TMP}/data" && touch "${AO_DATA}/HERE"

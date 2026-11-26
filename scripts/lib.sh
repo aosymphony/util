@@ -133,11 +133,19 @@ mkdir -p "$(dirname "$AO_MSG_FILE")"
 # run.json, the request queues and the GUI's run store all live under
 # AO_DATA, and a scenario's runs landed in the estate's runs window as
 # command-line runs (the operator's AO_DATA was the case's). The case gets
-# an AO_DATA of its own; AO_TEST_REAL_AO_DATA=1 keeps the operator's.
+# an AO_DATA of its own, $CASE_TMP/ao-data — unless it brought one inside
+# its sandbox (its yaml's `sandbox: env: AO_DATA: $CASE_TMP/data`), which
+# is kept, as AO_HOME's is below; AO_TEST_REAL_AO_DATA=1 keeps the
+# operator's.
 _operator_ao_data="${AO_DATA:-}"
 if [ "${AO_TEST_REAL_AO_DATA:-}" != 1 ]; then
-  export AO_DATA="$CASE_TMP/ao-data"
+  _case_real="$(cd "$CASE_TMP" && pwd -P)"
+  case "${AO_DATA:-}" in
+    "$_case_real"/*|"$CASE_TMP"/*) ;;
+    *) export AO_DATA="$CASE_TMP/ao-data" ;;
+  esac
   mkdir -p "$AO_DATA"
+  unset _case_real
 fi
 # THE GUARD (2026-10-07, live-hit: a case that ran without this core wrote a
 # schedule and a stored command into /dat/ao, which the live daemon fired

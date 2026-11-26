@@ -12,10 +12,12 @@
 # the case's. AND THE CONFIGURATION: a case that names no AO_HOME gets one of
 # its own under its sandbox — never the operator's, never the binaries'
 # fallback /appl/ao; one it brought inside its sandbox is kept, and
-# AO_TEST_REAL_AO_HOME=1 keeps the inherited one.
+# AO_TEST_REAL_AO_HOME=1 keeps the inherited one. AND THE DATA alike: an
+# AO_DATA the case brought inside its sandbox (its yaml's `sandbox: env:
+# AO_DATA`) is kept, any other is replaced by the case's $CASE_TMP/ao-data.
 name: sandbox-guard
 description: |-
-  Scenario: a case cannot escape its sandbox — an outside repo is still sandboxed, a missing core is a refusal, an AO_DATA outside the case is refused, and AO_HOME is the case's own unless it is asked for by name.
+  Scenario: a case cannot escape its sandbox — an outside repo is still sandboxed, a missing core is a refusal, an AO_DATA outside the case is refused, AO_DATA and AO_HOME are the case's own (one the case's sandbox names is kept) unless the real one is asked for by name.
 runner: shell
 variables:
   SCRATCH: ''     # the pretend live estate, the probe repo, captured output. Required.
@@ -65,3 +67,19 @@ tasks:
     && grep -qx "AO_HOME=${SCRATCH}/h3/own" "${SCRATCH}/o6"
     && env AO_TEST_REAL_AO_HOME=1 CASE_TMP="${SCRATCH}/h4" AO_HOME="${SCRATCH}/livehome" bash "${FIXTURES}/sandbox-guard/home.sh" "${_fleet}/util/scripts/lib.sh" > "${SCRATCH}/o7" 2>&1
     && grep -qx "AO_HOME=${SCRATCH}/livehome" "${SCRATCH}/o7"
+- name: the-data-is-the-cases-own
+  # an inherited AO_DATA outside the sandbox is replaced by the case's; one
+  # inside it is kept — through the core alone and through a scenario whose
+  # yaml names it; one that leaves the sandbox by `..` is refused
+  depends_on: [probe-repo]
+  command: >-
+    mkdir -p "${SCRATCH}/d1" "${SCRATCH}/d2" "${SCRATCH}/d3" "${SCRATCH}/d4" "${SCRATCH}/outside/repo2/specs/test/cli/wf"
+    && env -u AO_TEST_REAL_AO_DATA CASE_TMP="${SCRATCH}/d1" AO_DATA="${SCRATCH}/live" bash "${FIXTURES}/sandbox-guard/home.sh" "${_fleet}/util/scripts/lib.sh" > "${SCRATCH}/o8" 2>&1
+    && grep -qx "AO_DATA=${SCRATCH}/d1/ao-data" "${SCRATCH}/o8"
+    && env -u AO_TEST_REAL_AO_DATA CASE_TMP="${SCRATCH}/d2" AO_DATA="${SCRATCH}/d2/data" bash "${FIXTURES}/sandbox-guard/home.sh" "${_fleet}/util/scripts/lib.sh" > "${SCRATCH}/o9" 2>&1
+    && grep -qx "AO_DATA=${SCRATCH}/d2/data" "${SCRATCH}/o9" && test -d "${SCRATCH}/d2/data"
+    && { ! env -u AO_TEST_REAL_AO_DATA CASE_TMP="${SCRATCH}/d3" AO_DATA="${SCRATCH}/d3/../live" bash "${FIXTURES}/sandbox-guard/home.sh" "${_fleet}/util/scripts/lib.sh" > "${SCRATCH}/o10" 2>&1; }
+    && grep -q 'not under the case' "${SCRATCH}/o10"
+    && cp "${FIXTURES}/sandbox-guard/probe-data.yaml" "${SCRATCH}/outside/repo2/specs/test/cli/wf/probe-data.yaml" && touch "${SCRATCH}/outside/repo2/Cargo.toml"
+    && env -u AO_TEST_REAL_AO_DATA CASE_TMP="${SCRATCH}/d4" AO_DATA="${SCRATCH}/live" bash "${_fleet}/ao/scripts/run/run-cli-case.sh" "${SCRATCH}/outside/repo2/specs/test/cli/wf/probe-data.yaml" > "${SCRATCH}/o11" 2>&1
+    && test -e "${SCRATCH}/d4/data/HERE" && test ! -e "${SCRATCH}/live/HERE"
