@@ -323,6 +323,17 @@ require_commands() {
   done
 }
 
+# ── A port for a program that takes no port 0 ────────────────────────
+# `aoex util acquire port` (the plugin aoex-util): free, below the kernel's
+# ephemeral range, claimed so two tests never get the same one. A program
+# that can listen on port 0 and say its port should do that instead.
+#   hp=$(acquire_port); sp=$(acquire_port --protocol udp); set -- $(acquire_port --count 3)
+acquire_port() {
+  if [ -x "$_bin/aoex-util" ]; then "$_bin/aoex-util" acquire port "$@"
+  elif command -v aoex-util >/dev/null 2>&1; then aoex-util acquire port "$@"
+  else aoex util acquire port "$@"; fi
+}
+
 # ── JSON field access (stdlib python — no jq dependency) ─────────────
 json_get() { # $1 = json file or '-', $2 = dotted path (a.b.0.c)
   python3 - "$1" "$2" <<'PY'

@@ -1,0 +1,48 @@
+# AO workflow — scenario: acquire-port
+#
+# THE WHOLE SCENARIO (doctrine: ao-pkmg wf/pack-verify-unpack.yaml).
+# `aoex util acquire port` is how a scenario gets a port for a program that
+# cannot listen on port 0 and say its port (sshd, a server in a container on
+# the host's network, a callback URL in a configuration): ports below the
+# kernel's ephemeral range (where no outgoing connection or bind(0) lands),
+# probed free and claimed so that two tests never get the same one. Pinned
+# here: three distinct TCP ports, all below the range's first port, each
+# claimed by its file; a second call while they are held gets three others;
+# the ports are free (a claim holds no socket) and a real listener binds one;
+# UDP; --count out of range refused.
+name: acquire-port
+description: |-
+  Scenario: aoex util acquire port — distinct free ports below the kernel's ephemeral range, claimed (a second call gets others), bindable by the program meant to listen; tcp and udp; a bad count refused.
+runner: shell
+variables:
+  SCRATCH: ''     # the claims directory and captured output. Required.
+sandbox:
+  dirs: ['$WORK']
+tier: single
+tasks:
+- name: three-ports-claimed-below-the-ephemeral-range
+  command: >-
+    export AO_PORT_CLAIMS_DIR="${SCRATCH}/claims";
+    out=$(aoex util acquire port --count 3) || exit 1; echo "$out" > "${SCRATCH}/first";
+    lo=$(cut -f1 /proc/sys/net/ipv4/ip_local_port_range | tr -d ' \t');
+    set -- $out; test $# -eq 3 || exit 1;
+    for p in "$@"; do test "$p" -lt "$lo" && test -f "${SCRATCH}/claims/tcp-$p" || exit 1; done;
+    test "$(printf '%s\n' "$@" | sort -u | wc -l)" -eq 3
+- name: a-second-call-gets-other-ports-and-one-binds
+  command: >-
+    export AO_PORT_CLAIMS_DIR="${SCRATCH}/claims";
+    again=$(aoex util acquire port --count 3) || exit 1;
+    for p in $again; do ! grep -qw "$p" "${SCRATCH}/first" || exit 1; done;
+    p=$(cut -d' ' -f1 "${SCRATCH}/first");
+    python3 -c 'import socket, sys; s = socket.socket(); s.bind(("127.0.0.1", int(sys.argv[1]))); s.listen(1); print("bound", sys.argv[1])' "$p" > "${SCRATCH}/bound.txt"
+    && grep -qx "bound $p" "${SCRATCH}/bound.txt"
+- name: udp-and-a-bad-count
+  command: >-
+    export AO_PORT_CLAIMS_DIR="${SCRATCH}/claims";
+    u=$(aoex util acquire port --protocol udp) || exit 1; test -f "${SCRATCH}/claims/udp-$u" || exit 1;
+    rc=0; aoex util acquire port --count 0 > "${SCRATCH}/bad.txt" 2>&1 || rc=$?; test "$rc" -ne 0
+edges:
+- from: three-ports-claimed-below-the-ephemeral-range
+  to: a-second-call-gets-other-ports-and-one-binds
+- from: a-second-call-gets-other-ports-and-one-binds
+  to: udp-and-a-bad-count
