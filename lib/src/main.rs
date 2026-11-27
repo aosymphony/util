@@ -1275,6 +1275,9 @@ fn main() {
     // still fails on a false assertion
     command_spec::dry_run::declare_reads(READS);
     let argv = command_spec::clap_bridge::dry_run_taken(&cmd, argv);
+    // A VALUE MAY BEGIN WITH `-` (an id, an offset, a number): handed to
+    // clap as a value (command_spec::clap_bridge::hyphen_values)
+    let argv = command_spec::clap_bridge::hyphen_values(&cmd, argv);
     let mut matches = command_spec::clap_bridge::policy_defaults(cmd, &argv).get_matches_from(argv);
     let cli = <Cli as clap::FromArgMatches>::from_arg_matches_mut(&mut matches).unwrap_or_else(|e| e.exit());
     // what is done to a test data tree (verb first: `change testdata`), and
