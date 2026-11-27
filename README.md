@@ -11,7 +11,11 @@ Everything is called as `aoex util …` (user-ruled 2026-11-14: every family
 ships one binary, `aoex-<family>`). One form lives here:
 
 * **`aoex-util`** — the family's Rust CLI (`aoex util <verb>`): `assert`
-  (field assertions on a JSON document) and `testdata` — the test data
+  (field assertions on a JSON document), `acquire port` (free ports for a
+  test's own listeners that cannot take port 0: below the kernel's ephemeral
+  range, probed free, claimed for `--hold-secs` in `/tmp/ao-acquired-ports`
+  so two tests never get the same one; `--count N`, `--protocol tcp|udp`;
+  the shell library's `acquire_port` calls it) and `testdata` — the test data
   generator as a command, every layout knob a parameter (`--target`,
   `--size`, `--files`, `--mix KIND=W,…`, `--size-distribution
   small=S,medium=M,large=L`, `--small-max`, `--medium-max`, `--depth`,

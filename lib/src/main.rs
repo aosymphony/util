@@ -27,6 +27,8 @@
 
 #![forbid(unsafe_code)]
 
+mod ports;
+
 use clap::{Parser, Subcommand};
 use serde_json::Value;
 
@@ -57,6 +59,9 @@ enum Cmd {
         #[arg(long, default_value = "specs/run/cli/cli.yaml")]
         out: std::path::PathBuf,
     },
+    /// Acquire free ports for a test's own listeners — `acquire port`.
+    #[command(subcommand)]
+    Acquire(AcquireCmd),
     /// Assert on a field of a JSON document.
     ///
     /// `--path` is dotted, with integers indexing arrays: `targets.0`,
@@ -331,6 +336,40 @@ enum TestdataCmd {
     /// name, so two policies never collide in one store; the file is what
     /// `aoex prot set policy --name N --file F` takes.
     Policy(TdPolicy),
+}
+
+#[derive(Subcommand)]
+enum AcquireCmd {
+    /// Acquire free ports below the kernel's ephemeral range, held for a while.
+    ///
+    /// A program that cannot listen on port 0 and say the port it got (sshd,
+    /// a server in a container on the host's network, a callback URL written
+    /// into a configuration) needs a port chosen for it. A port bound and let
+    /// go (`bind(0)`) lies in the kernel's ephemeral range, where any
+    /// process's next outgoing connection may take it before the program
+    /// binds — the flake of a busy gate. These ports come from below that
+    /// range (it starts at /proc/sys/net/ipv4/ip_local_port_range's first
+    /// value), each probed free (TCP: 127.0.0.1 and 0.0.0.0; UDP likewise)
+    /// and CLAIMED for --hold-secs by a file in /tmp/ao-acquired-ports
+    /// (AO_PORT_CLAIMS_DIR; created exclusively, one directory for every
+    /// account; a claim past its hold is taken over), so two tests running
+    /// at once never get the same port. Prints the ports
+    /// on one line, separated by spaces. A program that can listen on port 0
+    /// and say its port should do that instead.
+    Port(AcquirePort),
+}
+
+#[derive(clap::Args)]
+struct AcquirePort {
+    /// How many distinct ports.
+    #[arg(long, default_value_t = 1, value_parser = clap::value_parser!(u16).range(1..=64))]
+    count: u16,
+    /// tcp | udp — the protocol the ports are probed free for.
+    #[arg(long, default_value = "tcp", value_parser = ["tcp", "udp"])]
+    protocol: String,
+    /// How long the claim keeps the ports from another test (seconds).
+    #[arg(long, default_value_t = 900)]
+    hold_secs: u64,
 }
 
 #[derive(Subcommand)]
@@ -1254,7 +1293,7 @@ fn gen_man(out: &std::path::Path) -> Result<(), String> {
 /// THE READS whose verb is no read (the dry-run registry's
 /// reads of util, ao-ao specs/catalogs/dry-run.yaml): under the dry run's
 /// latch they run — an assertion reported as not run would pass silently.
-const READS: &[&str] = &["assert"];
+const READS: &[&str] = &["assert", "acquire port"];
 
 fn main() {
     // the release this binary was built from: `--version`, `info`, the GUI
@@ -1306,6 +1345,16 @@ fn main() {
             }
             return;
         }
+        Cmd::Acquire(AcquireCmd::Port(p)) => match ports::acquire(p.count, &p.protocol, p.hold_secs, &ports::claims_dir()) {
+            Ok(v) => {
+                println!("{}", v.iter().map(u16::to_string).collect::<Vec<_>>().join(" "));
+                return;
+            }
+            Err(e) => {
+                eprintln!("acquire port: {e}");
+                std::process::exit(1);
+            }
+        },
         Cmd::Assert(a) => a,
     };
     // A comparison must be named. Without this an `assert` with no predicate

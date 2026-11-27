@@ -13,21 +13,21 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 
 | suite | where | tests |
 |---|---|---|
-| CLI scenarios | `specs/test/cli/scenarios.tab` | 7 cases in 7 scenario files |
+| CLI scenarios | `specs/test/cli/scenarios.tab` | 8 cases in 8 scenario files |
 | CLI scenarios, tier journey | `specs/test/cli/scenarios.tab` | 1 |
-| CLI scenarios, tier single | `specs/test/cli/scenarios.tab` | 6 |
-| unit tests | `#[test]` in the crates' `src/` | 20 |
+| CLI scenarios, tier single | `specs/test/cli/scenarios.tab` | 7 |
+| unit tests | `#[test]` in the crates' `src/` | 23 |
 | integration tests | `#[test]` in the crates' `tests/` | 1 |
 
 ### Rust tests per crate
 
 | crate | unit | integration | ignored |
 |---|---|---|---|
-| `ao-util-cli` | 20 | 1 | 0 |
+| `ao-util-cli` | 23 | 1 | 0 |
 
 ## 2. The commands and their tests
 
-16 commands; 14 have every test kind their class requires.
+17 commands; 14 have every test kind their class requires.
 One row per command and test: the kind, the test, what it proves.
 A scenario with cases names them; `exit` in the check column means only the exit code is checked, `asserted` that the outcome is.
 `<family>:<scenario>` is a scenario of another family that calls the command.
@@ -35,6 +35,41 @@ A scenario with cases names them; `exit` in the check column means only the exit
 
 | command | kind | test | check | what it proves |
 |---|---|---|---|---|
+| `acquire port` | cli | `acquire-port` | asserted | aoex util acquire port — distinct free ports below the kernel's ephemeral range, claimed (a second call gets others), bindable by the program meant to listen |
+| `acquire port` | cli | `disc:export-moni-watch` (export-moni-watch) | asserted | aoex disc export moni feeds moni — check derive turns the register's tcp-labelled services into checks of their own address and port, check run probes them: the listening one ok, the closed one a problem. |
+| `acquire port` | cli | `disc:inventory-ssh` (inventory-ssh) | asserted | host inventory (os-release, kernel, rpm / dpkg) locally and over a real ssh session to a private sshd on localhost. |
+| `acquire port` | cli | `hlth:alerts-to-notifier` (alerts-to-notifier) | asserted | hlth serve raises its state changes through the notifier — a dead port's first observation raises hlth.ao.check.fail (critical, labels scope/node/component/check, dedup key), its recovery after three runs resolves it (h… |
+| `acquire port` | cli | `hlth:check-probes` (check-probes) | asserted | hlth check — the node, secrets and port probes run once: a dead port fails the answer (exit 2) and is its reason, a loose secret is warn, an absent optional one pass, no secret content in the answer |
+| `acquire port` | cli | `hlth:explain-fail` (explain-fail) | asserted | hlth explain — serve --once leaves a fail (exit 2) |
+| `acquire port` | cli | `hlth:provider-health` (provider-health) | asserted | hlth provider health — prvd connections and a catalogue, moni's grid, a stand-in for the products: status --scope provider walks class › subclass › provider › check (unreachable = fail on reach, refused login = fail, a… |
+| `acquire port` | cli | `hlth:report-scopes` (report-scopes) | asserted | hlth report — the ledger of published changes gives availability, failures and MTTR per scope (ao: per service |
+| `acquire port` | cli | `hlth:serve-agent` (serve-agent) | asserted | hlth serve — the agent answers /health/ready after its first pass, /health/live, /healthz, /health (health+json), /health/merged and /health/model |
+| `acquire port` | cli | `hlth:serve-concurrent` (serve-concurrent) | asserted | hlth serve under load — 400 parallel GETs across the five answers while passes run every second all answer with a status word |
+| `acquire port` | cli | `iclc:rollout-parallel` (rollout-parallel) | asserted | the rollout card patches four hosts (three over ssh to a private sshd, one local) in parallel under a limit of 2, placed by wlen |
+| `acquire port` | cli | `idnt:logins-stand-in` (logins-stand-in) | asserted | login device (refused, then approved), the kept token for show principal and check assurance --cached, logout, login code to a loopback redirect, a step-up the provider does not meet refused. |
+| `acquire port` | cli | `idnt:saml-stand-in` (saml-stand-in) | asserted | login saml (an AuthnRequest with the level's classes, the response posted to the loopback consumer — the principal) |
+| `acquire port` | cli | `pkmg:chain-smb-store` (chain-smb-store) | asserted | a chain on an unmounted SMB share (smb://, userspace client, no mount) — chain verify/init over SMB, a full and a delta pack published into it, unpack and pkcm verify reading it, the share's directory the same chain at… |
+| `acquire port` | cli | `wfen:health-contract` (health-contract) | asserted | the workflow daemon's health contract — live, ready and the full answer in application/health+json, and readiness failing with 503 and the reason when a queue cannot be read |
+| `acquire port` | integration | `disc:export-moni-watch` (export-moni-watch) | asserted | aoex disc export moni feeds moni — check derive turns the register's tcp-labelled services into checks of their own address and port, check run probes them: the listening one ok, the closed one a problem. |
+| `acquire port` | integration | `disc:inventory-ssh` (inventory-ssh) | asserted | host inventory (os-release, kernel, rpm / dpkg) locally and over a real ssh session to a private sshd on localhost. |
+| `acquire port` | integration | `hlth:alerts-to-notifier` (alerts-to-notifier) | asserted | hlth serve raises its state changes through the notifier — a dead port's first observation raises hlth.ao.check.fail (critical, labels scope/node/component/check, dedup key), its recovery after three runs resolves it (h… |
+| `acquire port` | integration | `hlth:check-probes` (check-probes) | asserted | hlth check — the node, secrets and port probes run once: a dead port fails the answer (exit 2) and is its reason, a loose secret is warn, an absent optional one pass, no secret content in the answer |
+| `acquire port` | integration | `hlth:explain-fail` (explain-fail) | asserted | hlth explain — serve --once leaves a fail (exit 2) |
+| `acquire port` | integration | `hlth:provider-health` (provider-health) | asserted | hlth provider health — prvd connections and a catalogue, moni's grid, a stand-in for the products: status --scope provider walks class › subclass › provider › check (unreachable = fail on reach, refused login = fail, a… |
+| `acquire port` | integration | `hlth:report-scopes` (report-scopes) | asserted | hlth report — the ledger of published changes gives availability, failures and MTTR per scope (ao: per service |
+| `acquire port` | integration | `hlth:serve-agent` (serve-agent) | asserted | hlth serve — the agent answers /health/ready after its first pass, /health/live, /healthz, /health (health+json), /health/merged and /health/model |
+| `acquire port` | integration | `hlth:serve-concurrent` (serve-concurrent) | asserted | hlth serve under load — 400 parallel GETs across the five answers while passes run every second all answer with a status word |
+| `acquire port` | integration | `iclc:rollout-parallel` (rollout-parallel) | asserted | the rollout card patches four hosts (three over ssh to a private sshd, one local) in parallel under a limit of 2, placed by wlen |
+| `acquire port` | integration | `idnt:logins-stand-in` (logins-stand-in) | asserted | login device (refused, then approved), the kept token for show principal and check assurance --cached, logout, login code to a loopback redirect, a step-up the provider does not meet refused. |
+| `acquire port` | integration | `idnt:saml-stand-in` (saml-stand-in) | asserted | login saml (an AuthnRequest with the level's classes, the response posted to the loopback consumer — the principal) |
+| `acquire port` | integration | `pkmg:chain-smb-store` (chain-smb-store) | asserted | a chain on an unmounted SMB share (smb://, userspace client, no mount) — chain verify/init over SMB, a full and a delta pack published into it, unpack and pkcm verify reading it, the share's directory the same chain at… |
+| `acquire port` | integration | `wfen:health-contract` (health-contract) | asserted | the workflow daemon's health contract — live, ready and the full answer in application/health+json, and readiness failing with 503 and the reason when a queue cannot be read |
+| `acquire port` | stress | `hlth:serve-concurrent` (serve-concurrent) | asserted | hlth serve under load — 400 parallel GETs across the five answers while passes run every second all answer with a status word |
+| `acquire port` | stress | `iclc:rollout-parallel` (rollout-parallel) | asserted | the rollout card patches four hosts (three over ssh to a private sshd, one local) in parallel under a limit of 2, placed by wlen |
+| `acquire port` | cli, integration | `iclc:providers-live` | live-unverified | ICLC against a real Pulp (sync an rpm repository with an advisory, publish, promote, serve |
+| `acquire port` | cli, integration | `idnt:live-iris` | live-unverified | login device and login code at iris (op/iris, Rauthy 0.37.2) running locally — the principal by the iris profile (group, role, aal1) |
+| `acquire port` | cli, integration | `idnt:live-keycloak-logins` | live-unverified | login device and login code at a live Keycloak 26.8.2 — the principal, the kept token for check token and check assurance (allowed, step-up), a login asking aal3 refused as short, logout. |
+| `acquire port` | cli, integration | `idnt:live-zitadel` | live-unverified | diff and apply manifest against a live ZITADEL v4.20.6 (project, roles, two apps |
 | `assert` | cli | `assert` | asserted | the fleet's JSON assertion tool pins its own contract — paths, comparisons, stdin, and the failure shape. |
 | `assert` | cli | `chain-check` | exit | testdata chain packs the fixture tree as a chain (pkmg reports its full package) |
 | `assert` | cli | `standins` | exit | the stand-ins prvd-snap (create two snapshots, snapdiff names the added, changed and deleted file, release removes one) and prvd-sbatch (array tasks 0..2 and a single job run, a failing script exits 1). |
@@ -434,7 +469,11 @@ A scenario with cases names them; `exit` in the check column means only the exit
 
 ## 3. Not tested yet
 
-Every command has every required kind.
+A required kind without a test, and the rule that requires it.
+
+| command | missing | required because |
+|---|---|---|
+| `acquire port` | unit | a spec command of a family with Rust crates |
 
 ## 4. Called, the result not checked
 
