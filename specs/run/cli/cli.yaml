@@ -8,6 +8,56 @@ family: util
 binary: aoex-util
 about: AO Platform — utility commands
 commands:
+  acquire:
+    about: Acquire free ports for a test's own listeners — `acquire port`
+    compiled: true
+    commands:
+      port:
+        about: |-
+          Acquire free ports below the kernel's ephemeral range, held for
+          a while
+        about_long: |-
+          Acquire free ports below the kernel's ephemeral range, held for
+          a while.
+
+          A program that cannot listen on port 0 and say the port it got
+          (sshd, a server in a container on the host's network, a callback
+          URL written into a configuration) needs a port chosen for it. A
+          port bound and let go (`bind(0)`) lies in the kernel's ephemeral
+          range, where any process's next outgoing connection may take it
+          before the program binds — the flake of a busy gate. These
+          ports come from below that range (it starts at
+          /proc/sys/net/ipv4/ip_local_port_range's first value), each
+          probed free (TCP: 127.0.0.1 and 0.0.0.0; UDP likewise) and
+          CLAIMED for --hold-secs by a file in /tmp/ao-acquired-ports
+          (AO_PORT_CLAIMS_DIR; created exclusively, one directory for
+          every account; a claim past its hold is taken over), so two
+          tests running at once never get the same port. Prints the ports
+          on one line, separated by spaces. A program that can listen on
+          port 0 and say its port should do that instead.
+        parameters:
+          count:
+            help: |-
+              How many distinct ports
+            type: uint
+            value: COUNT
+            default: '1'
+          protocol:
+            help: |-
+              tcp | udp — the protocol the ports are probed free for
+            type: enum
+            value: PROTOCOL
+            default: tcp
+            possible_values:
+            - tcp
+            - udp
+          hold-secs:
+            help: |-
+              How long the claim keeps the ports from another test
+              (seconds)
+            type: uint
+            value: HOLD_SECS
+            default: '900'
   assert:
     about: Assert on a field of a JSON document
     about_long: |-
@@ -416,6 +466,7 @@ commands:
             value: COMMAND
             required: true
             possible_values:
+            - acquire port
             - assert
             - testdata
             - testdata steps
@@ -461,6 +512,14 @@ commands:
             type: string
             value: DESCRIPTION
         by_command:
+          acquire port:
+            about: |-
+              Acquire free ports below the kernel's ephemeral range, held for
+              a while
+            parameters:
+            - count
+            - protocol
+            - hold-secs
           assert:
             about: Assert on a field of a JSON document
             parameters:

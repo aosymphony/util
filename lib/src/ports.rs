@@ -160,16 +160,14 @@ mod tests {
     fn a_claimed_or_bound_port_is_skipped_and_an_expired_claim_is_taken_over() {
         let d = scratch("claims");
         // three candidates: one bound by someone, one claimed by another test, one with an expired claim
-        let bound = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        let b = bound.local_addr().unwrap().port();
-        let (lo, hi) = (b, b.saturating_add(3));
+        // three free neighbours below the ephemeral range (where nothing takes them by accident)
+        let (rlo, rhi) = range();
+        let b = (rlo..rhi - 3).rev().find(|p| (0..3).all(|i| free("tcp", p + i))).expect("three free ports");
+        let bound = std::net::TcpListener::bind(("127.0.0.1", b)).unwrap();
+        let (lo, hi) = (b, b + 3);
         std::fs::create_dir_all(&d).unwrap();
         std::fs::write(d.join(format!("tcp-{}", b + 1)), format!("until {}\n", now() + 600)).unwrap();
         std::fs::write(d.join(format!("tcp-{}", b + 2)), "until 1\n").unwrap();
-        // b+1 and b+2 must be free for the test to say anything; skip where the host holds them
-        if !free("tcp", b + 1) || !free("tcp", b + 2) {
-            return;
-        }
         let got = acquire_in(1, "tcp", 60, &d, lo, hi).unwrap();
         assert_eq!(got, vec![b + 2], "the bound one and the held claim are skipped; the expired claim is taken over");
         assert!(acquire_in(1, "tcp", 60, &d, lo, hi).is_err(), "nothing left: said, not guessed");

@@ -1,0 +1,34 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH port 1  "port " 
+.SH NAME
+port \- Acquire free ports below the kernel\*(Aqs ephemeral range, held for a while
+.SH SYNOPSIS
+\fBport\fR [\fB\-\-count\fR] [\fB\-\-protocol\fR] [\fB\-\-hold\-secs\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+Acquire free ports below the kernel\*(Aqs ephemeral range, held for a while.
+.PP
+A program that cannot listen on port 0 and say the port it got (sshd, a server in a container on the host\*(Aqs network, a callback URL written into a configuration) needs a port chosen for it. A port bound and let go (`bind(0)`) lies in the kernel\*(Aqs ephemeral range, where any process\*(Aqs next outgoing connection may take it before the program binds — the flake of a busy gate. These ports come from below that range (it starts at /proc/sys/net/ipv4/ip_local_port_range\*(Aqs first value), each probed free (TCP: 127.0.0.1 and 0.0.0.0; UDP likewise) and CLAIMED for \-\-hold\-secs by a file in /tmp/ao\-acquired\-ports (AO_PORT_CLAIMS_DIR; created exclusively, one directory for every account; a claim past its hold is taken over), so two tests running at once never get the same port. Prints the ports on one line, separated by spaces. A program that can listen on port 0 and say its port should do that instead.
+.SH OPTIONS
+.TP
+\fB\-\-count\fR \fI<COUNT>\fR [default: 1]
+How many distinct ports
+.TP
+\fB\-\-protocol\fR \fI<PROTOCOL>\fR [default: tcp]
+tcp | udp — the protocol the ports are probed free for
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+tcp
+.IP \(bu 2
+udp
+.RE
+.TP
+\fB\-\-hold\-secs\fR \fI<HOLD_SECS>\fR [default: 900]
+How long the claim keeps the ports from another test (seconds)
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
