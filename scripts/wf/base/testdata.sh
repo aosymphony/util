@@ -8,8 +8,8 @@
 # Required.   SCALE - tiny|small|demo|big: the every-type tree alone
 # at that scale   (~40-105 files, no corpus, no manifest; its edit
 # steps are `testdata   edit`); only SEED and CLEAN apply to it. Empty
-# = a volume tree of SIZE.   SIZE - how large: 1GB, 500MB, 20G.   FILES
-# - about this many files in all (the small files are the rest).
+# = a volume tree of SIZE.   SIZE - how large: 1GB, 500MB, 20G.
+# FILES - about this many files in all (the small files are the rest).
 # SMALL_FILES - exactly this many small files (instead of FILES).
 # MIX - KIND=W,… weights multiplying a kind's default amount (0 =
 # none):   an extension (csv, docx, sqlite …), a group (text source
