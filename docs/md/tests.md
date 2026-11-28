@@ -324,6 +324,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | integration | `prot:restore-db-live` | live-unverified | database full + log deltas through extr / pkmg pack, then prot restore (a db target) to a package and to a point in time into a fresh instance, the content compared (PostgreSQL WAL, MariaDB binlog). |
 | `assert` | integration | `prot:restore-drill-isolated` | live-unverified | `restore drill` with the isolated check (podman, no network, read-only) and the malware scan, timed against an RTO. |
 | `assert` | integration, failure | `prot:restore-drill-sandbox` | live-unverified | aoex prot restore drill sandbox in a real podman container (no network, read-only) — a passing check is recorded and reported, a write into the restored tree and a failing check fail the stage, an unknown runtime is ref… |
+| `assert` | integration | `prot:restore-s3-point-in-time-live` | live-unverified | a directory backed up in full and incrementally into a chain in an S3 bucket (rootless RustFS), then prot restore at the instant between the backups (as-of= resolved on the S3 chain: the full's tree), at the head (the c… |
 | `assert` | integration | `prot:restore-scan` | live-unverified | malware scan before restore — EICAR refused, quarantined, a clean selection placed |
 | `assert` | integration, failure | `prot:scan-malware` | live-unverified | aoex prot scan malware against the host's ClamAV with the EICAR test file — a clean tree is clean and placed |
 | `change testdata` | cli | `chain-check` | exit | testdata chain packs the fixture tree as a chain (pkmg reports its full package) |
@@ -438,6 +439,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `testdata source` | integration | `pkcm:verify-nothing` (verify-nothing) | exit | pkcm verify and pkmg verify --metadata-only over a missing source, an empty directory, a store and other content fail with exit 10/10/12/13 and a message |
 | `testdata source` | integration | `pkmg:chain-any-name` (chain-any-name) | exit | pack → delta → verify → unpack round trip into a chain directory not named chain ($CASE_TMP/backups/home-share) — recognised by its content (chain.meta + packages/<m>) |
 | `testdata source` | integration | `pkmg:chain-delete` (chain-delete) | exit | delete chain — a dry run removes nothing |
+| `testdata source` | integration | `pkmg:chain-expire` (chain-expire) | exit | delete chain --until-package / --packages — a dry run removes nothing |
 | `testdata source` | integration | `pkmg:chain-file-store` (chain-file-store) | exit | a chain on an unmounted NFS export (nfs://, userspace client, no mount) — chain verify/init over NFS (any name), a full and a delta pack published into it at …/chain/packages/<m>, unpack and pkcm verify reading it, the… |
 | `testdata source` | integration | `pkmg:chain-init` (chain-init) | exit | chain verify (read-only, exit by state) and chain init (creates <path>/chain once) |
 | `testdata source` | integration | `pkmg:chain-one-source` (chain-one-source) | exit | pack source A into chain C (marked A) |
