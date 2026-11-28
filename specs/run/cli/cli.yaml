@@ -73,7 +73,7 @@ commands:
       file:
         help: |-
           JSON file to read, or `-` for stdin
-        type: string
+        type: path
         value: FILE
         required: true
       path:
@@ -152,7 +152,7 @@ commands:
           target:
             help: |-
               The test data tree (made by `aoex util testdata`)
-            type: string
+            type: path
             value: TARGET
             required: true
           data-step:
@@ -202,7 +202,7 @@ commands:
           target:
             help: |-
               The test data tree the package was packed from
-            type: string
+            type: path
             value: TARGET
             required: true
           since:
@@ -218,7 +218,7 @@ commands:
               chain, or an object chain
               (`s3://<bucket>/<prefix>?endpoint=<url>`) — read
               through `aoex pkmg report`
-            type: string
+            type: path
             value: CHAIN
             required: true
           package-id:
@@ -251,7 +251,7 @@ commands:
             help: |-
               The scale tree (made by `aoex util testdata --scale
               …`)
-            type: string
+            type: path
             value: TARGET
             required: true
           edit-step:
@@ -338,7 +338,7 @@ commands:
           target:
             help: |-
               The test data tree (made by `aoex util testdata`)
-            type: string
+            type: path
             value: TARGET
             required: true
           name:
@@ -414,7 +414,7 @@ commands:
           target:
             help: |-
               The test data tree (made by `aoex util testdata`)
-            type: string
+            type: path
             value: TARGET
             required: true
           since:
@@ -440,7 +440,7 @@ commands:
           target:
             help: |-
               The test data tree (made by `aoex util testdata`)
-            type: string
+            type: path
             value: TARGET
             required: true
   set:
@@ -636,7 +636,7 @@ commands:
         help: |-
           Where the tree is written (a directory; its manifest
           goes beside it)
-        type: string
+        type: path
         value: TARGET
         required: true
       scale:
@@ -759,7 +759,7 @@ commands:
       manifest:
         help: |-
           The manifest (default: `<target>.manifest.json`)
-        type: string
+        type: path
         value: MANIFEST
         default: ''
     commands:
@@ -780,20 +780,20 @@ commands:
             help: |-
               The directory the fixture tree is written to — the
               pack's source
-            type: string
+            type: path
             value: SOURCE
             required: true
           target:
             help: |-
               The chain the source is packed into (a new chain: a
               full)
-            type: string
+            type: path
             value: TARGET
             required: true
           work:
             help: |-
               The pack's scratch (empty = `<target>.work`)
-            type: string
+            type: path
             value: WORK
             default: ''
       policy:
@@ -812,7 +812,7 @@ commands:
             help: |-
               The policy file written (its directory created when
               missing)
-            type: string
+            type: path
             value: TARGET
             required: true
           name:
@@ -824,13 +824,13 @@ commands:
           entry-source:
             help: |-
               The entry's source (empty = `/srv/<name>`)
-            type: string
+            type: path
             value: ENTRY_SOURCE
             default: ''
           entry-target:
             help: |-
               The entry's chain (empty = `/srv/chains/<name>`)
-            type: string
+            type: path
             value: ENTRY_TARGET
             default: ''
       source:
@@ -848,7 +848,7 @@ commands:
             help: |-
               The directory the fixture tree is written to (created
               when missing)
-            type: string
+            type: path
             value: TARGET
             required: true
       steps:
