@@ -1,0 +1,56 @@
+# AO example workflow — the example IS this file.
+# Run it with: scripts/aoex.sh util example acquire-port
+#
+# `aoex util acquire port`: ports for a program that cannot listen on port 0
+# and say the port it got (sshd, a server in a container on the host's
+# network, a callback URL written into a configuration). The ports come from
+# below the kernel's ephemeral range, each probed free and claimed by a file
+# for --hold-secs, so two tests running at once never get the same port; the
+# claim holds no socket, so the program meant to listen binds the port.
+
+name: acquire-port
+kind: atomic
+group: execute
+card: acquire port
+description: |-
+  Two free TCP ports below the ephemeral range, claimed; a second call gets others; one bound by a listener; a UDP port.
+runner: shell
+variables:
+  WORK: ''                # the run's scratch (bound by the sandbox)
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+    HOME: $CASE_TMP/user
+    AO_PORT_CLAIMS_DIR: $CASE_TMP/claims
+    AO_SESSION_FILE: $CASE_TMP/no-session
+    AO_USERS_FILE: $CASE_TMP/no-accounts.toml
+    AO_ROLES_FILE: $CASE_TMP/no-roles.yaml
+tier: single
+tasks:
+- name: a-scratch-estate
+  command: >-
+    set -e; mkdir -p "${WORK}" "${AO_DATA}" "${HOME}" "${AO_HOME}"
+- name: two-ports-claimed
+  depends_on: [a-scratch-estate]
+  command: >-
+    out=$(aoex util acquire port --count 2 --hold-secs 120) || exit 1; echo "$out" > "${WORK}/first";
+    lo=$(cut -f1 /proc/sys/net/ipv4/ip_local_port_range | tr -d ' \t');
+    set -- $out; test $# -eq 2 || exit 1;
+    for p in "$@"; do test "$p" -lt "$lo" && test -f "${AO_PORT_CLAIMS_DIR}/tcp-$p" || exit 1; done;
+    echo "claimed below $lo: $out"
+- name: a-second-call-gets-others-and-one-binds
+  depends_on: [two-ports-claimed]
+  command: >-
+    again=$(aoex util acquire port --count 2 --hold-secs 120) || exit 1;
+    for p in $again; do ! grep -qw "$p" "${WORK}/first" || exit 1; done;
+    p=$(cut -d' ' -f1 "${WORK}/first");
+    python3 -c 'import socket, sys; s = socket.socket(); s.bind(("127.0.0.1", int(sys.argv[1]))); s.listen(1); print("bound", sys.argv[1])' "$p" > "${WORK}/bound.txt"
+    && grep -qx "bound $p" "${WORK}/bound.txt" || exit 1;
+    echo "second call: $again; $(cat "${WORK}/bound.txt")"
+- name: a-udp-port
+  depends_on: [a-second-call-gets-others-and-one-binds]
+  command: >-
+    u=$(aoex util acquire port --protocol udp --hold-secs 120) || exit 1;
+    test -f "${AO_PORT_CLAIMS_DIR}/udp-$u" || exit 1; echo "udp: $u"

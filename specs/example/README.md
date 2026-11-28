@@ -19,6 +19,7 @@ scripts/aoex.sh util example testdata-delta
 | Example | Command | What it shows |
 |---|---|---|
 | `assert` | `assert` | equality, a numeric range, a length, a substring, presence and absence, a document on stdin; a failed check exits 1 with what it found |
+| `acquire-port` | `acquire port` | two free TCP ports below the kernel's ephemeral range, each claimed by its file; a second call gets two others; one bound by a listener (a claim holds no socket); a UDP port |
 
 ## Test data — group `execute`
 
