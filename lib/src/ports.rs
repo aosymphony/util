@@ -136,6 +136,33 @@ mod tests {
         d
     }
 
+    /// Does THIS process hold a TCP socket bound to `port` (any address, v4 or v6)?
+    fn held_by_self(port: u16) -> bool {
+        let mut inodes = std::collections::HashSet::new();
+        for t in ["/proc/net/tcp", "/proc/net/tcp6"] {
+            for l in std::fs::read_to_string(t).unwrap_or_default().lines().skip(1) {
+                let f: Vec<&str> = l.split_whitespace().collect();
+                let Some(local) = f.get(1) else { continue };
+                let Some(hex) = local.rsplit(':').next() else { continue };
+                if u16::from_str_radix(hex, 16).ok() == Some(port) {
+                    if let Some(i) = f.get(9) {
+                        inodes.insert(format!("socket:[{i}]"));
+                    }
+                }
+            }
+        }
+        std::fs::read_dir("/proc/self/fd").into_iter().flatten().flatten().any(|e| std::fs::read_link(e.path()).map(|t| inodes.contains(&t.to_string_lossy().to_string())).unwrap_or(false))
+    }
+
+    #[test]
+    fn held_by_self_sees_our_own_listener() {
+        let l = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let p = l.local_addr().unwrap().port();
+        assert!(held_by_self(p));
+        drop(l);
+        assert!(!held_by_self(p));
+    }
+
     // tests: acquire port
     #[test]
     fn the_ports_lie_below_the_ephemeral_range_are_distinct_and_claimed() {
@@ -152,7 +179,10 @@ mod tests {
             assert!((lo..hi).contains(p), "{p} below the ephemeral range");
             let f = d.join(format!("tcp-{p}"));
             assert!(until(&f, 60) > now(), "claimed: {}", f.display());
-            assert!(free("tcp", *p), "a claim holds no socket: the program binds it");
+            // a claim holds no socket of OURS: the program binds it. Another process on a busy
+            // host (a parallel lane claiming in its own directory) may bind it meanwhile — that
+            // is not this function's doing, so only a socket held by this process fails the test
+            assert!(free("tcp", *p) || !held_by_self(*p), "a claim holds no socket: the program binds it");
         }
         let _ = std::fs::remove_dir_all(&d);
     }
