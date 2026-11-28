@@ -136,6 +136,7 @@ mod tests {
         d
     }
 
+    // tests: acquire port
     #[test]
     fn the_ports_lie_below_the_ephemeral_range_are_distinct_and_claimed() {
         let d = scratch("range");
@@ -156,6 +157,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
+    // tests: acquire port
     #[test]
     fn a_claimed_or_bound_port_is_skipped_and_an_expired_claim_is_taken_over() {
         let d = scratch("claims");
@@ -175,6 +177,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
+    // tests: acquire port
     #[test]
     fn udp_ports_are_probed_as_udp() {
         let d = scratch("udp");
