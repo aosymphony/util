@@ -20,7 +20,7 @@ ships one binary, `aoex-<family>`). One form lives here:
   `--size`, `--files`, `--mix KIND=W,…`, `--size-distribution
   small=S,medium=M,large=L`, `--small-max`, `--medium-max`, `--depth`,
   `--seed`, `--keep`, `--adopt`, `--need-free-gb`; a knob not given is the
-  default layout; `--size 20G` writes a VOLUME tree — every file type and
+  default layout; `--size 20GB` writes a VOLUME tree — every file type and
   size, ≥ 200 000 small files, a manifest beside it), or `--scale
   tiny|small|demo|big` for the every-type tree alone (~40–105 files, no
   manifest), with its run card `specs/run/wf/base/testdata.yaml`. What is

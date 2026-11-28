@@ -25,7 +25,7 @@ tier: single
 tasks:
 - name: generate
   command: >-
-    aoex util testdata --target "${SCRATCH}"/src --size 40M --seed 11 --jobs 2
+    aoex util testdata --target "${SCRATCH}"/src --size 40MB --seed 11 --jobs 2
     && test -f "${SCRATCH}"/src.manifest.json
 - name: modify
   command: aoex util change testdata --target "${SCRATCH}"/src --data-step modify --round 1
@@ -47,7 +47,7 @@ tasks:
     && aoex util assert --file "${SCRATCH}"/parallel.json --path deleted --ge 1
     && aoex util assert --file "${SCRATCH}"/parallel.json --path steps --len 5
     && aoex util assert --file "${SCRATCH}"/parallel.json --path steps.0.step --eq modify
-    && aoex util testdata --target "${SCRATCH}"/src --size 40M --seed 11 --keep true
+    && aoex util testdata --target "${SCRATCH}"/src --size 40MB --seed 11 --keep true
     && aoex util assert --file "${SCRATCH}"/src.manifest.json --path applied --len 5
 - name: mark-and-a-second-round
   command: >-
@@ -87,7 +87,7 @@ tasks:
     && test "$(aoex util testdata steps | wc -l)" -eq 10
     && aoex util edit testdata --target "${SCRATCH}"/tiny --edit-step 3 | grep -q 'step 3 (move)'
     && test -d "${SCRATCH}"/tiny/docs/manual/annex && test ! -e "${SCRATCH}"/tiny/docs/manual/appendix
-    && { aoex util testdata --target "${SCRATCH}"/tiny --scale tiny --size 20G; test $? -eq 2; }
+    && { aoex util testdata --target "${SCRATCH}"/tiny --scale tiny --size 20GB; test $? -eq 2; }
     && { aoex util edit testdata --target "${SCRATCH}"/tiny --edit-step 11; test $? -eq 2; }
 edges:
 - from: generate

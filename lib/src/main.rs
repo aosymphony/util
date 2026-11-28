@@ -240,8 +240,8 @@ struct TestdataArgs {
     /// --clean apply to it. Empty = a volume tree of --size.
     #[arg(long, value_name = "SCALE", default_value = "")]
     scale: String,
-    /// How large the tree is: 1G, 500M, 20G, 2GiB.
-    #[arg(long, value_name = "SIZE", default_value = "1G")]
+    /// How large the tree is: 1GB, 500MB, 20GB, 2GiB.
+    #[arg(long, value_name = "SIZE", default_value = "1GB")]
     size: String,
     /// About this many files in all; the small files are what the medium
     /// and large files and the fixed sets leave. Empty = 11 000 per GB.
@@ -259,13 +259,13 @@ struct TestdataArgs {
     mix: String,
     /// The shares of the bytes: `small=S,medium=M,large=L` (normalized).
     /// Empty = the default split (large files scale with --size, the
-    /// small files are drawn up to 32K, the medium files take the rest).
+    /// small files are drawn up to 32KB, the medium files take the rest).
     #[arg(long, default_value = "")]
     size_distribution: String,
-    /// The largest a small file is drawn (4K, 16K; default 32K).
+    /// The largest a small file is drawn (4KB, 16KB; default 32KB).
     #[arg(long, default_value = "")]
     small_max: String,
-    /// The largest a medium file is drawn (2M, 32M; default 192M).
+    /// The largest a medium file is drawn (2MB, 32MB; default 192MB).
     #[arg(long, default_value = "")]
     medium_max: String,
     /// The deep chain's levels (default 64).
@@ -988,7 +988,7 @@ fn testdata_argv(a: &TestdataArgs) -> Result<Vec<String>, String> {
             return Err(format!("--scale {scale}: {}", SCALES.join(" | ")));
         }
         for (flag, val, default) in [
-            ("size", &a.size, "1G"),
+            ("size", &a.size, "1GB"),
             ("files", &a.files, ""),
             ("small-files", &a.small_files, ""),
             ("mix", &a.mix, ""),
@@ -1015,7 +1015,7 @@ fn testdata_argv(a: &TestdataArgs) -> Result<Vec<String>, String> {
         }
         return Ok(v);
     }
-    let mut v = vec![target.to_string(), "--size".into(), if a.size.is_empty() { "1G".into() } else { a.size.clone() }];
+    let mut v = vec![target.to_string(), "--size".into(), if a.size.is_empty() { "1GB".into() } else { a.size.clone() }];
     // (this command's flag, the generator's flag, the value, a number?)
     for (flag, generator_flag, val, numeric) in [
         ("files", "files", &a.files, true),
@@ -1468,7 +1468,7 @@ mod tests {
     fn td(target: &str) -> TestdataArgs {
         TestdataArgs {
             op: None,
-            target: Some(target.into()), scale: String::new(), size: "1G".into(), files: String::new(), small_files: String::new(),
+            target: Some(target.into()), scale: String::new(), size: "1GB".into(), files: String::new(), small_files: String::new(),
             mix: String::new(), size_distribution: String::new(), small_max: String::new(),
             medium_max: String::new(), depth: String::new(), seed: "20260902".into(), jobs: String::new(),
             keep: "false".into(), clean: "false".into(), adopt: "false".into(), need_free_gb: String::new(), manifest: String::new(),
@@ -1479,7 +1479,7 @@ mod tests {
     fn testdata_empty_values_are_not_given() {
         // a card passes every flag; the empty ones must not reach the generator
         let v = testdata_argv(&td("/x")).unwrap();
-        assert_eq!(v, ["/x", "--size", "1G", "--seed", "20260902"]);
+        assert_eq!(v, ["/x", "--size", "1GB", "--seed", "20260902"]);
     }
 
     #[test]
@@ -1536,10 +1536,10 @@ mod tests {
         assert_eq!(testdata_op_argv(&op).unwrap(), ["/t", "--reset"]);
         // generating still needs its target; a subcommand does not take the layout
         assert!(parse(&["testdata"]).is_err());
-        assert!(parse(&["testdata", "--size", "1G", "reset", "--target", "/t"]).is_err());
-        let c = parse(&["testdata", "--target", "/t", "--size", "2G"]).unwrap();
+        assert!(parse(&["testdata", "--size", "1GB", "reset", "--target", "/t"]).is_err());
+        let c = parse(&["testdata", "--target", "/t", "--size", "2GB"]).unwrap();
         let Cmd::Testdata(t) = c.command else { panic!() };
-        assert!(t.op.is_none() && testdata_argv(&t).unwrap()[..3] == ["/t", "--size", "2G"]);
+        assert!(t.op.is_none() && testdata_argv(&t).unwrap()[..3] == ["/t", "--size", "2GB"]);
     }
 
     /// The other order (`testdata change`) is the command (`change testdata`).
@@ -1568,7 +1568,7 @@ mod tests {
         assert!(testdata_argv(&a).unwrap_err().contains("--scale"));
         // a volume layout given is refused, naming the flag
         let given: [(fn(&mut TestdataArgs), &str); 4] = [
-            (|a| a.size = "20G".into(), "--size"),
+            (|a| a.size = "20GB".into(), "--size"),
             (|a| a.files = "100".into(), "--files"),
             (|a| a.manifest = "/m".into(), "--manifest"),
             (|a| a.keep = "true".into(), "--keep"),

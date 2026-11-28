@@ -23,9 +23,9 @@ tasks:
 - name: six-trees-at-once
   command: >-
     pids="";
-    for i in 1 2 3 4 5 6; do aoex util testdata --target "${WORK}"/t$i --size 30M --seed 23 --jobs 8 > "${SCRATCH}"/gen$i.out 2>&1 & pids="$pids $!"; done;
+    for i in 1 2 3 4 5 6; do aoex util testdata --target "${WORK}"/t$i --size 30MB --seed 23 --jobs 8 > "${SCRATCH}"/gen$i.out 2>&1 & pids="$pids $!"; done;
     for p in $pids; do wait $p || exit 1; done;
-    aoex util testdata --target "${WORK}"/one --size 30M --seed 23 --jobs 1 > "${SCRATCH}"/gen-one.out 2>&1 || exit 1;
+    aoex util testdata --target "${WORK}"/one --size 30MB --seed 23 --jobs 1 > "${SCRATCH}"/gen-one.out 2>&1 || exit 1;
     sum() { (cd "$1" && find . -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum; find . | wc -l); };
     sum "${WORK}"/one > "${SCRATCH}"/sum-one.txt;
     test "$(tail -1 "${SCRATCH}"/sum-one.txt)" -gt 100 || exit 1;

@@ -33,7 +33,7 @@ tasks:
 - name: check-refuses-a-chain-of-a-full-only
   # the fixture chain holds one full: no crawl diff recorded, exit 2
   command: >-
-    aoex util testdata --target "${WORK}"/src --size 20M --seed 5
+    aoex util testdata --target "${WORK}"/src --size 20MB --seed 5
     && aoex pkmg pack --mode full --source "${WORK}"/src --source-type fs --target "${WORK}"/chain --target-type fs --target-copy-policy none --work "${WORK}"/w1 --inline > /dev/null
     && { rc=0; aoex util check testdata --target "${WORK}"/src --chain "${WORK}"/chain 2> "${SCRATCH}"/full.err || rc=$?; test "$rc" -eq 2; }
     && grep -q 'recorded no crawl diff' "${SCRATCH}"/full.err

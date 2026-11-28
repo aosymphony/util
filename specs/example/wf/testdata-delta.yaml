@@ -16,7 +16,7 @@ description: |-
   A 20 MB tree with its manifest, a round of five change steps, the report of what a crawl must find, a mark and a second round, the reset to the base.
 runner: shell
 variables:
-  SIZE: 20M               # --size: how large the tree is
+  SIZE: 20MB               # --size: how large the tree is
   SEED: '11'              # --seed: the same seed, the same tree
   MARK: round-1           # --name of the mark between the rounds
   WORK: ''                # the run's scratch (bound by the sandbox)

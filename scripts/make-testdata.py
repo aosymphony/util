@@ -7,7 +7,7 @@ it as `python3 <this file> …` from the util subtree's `scripts/` (the
 install's `$AO_HOME/util/scripts`, a checkout's `util/scripts`), never
 from PATH. The command line below is the engine's; callers use the verbs
 (`aoex util testdata --target D --scale tiny`, `… edit --edit-step N`,
-`… steps`, `--size 20G`, `change`, `reset`, `mark`, `report`, `check`).
+`… steps`, `--size 20GB`, `change`, `reset`, `mark`, `report`, `check`).
 
 The big sibling of `aoex util testdata source`: where that writes the
 standard three-file fixture every pack scenario starts from, this writes
@@ -25,7 +25,7 @@ about either.
     usage: ao-make-testdata <dir> [--scale tiny|small|demo|big] [--seed N] [--clean]
            ao-make-testdata <dir> --step N        apply edit step N to the tree
            ao-make-testdata --steps               list the edit steps
-           ao-make-testdata <dir> --size 20G [--seed N] [--jobs N] [--clean]
+           ao-make-testdata <dir> --size 20GB [--seed N] [--jobs N] [--clean]
                                                   a VOLUME tree of that size (see VOLUME below)
            ao-make-testdata <dir> --check [--size S --seed N]   is it its manifest's tree?
            ao-make-testdata <dir> --change modify|add|delete|rename|attrs
@@ -497,7 +497,7 @@ def summary(S: pathlib.Path) -> str:
             f"{xattrs} with xattrs, {total / 1e6:.1f} MB\n  {spread}")
 
 
-# ── VOLUME: a tree of a given SIZE (`--size 20G`) ───────────────────
+# ── VOLUME: a tree of a given SIZE (`--size 20GB`) ───────────────────
 # The scales above stop at ~40 MB: enough to show every shape, far too
 # little to show what a pack does with REAL VOLUME — thousands of
 # containers, a crawl of a quarter of a million entries, multi-gigabyte
@@ -505,14 +505,14 @@ def summary(S: pathlib.Path) -> str:
 # writes the every-type tree (scale demo, under `every-type/`) and fills
 # the rest of the target with a CORPUS of many file types and sizes:
 #
-#   large/     a few files of 1–4 GB (at 20G): a sparse disk image, raw
+#   large/     a few files of 1–4 GB (at 20GB): a sparse disk image, raw
 #              incompressible media, a cluster log, an SQL dump, a csv
 #   projects/  medium files (256 KB … 192 MB) of every kind an estate
 #              holds: text/csv/json/xml/yaml/sql/html/log, source code,
 #              office documents (docx/xlsx/pptx/pdf — valid zip / pdf
 #              containers), images (png/jpg), archives (zip/tar.gz/
 #              tar.zst), databases (sqlite), parquet, binaries, random
-#   small/     very many small files (≥ 200 000 at 20G): one WIDE
+#   small/     very many small files (≥ 200 000 at 20GB): one WIDE
 #              directory of 20 000, a fan-out tree, a 64-deep chain;
 #              source code, configs, notes, json/yaml, empty files
 #   names/     long (255-byte) and unicode names, spaces, specials
@@ -570,13 +570,27 @@ GB = 1_000_000_000
 EPOCH_2026 = 1767225600  # 2026-01-01T00:00:00Z
 
 
+_SIZE_UNITS = {"B": 1, "KB": 10**3, "MB": 10**6, "GB": 10**9, "TB": 10**12,
+               "KIB": 2**10, "MIB": 2**20, "GIB": 2**30, "TIB": 2**40}
+
+
 def parse_size(s: str) -> int:
-    s = s.strip().upper().rstrip("B")
-    mult = {"K": 10**3, "M": 10**6, "G": 10**9, "T": 10**12, "KI": 2**10, "MI": 2**20, "GI": 2**30}
-    for suf in sorted(mult, key=len, reverse=True):
-        if s.endswith(suf):
-            return int(float(s[: -len(suf)]) * mult[suf])
-    return int(s)
+    """A size with its unit (the fleet's Bytes reading): KB MB GB TB powers of 1000, KiB MiB GiB TiB
+    powers of 1024, B bytes, any case; a bare letter (20G) and a bare number other than 0 are refused."""
+    t = s.strip()
+    m = re.fullmatch(r"([0-9]+(?:\.[0-9]+)?) ?([A-Za-z]*)", t)
+    if not m:
+        raise SystemExit(f"error: {s!r} is no size — a number and a unit: KB MB GB TB or KiB MiB GiB TiB (20GB, 2GiB)")
+    num, unit = m.group(1), m.group(2).upper()
+    if not unit:
+        if float(num) == 0:
+            return 0
+        raise SystemExit(f"error: {s!r} needs a unit — {num}B for bytes, or e.g. {num}MB (10^6 bytes) or {num}MiB (2^20 bytes)")
+    if unit in ("K", "M", "G", "T"):
+        raise SystemExit(f"error: {s!r} is ambiguous — write {num}{unit}B (powers of 1000) or {num}{unit}iB (powers of 1024)")
+    if unit not in _SIZE_UNITS:
+        raise SystemExit(f"error: {s!r} is no size — a number and a unit: KB MB GB TB or KiB MiB GiB TiB (20GB, 2GiB)")
+    return int(float(num) * _SIZE_UNITS[unit])
 
 
 class Noise:
@@ -1224,7 +1238,7 @@ def plan_volume(total: int, seed: int, small_files: int, small_max: int = 0, med
     # the large files' scale: the volume's (f), or their share of the bytes
     g = f if lay.dist is None else lay.dist["large"] * total / (7.5 * (1 << 30))
     big = lambda b: max(8 << 20, int(b * g))
-    # large: a few files of 1–4 GB at 20G
+    # large: a few files of 1–4 GB at 20GB
     disk = big(2 << 30)
     # a VM's disk: a REAL xfs filesystem image (sparse) — what a filesystem
     # check of a restore (prot's rst-rcv, `recover --type fs`) has to find
@@ -2115,7 +2129,7 @@ def _layout(a) -> "Layout":
     if sm and sm <= 48:
         raise SystemExit("error: --small-max must be more than 48 bytes")
     if mm and mm <= (256 << 10):
-        raise SystemExit("error: --medium-max must be more than 256K (a medium file is 256 KB at least)")
+        raise SystemExit("error: --medium-max must be more than 256KB (a medium file is 256 KB at least)")
     if a.depth and not 1 <= a.depth <= 400:
         raise SystemExit("error: --depth is 1 … 400 (the deep chain's levels)")
     if a.files and a.small_files:
@@ -2264,10 +2278,10 @@ def main() -> int:
     ap = argparse.ArgumentParser(
         prog="ao-make-testdata",
         usage=("ao-make-testdata <dir> [--scale tiny|small|demo|big] [--seed N] [--clean]\n"
-               "       ao-make-testdata <dir> --size 20G [--files N | --small-files N] [--small-max SIZE] [--medium-max SIZE]\n"
+               "       ao-make-testdata <dir> --size 20GB [--files N | --small-files N] [--small-max SIZE] [--medium-max SIZE]\n"
                "                        [--mix KIND=W,…] [--size-distribution small=S,medium=M,large=L] [--depth N]\n"
                "                        [--seed N] [--clean | --keep | --adopt] [--need-free-gb N] [--manifest F]\n"
-               "       ao-make-testdata <dir> --check [--size 20G --seed N …] | --reset | --change STEP | --change-report"),
+               "       ao-make-testdata <dir> --check [--size 20GB --seed N …] | --reset | --change STEP | --change-report"),
         description="create a test source tree with shape and variety",
     )
     ap.add_argument("dir", help="where the tree is written")
@@ -2280,15 +2294,15 @@ def main() -> int:
                     help="apply edit step N (1..10) to the existing tree instead of building it")
     ap.add_argument("--steps", action="store_true", help="list the edit steps and exit")
     ap.add_argument("--size", metavar="SIZE",
-                    help="a VOLUME tree of this size (20G, 500M, 2GiB): the every-type tree plus a corpus of "
+                    help="a VOLUME tree of this size (20GB, 500MB, 2GiB): the every-type tree plus a corpus of "
                          "many file types and sizes, with a manifest beside it")
     ap.add_argument("--small-files", type=int, default=0, metavar="N",
                     help="with --size: how many small files (default: 220000 per 20 GB, at least 2000)")
     ap.add_argument("--small-max", metavar="SIZE", default="0",
-                    help="with --size: the largest a small file is drawn (16K, 4K; default 32K) — "
+                    help="with --size: the largest a small file is drawn (16KB, 4KB; default 32KB) — "
                          "smaller small files leave room for more of them")
     ap.add_argument("--medium-max", metavar="SIZE", default="0",
-                    help="with --size: the largest a medium file is drawn (4M, 32M; default 192M) — "
+                    help="with --size: the largest a medium file is drawn (4MB, 32MB; default 192MB) — "
                          "the medium budget becomes more files of every kind")
     ap.add_argument("--files", type=int, default=0, metavar="N",
                     help="with --size: about N files in all (the small files are what the rest leaves); "

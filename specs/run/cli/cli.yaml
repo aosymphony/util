@@ -652,10 +652,10 @@ commands:
         default: ''
       size:
         help: |-
-          How large the tree is: 1G, 500M, 20G, 2GiB
+          How large the tree is: 1GB, 500MB, 20GB, 2GiB
         type: string
         value: SIZE
-        default: 1G
+        default: 1GB
       files:
         help: |-
           About this many files in all; the small files are what
@@ -686,21 +686,22 @@ commands:
         help: |-
           The shares of the bytes: `small=S,medium=M,large=L`
           (normalized). Empty = the default split (large files
-          scale with --size, the small files are drawn up to 32K,
+          scale with --size, the small files are drawn up to 32KB,
           the medium files take the rest)
         type: string
         value: SIZE_DISTRIBUTION
         default: ''
       small-max:
         help: |-
-          The largest a small file is drawn (4K, 16K; default 32K)
+          The largest a small file is drawn (4KB, 16KB; default
+          32KB)
         type: string
         value: SMALL_MAX
         default: ''
       medium-max:
         help: |-
-          The largest a medium file is drawn (2M, 32M; default
-          192M)
+          The largest a medium file is drawn (2MB, 32MB; default
+          192MB)
         type: string
         value: MEDIUM_MAX
         default: ''
