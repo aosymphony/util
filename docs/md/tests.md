@@ -27,7 +27,7 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 
 ## 2. The commands and their tests
 
-17 commands; 14 have every test kind their class requires.
+17 commands; 15 have every test kind their class requires.
 One row per command and test: the kind, the test, what it proves.
 A scenario with cases names them; `exit` in the check column means only the exit code is checked, `asserted` that the outcome is.
 `<family>:<scenario>` is a scenario of another family that calls the command.
@@ -50,6 +50,9 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `acquire port` | cli | `idnt:saml-stand-in` (saml-stand-in) | asserted | login saml (an AuthnRequest with the level's classes, the response posted to the loopback consumer — the principal) |
 | `acquire port` | cli | `pkmg:chain-smb-store` (chain-smb-store) | asserted | a chain on an unmounted SMB share (smb://, userspace client, no mount) — chain verify/init over SMB, a full and a delta pack published into it, unpack and pkcm verify reading it, the share's directory the same chain at… |
 | `acquire port` | cli | `wfen:health-contract` (health-contract) | asserted | the workflow daemon's health contract — live, ready and the full answer in application/health+json, and readiness failing with 503 and the reason when a queue cannot be read |
+| `acquire port` | unit | `ao-util-cli` `the_ports_lie_below_the_ephemeral_range_are_distinct_and_claimed` | test | the ports lie below the ephemeral range are distinct and claimed |
+| `acquire port` | unit | `ao-util-cli` `a_claimed_or_bound_port_is_skipped_and_an_expired_claim_is_taken_over` | test | a claimed or bound port is skipped and an expired claim is taken over |
+| `acquire port` | unit | `ao-util-cli` `udp_ports_are_probed_as_udp` | test | udp ports are probed as udp |
 | `acquire port` | integration | `disc:export-moni-watch` (export-moni-watch) | asserted | aoex disc export moni feeds moni — check derive turns the register's tcp-labelled services into checks of their own address and port, check run probes them: the listening one ok, the closed one a problem. |
 | `acquire port` | integration | `disc:inventory-ssh` (inventory-ssh) | asserted | host inventory (os-release, kernel, rpm / dpkg) locally and over a real ssh session to a private sshd on localhost. |
 | `acquire port` | integration | `hlth:alerts-to-notifier` (alerts-to-notifier) | asserted | hlth serve raises its state changes through the notifier — a dead port's first observation raises hlth.ao.check.fail (critical, labels scope/node/component/check, dedup key), its recovery after three runs resolves it (h… |
@@ -469,11 +472,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 
 ## 3. Not tested yet
 
-A required kind without a test, and the rule that requires it.
-
-| command | missing | required because |
-|---|---|---|
-| `acquire port` | unit | a spec command of a family with Rust crates |
+Every command has every required kind.
 
 ## 4. Called, the result not checked
 
