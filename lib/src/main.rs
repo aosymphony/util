@@ -231,7 +231,7 @@ struct TestdataArgs {
     /// Where the tree is written (a directory; its manifest goes beside it).
     // (an Option only so a subcommand may stand without it; clap requires
     // it of the generating call)
-    #[arg(long, required = true)]
+    #[arg(value_hint = clap::ValueHint::AnyPath, long, required = true)]
     target: Option<String>,
     /// The every-type tree alone, at this scale: tiny (~40 files, a few
     /// KB) · small (~40 files, ~0.3 MB) · demo (~55 files, ~3 MB) · big
@@ -297,7 +297,7 @@ struct TestdataArgs {
     #[arg(long, default_value = "")]
     need_free_gb: String,
     /// The manifest (default: `<target>.manifest.json`).
-    #[arg(long, default_value = "")]
+    #[arg(value_hint = clap::ValueHint::AnyPath, long, default_value = "")]
     manifest: String,
 }
 
@@ -467,7 +467,7 @@ enum TestdataOp {
 #[derive(clap::Args)]
 struct TdEdit {
     /// The scale tree (made by `aoex util testdata --scale …`).
-    #[arg(long, value_name = "TARGET")]
+    #[arg(value_hint = clap::ValueHint::AnyPath, long, value_name = "TARGET")]
     target: String,
     /// The edit step, 1–10 (`testdata steps` lists them).
     #[arg(long = "edit-step", value_name = "EDIT_STEP")]
@@ -480,50 +480,50 @@ struct TdEdit {
 #[derive(clap::Args)]
 struct TdSource {
     /// The directory the fixture tree is written to (created when missing).
-    #[arg(long, value_name = "TARGET")]
+    #[arg(value_hint = clap::ValueHint::AnyPath, long, value_name = "TARGET")]
     target: String,
 }
 
 #[derive(clap::Args)]
 struct TdChain {
     /// The directory the fixture tree is written to — the pack's source.
-    #[arg(long, value_name = "SOURCE")]
+    #[arg(value_hint = clap::ValueHint::AnyPath, long, value_name = "SOURCE")]
     source: String,
     /// The chain the source is packed into (a new chain: a full).
-    #[arg(long, value_name = "TARGET")]
+    #[arg(value_hint = clap::ValueHint::AnyPath, long, value_name = "TARGET")]
     target: String,
     /// The pack's scratch (empty = `<target>.work`).
-    #[arg(long, value_name = "WORK", default_value = "")]
+    #[arg(value_hint = clap::ValueHint::AnyPath, long, value_name = "WORK", default_value = "")]
     work: String,
 }
 
 #[derive(clap::Args)]
 struct TdPolicy {
     /// The policy file written (its directory created when missing).
-    #[arg(long, value_name = "TARGET")]
+    #[arg(value_hint = clap::ValueHint::AnyPath, long, value_name = "TARGET")]
     target: String,
     /// The policy's name — its entry is `fs-<name>`.
     #[arg(long, value_name = "NAME")]
     name: String,
     /// The entry's source (empty = `/srv/<name>`).
-    #[arg(long = "entry-source", value_name = "ENTRY_SOURCE", default_value = "")]
+    #[arg(value_hint = clap::ValueHint::AnyPath, long = "entry-source", value_name = "ENTRY_SOURCE", default_value = "")]
     entry_source: String,
     /// The entry's chain (empty = `/srv/chains/<name>`).
-    #[arg(long = "entry-target", value_name = "ENTRY_TARGET", default_value = "")]
+    #[arg(value_hint = clap::ValueHint::AnyPath, long = "entry-target", value_name = "ENTRY_TARGET", default_value = "")]
     entry_target: String,
 }
 
 #[derive(clap::Args)]
 struct TdTarget {
     /// The test data tree (made by `aoex util testdata`).
-    #[arg(long, value_name = "TARGET")]
+    #[arg(value_hint = clap::ValueHint::AnyPath, long, value_name = "TARGET")]
     target: String,
 }
 
 #[derive(clap::Args)]
 struct TdChange {
     /// The test data tree (made by `aoex util testdata`).
-    #[arg(long, value_name = "TARGET")]
+    #[arg(value_hint = clap::ValueHint::AnyPath, long, value_name = "TARGET")]
     target: String,
     /// The change step: modify (files grow, symlinks retargeted) · add (a new
     /// directory of files) · delete · rename (a directory and files) · attrs
@@ -539,7 +539,7 @@ struct TdChange {
 #[derive(clap::Args)]
 struct TdMark {
     /// The test data tree (made by `aoex util testdata`).
-    #[arg(long, value_name = "TARGET")]
+    #[arg(value_hint = clap::ValueHint::AnyPath, long, value_name = "TARGET")]
     target: String,
     /// The mark's name (letters, digits, `.`, `_`, `-`).
     #[arg(long, value_name = "MARK")]
@@ -549,7 +549,7 @@ struct TdMark {
 #[derive(clap::Args)]
 struct TdReport {
     /// The test data tree (made by `aoex util testdata`).
-    #[arg(long, value_name = "TARGET")]
+    #[arg(value_hint = clap::ValueHint::AnyPath, long, value_name = "TARGET")]
     target: String,
     /// Compare with this mark instead of the base (empty = the base).
     #[arg(long, value_name = "MARK", default_value = "")]
@@ -559,7 +559,7 @@ struct TdReport {
 #[derive(clap::Args)]
 struct TdCheck {
     /// The test data tree the package was packed from.
-    #[arg(long, value_name = "TARGET")]
+    #[arg(value_hint = clap::ValueHint::AnyPath, long, value_name = "TARGET")]
     target: String,
     /// Compare with this mark instead of the base (empty = the base): the
     /// tree as the pack before this package saw it.
@@ -568,7 +568,7 @@ struct TdCheck {
     /// The chain the package is in: a directory that contains a chain, or
     /// an object chain (`s3://<bucket>/<prefix>?endpoint=<url>`) — read
     /// through `aoex pkmg report`.
-    #[arg(long, value_name = "CHAIN")]
+    #[arg(value_hint = clap::ValueHint::AnyPath, long, value_name = "CHAIN")]
     chain: String,
     /// The package (empty = the chain's head, the newest package).
     #[arg(long, value_name = "PACKAGE_ID", default_value = "")]
@@ -1098,7 +1098,7 @@ fn testdata(a: &TestdataArgs) -> i32 {
 #[derive(clap::Args)]
 struct AssertArgs {
     /// JSON file to read, or `-` for stdin.
-    #[arg(long)]
+    #[arg(value_hint = clap::ValueHint::AnyPath, long)]
     file: String,
     /// Dotted path to the field: nested first, then a literal key that
     /// contains the dots. Empty selects the whole document.
