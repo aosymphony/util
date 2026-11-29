@@ -12,12 +12,12 @@ variables:
   WORKFLOW: 'wfen'  # wfen | queue — the workflow engine that runs this card
   WORKLOAD: 'wlen'  # wlen | slurm — the workload engine that places its work
   COUNT: '1'  # How many distinct ports
-  PROTOCOL: 'tcp'  # tcp | udp — the protocol the ports are probed free for — tcp | udp
+  PORT_PROTOCOL: 'tcp'  # tcp | udp — the protocol the ports are probed free for — tcp | udp
   HOLD_SECS: '900'  # How long the claim keeps the ports from another test (seconds)
   TIME_LIMIT: ''  # the step's time limit (90s, 30m, 2h); empty = none — wlen ends the step at it
   MEMORY_LIMIT: ''  # the step's memory limit (512MiB, 8GiB); empty = none
 tasks:
 - name: port
   command: >-
-    aoex util acquire port --count "${COUNT}" --protocol "${PROTOCOL}" --hold-secs "${HOLD_SECS}"
+    aoex util acquire port --count "${COUNT}" --protocol "${PORT_PROTOCOL}" --hold-secs "${HOLD_SECS}"
   constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}
