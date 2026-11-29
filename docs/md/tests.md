@@ -277,7 +277,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | integration | `wfen:run-and-wfkind` (run-and-wfkind) | exit | wfen run to completion, wfkind downgradable vs blocked, runner/scheduler built-ins, migrate retirement contract. |
 | `assert` | integration | `wfen:schedule-stored` (schedule-stored) | exit | a schedule (when) and a stored command (what) — defined, listed, fired, and the run recorded as launched by the schedule. |
 | `assert` | integration | `wfen:workflow-run-kinds` (workflow-run-kinds) | exit | run workflow across kinds/engines — markers, events, overrides, bpmn, fail-closed ladder. |
-| `assert` | integration | `wlen:run-admission` (run-admission) | exit | aoex wlen admit run holds the one unit of a limit, list runs names the holder, a second run is refused with exit 75 after --timeout (and after the old --max-wait, with a warning), release run frees the unit and the seco… |
+| `assert` | integration | `wlen:run-admission` (run-admission) | exit | aoex wlen admit run holds the one unit of a limit, list runs names the holder, a second run is refused with exit 75 after --timeout (the old-spelling --max-wait refused, naming --timeout), release run frees the unit and… |
 | `assert` | integration | `wlph:board-and-plan` (board-and-plan) | exit | two crews, three jobs, one plan — placement by capability, a job that no resource can do coming back unplaced with its reason, a day off honoured, and work taken off the board when it is done. |
 | `assert` | integration | `wlph:changes-in-place` (changes-in-place) | exit | set resource, set work, attributes, priority and the audit trail of every change. |
 | `assert` | integration | `wlph:machines-follow-their-assets` (machines-follow-their-assets) | exit | people and a machine on one board, a job needing both, the machine held to its pasm asset's state and its maintenance day, the kinds' rules refused by number, and a crews board migrated. |
@@ -457,7 +457,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `testdata source` | integration | `pkmg:pack-empty-delta` (pack-empty-delta) | exit | a delta over an unchanged source writes an empty package |
 | `testdata source` | integration | `pkmg:pack-id-minted-once` (pack-id-minted-once) | exit | two packs leave exactly two packages, 1 and 2 — no stray folder |
 | `testdata source` | integration | `pkmg:pack-no-side-steps` (pack-no-side-steps) | exit | pack --dry-run true writes nothing (no chain, no store) |
-| `testdata source` | integration | `pkmg:pack-value-intact` (pack-value-intact) | exit | pack with an --operator value holding |
+| `testdata source` | integration | `pkmg:pack-value-intact` (pack-value-intact) | exit | pack with an --by value holding |
 | `testdata source` | integration | `pkmg:pack` (pack) | exit | pack a source into a new chain — the command's own first duty |
 | `testdata source` | integration | `pkmg:package-meta` (package-meta) | exit | a package is its six entries (nothing locked, so no files-locked) with package-meta.msgpack written last |
 | `testdata source` | integration | `pkmg:plan` (plan) | exit | plan a delta (every parameter written out): two units, a 1 KiB container cap, the given package id, aes-256-gcm — the package built from it restores the source. |
