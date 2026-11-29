@@ -258,6 +258,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | integration | `uasm:migrate-pasm` (migrate-pasm) | exit | the pasm register migrated — dry run, real run, a second run that writes nothing, the source untouched. |
 | `assert` | integration | `uasm:pasm-and-discovery` (pasm-and-discovery) | exit | pasm and discovery write into one register — acquired, discovered, merged by serial, shown whole, still valued by pasm. |
 | `assert` | integration | `uasm:register-ingest` (register-ingest) | exit | discovery output ingested all or nothing, then read back by id prefix, by facet and as statistics. |
+| `assert` | integration | `user:account-check-bind` (account-check-bind) | exit | check accounts finds a record without password and provider link (a hand copy), the login says why, bind account repairs it (dry run first |
 | `assert` | integration | `user:approvals-and-grants` (approvals-and-grants) | exit | request, list, show, grant and reject an approval under four eyes |
 | `assert` | integration | `user:approve-lab` (approve-lab) | exit | approve directory-account --lab against a stand-in Keycloak — dry run, approval into both groups, idempotence, unknown person refused, no lab group refused before anything changes. |
 | `assert` | integration | `user:break-glass` (break-glass) | exit | a break-glass account sealed by another administrator, used (seal broken, audited, check fails, short session, no renewal), its password replaced and sealed again |
