@@ -57,12 +57,13 @@ tasks:
     && aoex util assert --file "${SCRATCH}"/round2.json --path since --eq round-1
     && aoex util assert --file "${SCRATCH}"/round2.json --path added --ge 1
     && test -s "${SCRATCH}"/src.undo/journal-attrs-2.jsonl
-- name: the-old-spelling-since-is-read-as-mark
-  # old-spelling: --since is read as --mark until v1.1.39, with a warning
+- name: the-old-spelling-since-is-refused
+  # old-spelling: --since had its release; refused since v1.1.39
   command: >-
-    aoex util report testdata --target "${SCRATCH}"/src --since round-1 > "${SCRATCH}"/old.json 2> "${SCRATCH}"/old.err
-    && aoex util assert --file "${SCRATCH}"/old.json --path since --eq round-1
-    && grep -q -- '--since' "${SCRATCH}"/old.err && grep -q -- '--mark' "${SCRATCH}"/old.err
+    rc=0; aoex util report testdata --target "${SCRATCH}"/src --since round-1 > "${SCRATCH}"/old.json 2> "${SCRATCH}"/old.err || rc=$?;
+    test "$rc" -eq 2
+    && grep -q -- '--since is an old spelling, refused since v1.1.39 — write --mark' "${SCRATCH}"/old.err
+    && test ! -s "${SCRATCH}"/old.json
 - name: reset-gives-the-base
   command: >-
     aoex util reset testdata --target "${SCRATCH}"/src > "${SCRATCH}"/reset.json
@@ -119,8 +120,8 @@ edges:
 - from: report-counts-the-round
   to: mark-and-a-second-round
 - from: mark-and-a-second-round
-  to: the-old-spelling-since-is-read-as-mark
-- from: the-old-spelling-since-is-read-as-mark
+  to: the-old-spelling-since-is-refused
+- from: the-old-spelling-since-is-refused
   to: reset-gives-the-base
 - from: reset-gives-the-base
   to: serial-is-parallel
