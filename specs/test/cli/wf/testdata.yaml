@@ -53,10 +53,16 @@ tasks:
   command: >-
     aoex util mark testdata --target "${SCRATCH}"/src --name round-1
     && for s in modify add delete rename attrs; do aoex util change testdata --target "${SCRATCH}"/src --data-step $s --round 2 || exit 1; done
-    && aoex util report testdata --target "${SCRATCH}"/src --since round-1 > "${SCRATCH}"/round2.json
+    && aoex util report testdata --target "${SCRATCH}"/src --mark round-1 > "${SCRATCH}"/round2.json
     && aoex util assert --file "${SCRATCH}"/round2.json --path since --eq round-1
     && aoex util assert --file "${SCRATCH}"/round2.json --path added --ge 1
     && test -s "${SCRATCH}"/src.undo/journal-attrs-2.jsonl
+- name: the-old-spelling-since-is-read-as-mark
+  # old-spelling: --since is read as --mark until v1.1.39, with a warning
+  command: >-
+    aoex util report testdata --target "${SCRATCH}"/src --since round-1 > "${SCRATCH}"/old.json 2> "${SCRATCH}"/old.err
+    && aoex util assert --file "${SCRATCH}"/old.json --path since --eq round-1
+    && grep -q -- '--since' "${SCRATCH}"/old.err && grep -q -- '--mark' "${SCRATCH}"/old.err
 - name: reset-gives-the-base
   command: >-
     aoex util reset testdata --target "${SCRATCH}"/src > "${SCRATCH}"/reset.json
@@ -113,6 +119,8 @@ edges:
 - from: report-counts-the-round
   to: mark-and-a-second-round
 - from: mark-and-a-second-round
+  to: the-old-spelling-since-is-read-as-mark
+- from: the-old-spelling-since-is-read-as-mark
   to: reset-gives-the-base
 - from: reset-gives-the-base
   to: serial-is-parallel

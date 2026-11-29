@@ -23,5 +23,5 @@ variables:
 tasks:
 - name: testdata
   command: >-
-    aoex util check testdata --target "${TARGET}" --since "${MARK}" --chain "${CHAIN}" --package-id "${PACKAGE_ID}"
+    aoex util check testdata --target "${TARGET}" --mark "${MARK}" --chain "${CHAIN}" --package-id "${PACKAGE_ID}"
   constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}

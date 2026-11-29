@@ -28,7 +28,7 @@ ships one binary, `aoex-<family>`). One form lives here:
   --data-step modify|add|delete|rename|attrs [--round N]` (one recorded
   change step; the five of a round own disjoint paths and journals, so they
   run in parallel), `reset testdata`, `mark testdata --name`, `report
-  testdata [--since]`, `check testdata --chain [--package-id] [--since]`
+  testdata [--mark]`, `check testdata --chain [--package-id] [--mark]`
   (the change report against the crawl diff a package recorded), `edit
   testdata --edit-step N [--seed]` (one of the ten edit steps of a scale
   tree); `testdata steps` says what each edit step changes. The

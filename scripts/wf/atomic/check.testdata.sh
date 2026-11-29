@@ -35,6 +35,6 @@ done
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
 log "Step 1/1: testdata"
-${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex util check testdata --target "${TARGET}" --since "${MARK}" --chain "${CHAIN}" --package-id "${PACKAGE_ID}"
+${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex util check testdata --target "${TARGET}" --mark "${MARK}" --chain "${CHAIN}" --package-id "${PACKAGE_ID}"
 
 log "check testdata complete."

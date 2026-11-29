@@ -190,7 +190,7 @@ commands:
           Check that a package found exactly the changes made to the tree.
 
           Did the package find exactly the changes? The tree's change
-          report (since its base, or `--since` a mark) against the crawl
+          report (since its base, or `--mark` a mark) against the crawl
           diff the package recorded — its added, changed and deleted
           counts, read from the chain by `aoex pkmg report` (a chain in a
           directory or in a bucket; the package metadata pack's diff wrote
@@ -205,7 +205,7 @@ commands:
             type: path
             value: TARGET
             required: true
-          since:
+          mark:
             help: |-
               Compare with this mark instead of the base (empty = the
               base): the tree as the pack before this package saw it
@@ -332,7 +332,7 @@ commands:
           Remember the tree's current state under a name.
 
           Remember the tree as it is now under a name: `report testdata
-          --since NAME` and `check testdata --since NAME` compare with it
+          --mark NAME` and `check testdata --mark NAME` compare with it
           instead of the base.
         parameters:
           target:
@@ -417,7 +417,7 @@ commands:
             type: path
             value: TARGET
             required: true
-          since:
+          mark:
             help: |-
               Compare with this mark instead of the base (empty = the
               base)
@@ -541,7 +541,7 @@ commands:
             about: |-
               Check that a package found exactly the changes made to the tree
             parameters:
-            - since
+            - mark
             - chain
             - package-id
           edit testdata:
@@ -562,7 +562,7 @@ commands:
           report testdata:
             about: Report the changes a crawl diff must find in the tree now
             parameters:
-            - since
+            - mark
           reset testdata:
             about: Undo every change step and return the tree to its base
           testdata:
