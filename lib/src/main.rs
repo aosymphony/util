@@ -28,6 +28,8 @@
 #![forbid(unsafe_code)]
 
 mod ports;
+#[cfg(test)]
+mod prim_roots_diff;
 
 use clap::{Parser, Subcommand};
 use serde_json::Value;
@@ -944,7 +946,7 @@ fn generator() -> Option<std::path::PathBuf> {
         dirs.push(bin.join("../scripts"));
     }
     dirs.push(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../scripts"));
-    if let Some(h) = std::env::var_os("AO_HOME").filter(|h| !h.is_empty()) {
+    if let Some(h) = fndn_prim::place::home_given(&|k| std::env::var(k).ok()) {
         dirs.push(std::path::PathBuf::from(h).join("util/scripts"));
     }
     dirs.into_iter().map(|d| d.join(GENERATOR)).find(|p| p.is_file())
