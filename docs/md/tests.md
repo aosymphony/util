@@ -16,14 +16,14 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 | CLI scenarios | `specs/test/cli/scenarios.tab` | 8 cases in 8 scenario files |
 | CLI scenarios, tier journey | `specs/test/cli/scenarios.tab` | 1 |
 | CLI scenarios, tier single | `specs/test/cli/scenarios.tab` | 7 |
-| unit tests | `#[test]` in the crates' `src/` | 24 |
+| unit tests | `#[test]` in the crates' `src/` | 25 |
 | integration tests | `#[test]` in the crates' `tests/` | 1 |
 
 ### Rust tests per crate
 
 | crate | unit | integration | ignored |
 |---|---|---|---|
-| `ao-util-cli` | 24 | 1 | 0 |
+| `ao-util-cli` | 25 | 1 | 0 |
 
 ## 2. The commands and their tests
 
@@ -161,7 +161,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | integration | `obsv:capacity-guards` (capacity-guards) | exit | capacity tiers, kritis warning, hyperscaler multiplier, human table, structured rejections. |
 | `assert` | integration | `obsv:capacity-plan` (capacity-plan) | exit | plan capacity from the ingest-plan fixture — tier, total ingest, the four storage tiers and the monthly cost range. |
 | `assert` | integration | `obsv:cert-expiry-dashboard` (cert-expiry-dashboard) | exit | the shipped cert-expiry dashboard validates, applies and reads back |
-| `assert` | integration | `obsv:class-dashboards` (class-dashboards) | exit | the 31 shipped class dashboards (specs/run/dashboards/obsv-*.yaml: hosts, virtualization, SAP, databases and database clusters, network, Fibre Channel, storage arrays, Kubernetes, caches, brokers, cloud queues, object s… |
+| `assert` | integration | `obsv:class-dashboards` (class-dashboards) | exit | the 32 shipped class dashboards (specs/run/dashboards/obsv-*.yaml: hosts, virtualization, SAP, databases and database clusters, network, Fibre Channel, storage arrays, Kubernetes, caches, brokers, cloud queues, object s… |
 | `assert` | integration | `obsv:dashboard-lifecycle` (dashboard-lifecycle) | exit | validate, apply, list, get, perses export/import round-trip and delete of a Dashboard manifest over a sandboxed KV. |
 | `assert` | integration | `obsv:grafana-roundtrip` (grafana-roundtrip) | exit | Grafana import/export over real JSON fixtures — schema tolerance, warnings, label/tag mapping, full roundtrip, structured 404. |
 | `assert` | integration | `obsv:ingest-stress` (ingest-stress) | exit | aoex obsv ingest serve under 32 parallel writers (16000 points), 8 readers and 8 malformed posts — every batch 204, every malformed body 400, no point lost or doubled, the listener healthy afterwards. |
@@ -170,13 +170,14 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | integration | `obsv:poll-ao-platform` (poll-ao-platform) | exit | poll system --spec ao/hlth and --spec ao/daemon — recorded answers both ways (a 503 health answer read, not refused), live when AO_TEST_HLTH_URL / AO_TEST_DAEMON_URL name an agent and a daemon (not run otherwise) |
 | `assert` | integration | `obsv:poll-fabric-ufm` (poll-fabric-ufm) | exit | poll system --spec fabric/ufm from answers written from the UFM REST API documentation — switches, active subnet manager, HA role, ports down and Critical, alarms |
 | `assert` | integration | `obsv:poll-greptimedb` (poll-greptimedb) | exit | poll system --spec db/greptimedb — the recorded answers (health, build, regions, peers, /metrics text), the negative variant (health 503: api.up 0, db.up 0 |
+| `assert` | integration | `obsv:poll-hitachi-specs` (poll-hitachi-specs) | exit | poll system --spec objstor/hitachi-hcp and --spec obsv/hitachi-ops-center-analyzer from answers written from public HCP clients and the Analyzer REST API reference — HCP capacity, the fullest volume, nodes, tenants, obj… |
 | `assert` | integration | `obsv:poll-hosts-platforms` (poll-hosts-platforms) | exit | poll system --kind host/linux (Linux local, Windows over a recorded WinRM), --kind virt/vsphere (vSphere over a recorded REST API), --kind orc/kubernetes (Kubernetes from recorded API answers), --kind ctr/podman (a reco… |
 | `assert` | integration | `obsv:poll-hosts-unix-fabric` (poll-hosts-unix-fabric) | exit | poll system --kind host/mac, host/sol, host/sol-open (a stand-in ssh answering recorded probe outputs), --kind fabric/rdma (this host's sysfs, live |
 | `assert` | integration | `obsv:poll-listeners` (poll-listeners) | exit | Scenario (stand-in endpoints): poll system --kind fs-cephfs and idp-keycloak against recorded and written answers, each with its failing variant |
 | `assert` | integration | `obsv:poll-session-cli` (poll-session-cli) | exit | poll system --spec bpms/bonita-community (session login from recorded answers, healthy and failing) and --spec prot/duplicacy / iac/opentofu through obsv-api connections against stand-in duplicacy and tofu programs (rev… |
 | `assert` | integration | `obsv:poll-system-guards` (poll-system-guards) | exit | poll system refuses no selector and two selectors, v3 without --snmp-user, names a silent device (timeout), and refuses generic over gnmi — each exits non-zero with a structured error. |
 | `assert` | integration | `obsv:poll-system-kind` (poll-system-kind) | exit | poll system refusals, kind listing, a down system as data. |
-| `assert` | integration | `obsv:poll-system-net` (poll-system-net) | exit | poll system --vendor generic from a recorded SNMP walk — interface state, errors, CPU, memory, temperature, fans, BGP/OSPF gauges in moni's format |
+| `assert` | integration | `obsv:poll-system-net` (poll-system-net) | exit | poll system --vendor generic from a recorded SNMP walk — interface state, errors, CPU, memory, temperature, fans, BGP/OSPF gauges and the optics' light levels (DOM, ENTITY-SENSOR-MIB dBm sensors) in moni's format |
 | `assert` | integration | `obsv:poll-wl-schedulers` (poll-wl-schedulers) | exit | poll system --kind wl/slurm (slurmrestd REST with JWT), --kind wl/openpbs and --kind wl/pbs-pro (qstat / pbsnodes JSON) read job and node states in moni's gauge format |
 | `assert` | integration | `obsv:profile-resolution` (profile-resolution) | exit | profile → kv_path resolution ladder + unknown-profile errors. |
 | `assert` | integration | `obsv:rules-views-logs` (rules-views-logs) | exit | aoex obsv validate, list and delete rule and view |
@@ -258,7 +259,8 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | integration | `uasm:migrate-pasm` (migrate-pasm) | exit | the pasm register migrated — dry run, real run, a second run that writes nothing, the source untouched. |
 | `assert` | integration | `uasm:pasm-and-discovery` (pasm-and-discovery) | exit | pasm and discovery write into one register — acquired, discovered, merged by serial, shown whole, still valued by pasm. |
 | `assert` | integration | `uasm:register-ingest` (register-ingest) | exit | discovery output ingested all or nothing, then read back by id prefix, by facet and as statistics. |
-| `assert` | integration | `user:account-check-bind` (account-check-bind) | exit | check accounts finds a record without password and provider link (a hand copy), the login says why, bind account repairs it (dry run first |
+| `assert` | integration | `user:account-check-bind` (account-check-bind) | exit | check accounts warns about a record without password and provider link (a hand copy), the login says why, bind account repairs it (dry run first |
+| `assert` | integration | `user:accounts-export-import` (accounts-export-import) | exit | export accounts carries provider links and roles (secrets only sealed), import accounts repairs a hand-copied record, creates a sealed local account with its passphrase, and refuses a conflict whole. |
 | `assert` | integration | `user:approvals-and-grants` (approvals-and-grants) | exit | request, list, show, grant and reject an approval under four eyes |
 | `assert` | integration | `user:approve-lab` (approve-lab) | exit | approve directory-account --lab against a stand-in Keycloak — dry run, approval into both groups, idempotence, unknown person refused, no lab group refused before anything changes. |
 | `assert` | integration | `user:break-glass` (break-glass) | exit | a break-glass account sealed by another administrator, used (seal broken, audited, check fails, short session, no renewal), its password replaced and sealed again |
@@ -283,12 +285,14 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | integration | `wlph:board-and-plan` (board-and-plan) | exit | two crews, three jobs, one plan — placement by capability, a job that no resource can do coming back unplaced with its reason, a day off honoured, and work taken off the board when it is done. |
 | `assert` | integration | `wlph:changes-in-place` (changes-in-place) | exit | set resource, set work, attributes, priority and the audit trail of every change. |
 | `assert` | integration | `wlph:machines-follow-their-assets` (machines-follow-their-assets) | exit | people and a machine on one board, a job needing both, the machine held to its pasm asset's state and its maintenance day, the kinds' rules refused by number, and a crews board migrated. |
+| `assert` | integration | `wlph:people-are-works` (people-are-works) | exit | people, crews and robots enrolled in work through wlph |
 | `assert` | integration | `work:cards-under-the-engine` (cards-under-the-engine) | exit | one work order from the part and the performer to the four-eyes close, every stage run as its verb's card under the workflow engine |
 | `assert` | integration | `work:cost-grouped-by-order` (cost-grouped-by-order) | exit | `order cost --group-by order` — the default grouping, given by name — lists the cost per order like the call without the flag does. |
 | `assert` | integration | `work:parts-and-labour` (parts-and-labour) | exit | a parts catalogue with stock, reserve / issue / return on a work order, time booked per performer and craft and one booking reversed, the cost of the order and the roll-up per asset. |
 | `assert` | integration | `work:performers-and-permits` (performers-and-permits) | exit | people, crews and robots assigned by skill and hands, a permit to work signed step by step and handed back, a robot released by its supervisor and refused at dispatch, feedback for both. |
 | `assert` | integration | `work:registers-and-stock` (registers-and-stock) | exit | list parts, performers, permits and rates |
 | `assert` | integration | `work:serve-api` (serve-api) | exit | serve refuses a wrong --listen |
+| `assert` | integration | `work:the-planning-calendar` (the-planning-calendar) | exit | a crew and a robot enrolled with their planning calendar, the calendar changed in place, a skill taken away, and every calendar rule refused by its number. |
 | `assert` | integration | `work:workorder-lifecycle` (workorder-lifecycle) | exit | work orders on plnt positions — the standard lifecycle with the four-eyes close, the ad-hoc fault order, the location plnt derives, a position plnt does not have, and plnt asking work before a delete. |
 | `assert` | integration | `ao-util-cli` `under_the_latch_a_change_is_reported_and_a_read_runs` | test | under the latch a change is reported and a read runs |
 | `assert` | stress | `testdata-parallel-stress` | exit | six test data trees generated concurrently with --jobs 8 from one seed are identical to a --jobs 1 tree |
