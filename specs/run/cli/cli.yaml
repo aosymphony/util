@@ -46,7 +46,7 @@ commands:
             help: |-
               tcp | udp — the protocol the ports are probed free for
             type: enum
-            value: PROTOCOL
+            value: PORT_PROTOCOL
             default: tcp
             possible_values:
             - tcp

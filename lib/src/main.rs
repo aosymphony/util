@@ -367,7 +367,7 @@ struct AcquirePort {
     #[arg(long, default_value_t = 1, value_parser = clap::value_parser!(u16).range(1..=64))]
     count: u16,
     /// tcp | udp — the protocol the ports are probed free for.
-    #[arg(long, default_value = "tcp", value_parser = ["tcp", "udp"])]
+    #[arg(long, value_name = "PORT_PROTOCOL", default_value = "tcp", value_parser = ["tcp", "udp"])]
     protocol: String,
     /// How long the claim keeps the ports from another test (seconds).
     #[arg(long, default_value_t = 900)]
