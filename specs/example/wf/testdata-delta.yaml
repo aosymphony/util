@@ -5,7 +5,7 @@
 # testdata` writes a tree of `--size` bytes with its manifest; `change
 # testdata` applies one recorded change step (modify, add, delete, rename,
 # attrs) and journals it; `report testdata` counts what a crawl diff must
-# find; `mark testdata` remembers a state, `report --since` counts from it;
+# find; `mark testdata` remembers a state, `report --mark` counts from it;
 # `reset testdata` undoes every step — the base again.
 
 name: testdata-delta
@@ -53,7 +53,7 @@ tasks:
   command: >-
     aoex util mark testdata --target "${WORK}/src" --name "${MARK}" &&
     aoex util change testdata --target "${WORK}/src" --data-step add --round 2 &&
-    aoex util report testdata --target "${WORK}/src" --since "${MARK}" > "${WORK}/r2.json" &&
+    aoex util report testdata --target "${WORK}/src" --mark "${MARK}" > "${WORK}/r2.json" &&
     aoex util assert --file "${WORK}/r2.json" --path since --eq "${MARK}"
 - name: reset
   depends_on: [mark-and-round-2]

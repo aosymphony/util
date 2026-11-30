@@ -400,8 +400,8 @@ enum ResetCmd {
 enum MarkCmd {
     /// Remember the tree's current state under a name.
     ///
-    /// Remember the tree as it is now under a name: `report testdata --since NAME`
-    /// and `check testdata --since NAME` compare with it instead of the base.
+    /// Remember the tree as it is now under a name: `report testdata --mark NAME`
+    /// and `check testdata --mark NAME` compare with it instead of the base.
     Testdata(TdMark),
 }
 
@@ -420,7 +420,7 @@ enum CheckCmd {
     /// Check that a package found exactly the changes made to the tree.
     ///
     /// Did the package find exactly the changes? The tree's change report
-    /// (since its base, or `--since` a mark) against the crawl diff the
+    /// (since its base, or `--mark` a mark) against the crawl diff the
     /// package recorded — its added, changed and deleted counts, read from the
     /// chain by `aoex pkmg report` (a chain in a directory or in a bucket;
     /// the package metadata pack's diff wrote them into). Exit 1 when
@@ -553,7 +553,7 @@ struct TdReport {
     target: String,
     /// Compare with this mark instead of the base (empty = the base).
     #[arg(long, value_name = "MARK", default_value = "")]
-    since: String,
+    mark: String,
 }
 
 #[derive(clap::Args)]
@@ -564,7 +564,7 @@ struct TdCheck {
     /// Compare with this mark instead of the base (empty = the base): the
     /// tree as the pack before this package saw it.
     #[arg(long, value_name = "MARK", default_value = "")]
-    since: String,
+    mark: String,
     /// The chain the package is in: a directory that contains a chain, or
     /// an object chain (`s3://<bucket>/<prefix>?endpoint=<url>`) — read
     /// through `aoex pkmg report`.
@@ -594,8 +594,8 @@ fn testdata_op_argv(op: &TestdataOp) -> Result<Vec<String>, String> {
         }
         TestdataOp::Reset(t) => vec![must("target", &t.target)?, "--reset".into()],
         TestdataOp::Mark(m) => vec![must("target", &m.target)?, "--mark".into(), must("name", &m.name)?],
-        TestdataOp::Report(r) => report_argv(&r.target, &r.since)?,
-        TestdataOp::Check(c) => report_argv(&c.target, &c.since)?,
+        TestdataOp::Report(r) => report_argv(&r.target, &r.mark)?,
+        TestdataOp::Check(c) => report_argv(&c.target, &c.mark)?,
         TestdataOp::Edit(e) => {
             let n = e.edit_step.trim();
             if !n.parse::<u32>().is_ok_and(|n| (1..=EDIT_STEPS).contains(&n)) {
@@ -910,7 +910,7 @@ fn testdata_op(op: &TestdataOp) -> i32 {
         );
         return 2;
     };
-    let (rep, ok) = compare_diff(&report, &pid, &recorded, &c.since);
+    let (rep, ok) = compare_diff(&report, &pid, &recorded, &c.mark);
     println!("{rep}");
     if !ok {
         eprintln!("testdata check: package {pid} did not find exactly the change steps' changes");
@@ -1306,6 +1306,9 @@ fn main() {
     // TWO SYNTAX ORDERS: a call in the other order (`testdata change`) in
     // the parser's (`change testdata`) — before anything reads it
     let argv = command_spec::clap_bridge::syntax_ordered(&cmd, std::env::args_os().skip(1).collect());
+    // THE OLD SPELLINGS (the registry's aliases: --since → --mark): rewritten
+    // with a warning; the renamed variables handed over (command_spec::params)
+    let argv = command_spec::params::rewrite_for_parser(&cmd, argv);
     // the fleet policy: set | get policy, --policy P | none, the default policy
     let argv = command_spec::clap_bridge::policy_args(&cmd, argv);
     // THE DRY RUN'S LATCH (AO_DRY_RUN, command_spec::dry_run): a change
@@ -1525,7 +1528,7 @@ mod tests {
         let op = tree_op(c.command).ok().expect("a tree operation");
         assert_eq!(testdata_op_argv(&op).unwrap(), ["/t", "--change", "add", "--round", "1"]);
         assert!(parse(&["change", "testdata", "--target", "/t", "--data-step", "shuffle"]).is_err(), "five steps only");
-        let c = parse(&["report", "testdata", "--target", "/t", "--since", ""]).unwrap();
+        let c = parse(&["report", "testdata", "--target", "/t", "--mark", ""]).unwrap();
         let op = tree_op(c.command).ok().expect("a tree operation");
         assert_eq!(testdata_op_argv(&op).unwrap(), ["/t", "--change-report"]);
         let c = parse(&["mark", "testdata", "--target", "/t", "--name", "delta-1"]).unwrap();

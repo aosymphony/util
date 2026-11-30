@@ -32,6 +32,6 @@ done
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
 log "Step 1/1: testdata"
-${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex util report testdata --target "${TARGET}" --since "${MARK}"
+${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex util report testdata --target "${TARGET}" --mark "${MARK}"
 
 log "report testdata complete."

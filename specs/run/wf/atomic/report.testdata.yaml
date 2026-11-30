@@ -20,5 +20,5 @@ variables:
 tasks:
 - name: testdata
   command: >-
-    aoex util report testdata --target "${TARGET}" --since "${MARK}"
+    aoex util report testdata --target "${TARGET}" --mark "${MARK}"
   constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}

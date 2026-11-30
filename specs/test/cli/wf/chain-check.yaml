@@ -8,7 +8,7 @@
 # the pack never saw exits 1, a chain whose last package is a full exits 2.
 name: chain-check
 description: |-
-  Scenario: testdata chain packs the fixture tree as a chain (pkmg reports its full package); check testdata agrees with a delta pack of the changed tree, refuses a tree changed after the pack (exit 1) and a chain without a delta (exit 2); mark, report --since and reset testdata against the next deltas.
+  Scenario: testdata chain packs the fixture tree as a chain (pkmg reports its full package); check testdata agrees with a delta pack of the changed tree, refuses a tree changed after the pack (exit 1) and a chain without a delta (exit 2); mark, report --mark and reset testdata against the next deltas.
 runner: shell
 kinds: [integration]
 variables:
@@ -54,11 +54,11 @@ tasks:
 - name: check-since-the-mark-agrees-with-the-next-delta
   # the tree marked at package 2: the changes since the mark are what delta 3 found
   command: >-
-    aoex util report testdata --target "${WORK}"/src --since packed-2 > "${SCRATCH}"/since.json
+    aoex util report testdata --target "${WORK}"/src --mark packed-2 > "${SCRATCH}"/since.json
     && aoex util assert --file "${SCRATCH}"/since.json --path since --eq packed-2
     && aoex util assert --file "${SCRATCH}"/since.json --path added --ge 1
     && aoex pkmg pack --mode delta --source "${WORK}"/src --source-type fs --target "${WORK}"/chain --target-type fs --target-copy-policy none --work "${WORK}"/w3 --inline > /dev/null
-    && aoex util check testdata --target "${WORK}"/src --chain "${WORK}"/chain --since packed-2 > "${SCRATCH}"/check3.json
+    && aoex util check testdata --target "${WORK}"/src --chain "${WORK}"/chain --mark packed-2 > "${SCRATCH}"/check3.json
     && aoex util assert --file "${SCRATCH}"/check3.json --path differences --len 0
     && aoex util assert --file "${SCRATCH}"/check3.json --path package_id --eq 3
 - name: reset-then-a-delta-takes-the-chain-back-to-the-base
