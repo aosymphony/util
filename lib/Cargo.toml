@@ -11,6 +11,8 @@ name = "aoex-util"
 path = "src/main.rs"
 
 [dependencies]
+# the fleet's roots (fndn_prim::place)
+fndn-prim = { git = "https://github.com/aosymphony/fndn.git", tag = "v1.1.33" }
 clap = { version = "4", features = ["derive"] }
 command-spec = { git = "https://github.com/aosymphony/clap.git", tag = "v1.1.36", features = ["clap-bridge"] }
 clap_mangen = "0.2"
@@ -19,3 +21,6 @@ serde_json = "1"
 [build-dependencies]
 # build.rs: the release it was built from (command_spec::release::stamp)
 command-spec = { git = "https://github.com/aosymphony/clap.git", tag = "v1.1.36" }
+
+[dev-dependencies]
+fndn-prim = { git = "https://github.com/aosymphony/fndn.git", tag = "v1.1.36", features = ["fixtures"] }
