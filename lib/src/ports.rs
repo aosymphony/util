@@ -193,18 +193,33 @@ mod tests {
         let d = scratch("claims");
         // three candidates: one bound by someone, one claimed by another test, one with an expired claim
         // three free neighbours below the ephemeral range (where nothing takes them by accident)
+        // on a busy host another process may bind one of the three between the probe and the claim:
+        // then the scenario is set up again on other ports (that race is not this function's doing)
         let (rlo, rhi) = range();
-        let b = (rlo..rhi - 3).rev().find(|p| (0..3).all(|i| free("tcp", p + i))).expect("three free ports");
-        let bound = std::net::TcpListener::bind(("127.0.0.1", b)).unwrap();
-        let (lo, hi) = (b, b + 3);
-        std::fs::create_dir_all(&d).unwrap();
-        std::fs::write(d.join(format!("tcp-{}", b + 1)), format!("until {}\n", now() + 600)).unwrap();
-        std::fs::write(d.join(format!("tcp-{}", b + 2)), "until 1\n").unwrap();
-        let got = acquire_in(1, "tcp", 60, &d, lo, hi).unwrap();
-        assert_eq!(got, vec![b + 2], "the bound one and the held claim are skipped; the expired claim is taken over");
-        assert!(acquire_in(1, "tcp", 60, &d, lo, hi).is_err(), "nothing left: said, not guessed");
-        drop(bound);
-        let _ = std::fs::remove_dir_all(&d);
+        let mut top = rhi - 3;
+        for attempt in 0..8 {
+            let b = (rlo..top).rev().find(|p| (0..3).all(|i| free("tcp", p + i))).expect("three free ports");
+            let bound = std::net::TcpListener::bind(("127.0.0.1", b)).unwrap();
+            let (lo, hi) = (b, b + 3);
+            let _ = std::fs::remove_dir_all(&d);
+            std::fs::create_dir_all(&d).unwrap();
+            std::fs::write(d.join(format!("tcp-{}", b + 1)), format!("until {}\n", now() + 600)).unwrap();
+            std::fs::write(d.join(format!("tcp-{}", b + 2)), "until 1\n").unwrap();
+            match acquire_in(1, "tcp", 60, &d, lo, hi) {
+                Ok(got) => {
+                    assert_eq!(got, vec![b + 2], "the bound one and the held claim are skipped; the expired claim is taken over");
+                    assert!(acquire_in(1, "tcp", 60, &d, lo, hi).is_err(), "nothing left: said, not guessed");
+                    drop(bound);
+                    let _ = std::fs::remove_dir_all(&d);
+                    return;
+                }
+                Err(e) if !free("tcp", b + 2) && attempt < 7 => {
+                    eprintln!("port {} taken by another process meanwhile ({e}); again below it", b + 2);
+                    top = b;
+                }
+                Err(e) => panic!("{e}"),
+            }
+        }
     }
 
     // tests: acquire port
