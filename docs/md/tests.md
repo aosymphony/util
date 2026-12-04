@@ -101,6 +101,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | integration | `disc:asset-lifecycle` (asset-lifecycle) | exit | asset register CRUD — idempotent apply, sorted/filtered list, path-separator identifiers, structured 404/422. |
 | `assert` | integration | `disc:asset-prune` (asset-prune) | exit | discovered-asset lifecycle — a complete run that loses an asset makes it gone (out of moni's export), then retired (hidden from list), then pruned |
 | `assert` | integration | `disc:classify` (classify) | exit | source classification — a local dir is a directory of its mount with fstype + subpath |
+| `assert` | integration | `disc:completeness-gate` (completeness-gate) | exit | aoex disc completeness --min-score stops a workflow below the chosen score and names what is missing |
 | `assert` | integration | `disc:estate-reports` (estate-reports) | exit | aoex disc completeness scores a saved result |
 | `assert` | integration | `disc:export-cmdb-apply` (export-cmdb-apply) | exit | export cmdb --apply — identification by correlation_id and reconciliation (upsert / create / update) against a Table API stand-in. |
 | `assert` | integration | `disc:export-estate` (export-estate) | exit | cmdb + graph exporters — mappings, formats, orphan/ unmapped handling, structured errors. |
@@ -157,10 +158,12 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | integration | `migr:catalog` (catalog) | exit | the migration catalog — list names the bindings and the step workflows, get returns the pair's shape, render emits the run invocations. |
 | `assert` | integration | `migr:cutover-metric-gate` (cutover-metric-gate) | exit | aoex migr check metric against a stand-in Prometheus — proceed after the hold, a hold that breaks and starts over, refused with the measured value, timed out, no series, two series, an unreachable backend refused with t… |
 | `assert` | integration | `migr:cutover-metric-refused` (cutover-metric-refused) | exit | aoex migr run --kind wf --phase cutover with the metric gate — refused before the switch when the PromQL condition never holds, unchanged without CHECK_QUERY, proceeds when it holds, a bad gate setting refused before th… |
+| `assert` | integration | `migr:exit-plan` (exit-plan) | exit | the plan of leaving a backup product is made from what AO read of it — order, parallel time, restore proof, end of the old backups |
 | `assert` | integration | `migr:not-wired-contract` (not-wired-contract) | exit | plan risk answers E501 not_yet_wired with a hint. |
 | `assert` | integration | `migr:plan-catalog-slurm-words` (plan-catalog-slurm-words) | exit | set plan along the lifecycle and its refusals, plan and plan risk, the catalog card's subcommands, verify slurm's gate, the words slurm and cutover. |
 | `assert` | integration | `migr:plan-guards` (plan-guards) | exit | plan-store guard rails — id derivation, E404/E409/escape, silent skip, deep link, validate quartet. |
 | `assert` | integration | `migr:plan-lifecycle` (plan-lifecycle) | exit | create plan → list → get → delete over a sandboxed store, with the E404 contract on a missing plan. |
+| `assert` | integration | `migr:shadow-runs` (shadow-runs) | exit | the runs of the new workflows are compared with the old scheduler's runs — read from the scheduler or from an exported list |
 | `assert` | integration | `migr:subcommand-cards` (subcommand-cards) | exit | the plan/catalog/slurm SUBCOMMAND cards dispatch to their compiled subcommands |
 | `assert` | integration | `migr:wf-run` (wf-run) | exit | list catalogs sees the step workflow, run --kind fs executes it (marker written by the step exists). |
 | `assert` | integration | `mntc:cards-codes-plans` (cards-codes-plans) | exit | mntc list cards, show card, update card, delete card (refused while a plan names it), show plan, define code and list codes, with their refusals |
@@ -231,6 +234,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | integration | `proj:project-by-hand` (project-by-hand) | exit | aoex proj define, list and show project, add and list phases, add, link and remove tasks, remove phase, list issues, list and show templates, import a Jira export, close and archive — each with its refusal |
 | `assert` | integration | `proj:template-to-status` (template-to-status) | exit | a template applied and checked against prot and pkmg, refusals that store nothing, the compiled card, start --dry-run, and status, plan and report from a stand-in run view. |
 | `assert` | integration | `prot:archive-hold-seal` (archive-hold-seal) | exit | `aoex prot hold archive / release / seal` — a legal hold that housekeeping and chain init --fresh honour, released and still recorded |
+| `assert` | integration | `prot:assign-assets` (assign-assets) | exit | discovered assets join a backup policy by rule (type, tag, owner, place) |
 | `assert` | integration | `prot:backup-dispatch` (backup-db-cassandra, backup-db-db2, backup-db-edb-epas, … (29 cases)) | exit | per-asset backup dispatch — direct dry-run triple, engine delegation artefacts, guards. |
 | `assert` | integration | `prot:empty-set-contract` (empty-set-contract) | exit | the uninitialised-set contract — history list answers an empty list, recovery list of a chain never written E404 with error key, hint and message |
 | `assert` | integration | `prot:history-evidence-governance` (history-evidence-governance) | exit | list history, export evidence and check governance read the chains' packages and the run records — a real chain of any name packed by backup, a policy entry without a chain, one with a chain elsewhere. |
