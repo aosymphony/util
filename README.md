@@ -65,6 +65,37 @@ ships one binary, `aoex-<family>`). One form lives here:
 
 > **utility** — used directly by a person, needed by no other family to run, not sold on its own · surfaces: **scripts** (`scripts/lib.sh`)
 
+## The file, check, wait and fetch verbs
+
+A demo, an example and a test contain only aoex commands.
+These verbs are what they use where a shell line used `echo >`, `cp`, `rm`, `mkdir`, `cat`, `grep`, `test`, `cmp`, `sha256sum`, a `sleep` loop or `curl`.
+
+| verb | what it does | replaces |
+|---|---|---|
+| `aoex util write file --file F (--text T \| --from F2) [--append] [--file-mode M]` | writes the text (a newline added at its end) or another file's content (`-` = the pipe); neither = an empty file; the directories above F are made | `echo T > F`, `printf … >> F`, `cat > F`, `touch F`, `chmod` |
+| `aoex util copy file --source S --target T` | copies one file to a name, or into a directory that is there; the mode is kept | `cp S T` |
+| `aoex util remove file --file F [--dry-run]` | removes one file or link; one that is not there is no error; a directory is refused | `rm F`, `rm -f F` |
+| `aoex util create directory --directory D [--file-mode M]` | makes the directory with the directories above it; one that is there is no error | `mkdir -p D` |
+| `aoex util show file --file F [--lines N \| --tail N]` | prints the file, its first N or its last N lines | `cat F`, `head -n N F`, `tail -n N F` |
+| `aoex util check text --file F (--contains S \| --matches RE) [--count N]` | a line contains the text or matches the expression; `--count N`: exactly N lines do (0 = none); `--count` alone: the text has N lines; `-` = the pipe | `grep -q`, `grep -c`, `! grep -q`, `wc -l` |
+| `aoex util check file --file F (--exists [true\|false] \| --bytes N \| --min-bytes N \| --file-mode M \| --same-as F2 \| --sha256 H)` | every check named holds: it is there (a file, a directory, a link) or not, its size, its mode, another file's content, its digest | `test -e \| -f \| -d \| -s`, `stat`, `cmp`, `sha256sum` |
+| `aoex util check command [--exit N] [--contains T] -- aoex …` | runs the aoex command and compares its exit code (0 unless named) and what it printed; a card passes the command as `--command-line "aoex …"` | `rc=0; aoex … \|\| rc=$?; test "$rc" -eq N`, `! aoex …` |
+| `aoex util wait (--file F \| --port P [--host H] \| --url U) [--timeout S]` | ends the moment the file is there, the port takes a connection or the URL answers below status 400; looks every 100 ms; 60s unless named | `sleep N`, `until test -s F; do sleep 0.1; done` |
+| `aoex util fetch url --url U [--output-file F] [--expect-status N] [--timeout S]` | one GET, the body on stdout or in F; http:// with its own client, https:// through `curl` | `curl -sf U`, `curl -o F U` |
+
+Every one prints one line that says what it did (`show file` and `fetch url` print the content); `--output json` gives the same as one JSON object.
+The exit codes are the same for all of them.
+
+| exit | meaning |
+|---|---|
+| 0 | done; a check: it holds; `wait`: the condition holds |
+| 1 | not done; a check: it does not hold, and `<verb> failed: <what>: expected … found …` on stderr says what differed; `wait`: the timeout passed; a file that cannot be read or written |
+| 2 | the call is wrong: a parameter missing, two that exclude each other, no check named, a command that is no aoex command |
+
+`check command` runs aoex commands only: a scenario stays a list of aoex commands.
+`remove file` has its own dry run; `write file`, `copy file`, `create directory` and `fetch url` are previewed by the router's `--dry-run`; the checks, `show file` and `wait` are reads and run under a dry run.
+Their scenarios are `file-verbs`, `check-verbs` and `wait-fetch` (`specs/test/cli/wf`).
+
 ## Why commands and not a sourced library
 
 The fleet already had these as functions in per-repo test heads

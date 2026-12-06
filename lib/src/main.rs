@@ -28,6 +28,7 @@
 #![forbid(unsafe_code)]
 
 mod ports;
+mod verbs;
 #[cfg(test)]
 mod prim_roots_diff;
 
@@ -112,12 +113,41 @@ enum Cmd {
     /// Report the changes a crawl diff must find in a test data tree — `report testdata`.
     #[command(subcommand)]
     Report(ReportCmd),
-    /// Check that a package found exactly the changes made to a test data tree — `check testdata`.
+    /// Check a text, a file, how a command ends, or a test data tree's package — `check text | file | command | testdata`.
     #[command(subcommand)]
     Check(CheckCmd),
     /// Apply one edit step to a scale test data tree — `edit testdata`.
     #[command(subcommand)]
     Edit(EditCmd),
+    /// Write a file from a text or from another file — `write file`.
+    #[command(subcommand)]
+    Write(WriteCmd),
+    /// Copy a file — `copy file`.
+    #[command(subcommand)]
+    Copy(CopyCmd),
+    /// Remove a file — `remove file`.
+    #[command(subcommand)]
+    Remove(RemoveCmd),
+    /// Make a directory — `create directory`.
+    #[command(subcommand)]
+    Create(CreateCmd),
+    /// Print a file, or its first or last lines — `show file`.
+    #[command(subcommand)]
+    Show(ShowCmd),
+    /// Wait until a file is there, a port takes a connection or a URL answers.
+    ///
+    /// A CONDITION, NEVER A SLEEP: the command looks every 100 ms and ends
+    /// the moment the condition holds — `--file` (a file or directory is
+    /// there), `--port` (a TCP connection to `--host`, 127.0.0.1 unless
+    /// named, is taken) or `--url` (a GET is answered with a status below
+    /// 400). Exactly one of the three. Prints `<kind> <what>: there after
+    /// <seconds>s`. Exit 0 when the condition holds, 1 when `--timeout`
+    /// (60s unless named) passed first — the message says what was waited
+    /// for and for how long —, 2 when the call is wrong.
+    Wait(verbs::WaitArgs),
+    /// Fetch a URL — `fetch url`.
+    #[command(subcommand)]
+    Fetch(FetchCmd),
     /// A snapshot-provider stand-in: snapshots by copying, snapdiff by comparing.
     ///
     /// What a scenario runs where no real snapshot provider is (it was
@@ -418,6 +448,90 @@ enum ReportCmd {
 }
 
 #[derive(Subcommand)]
+enum WriteCmd {
+    /// Write a file from a text or from another file.
+    ///
+    /// What `echo text > file`, `printf … >> file` and `cat > file` did in
+    /// a demo, an example or a scenario. `--text` writes the text and a
+    /// newline at its end (none where it ends in one); `--from` takes the
+    /// content from another file byte for byte (`-` = what is piped in);
+    /// neither = an empty file. The file is replaced, with `--append`
+    /// added to; the directories above it are made; `--file-mode` sets its
+    /// mode. Prints `wrote <n> byte(s) <file>`. Exit 0 written, 1 a file
+    /// could not be read or written, 2 the call is wrong (--text and
+    /// --from together, a mode that is none).
+    File(verbs::WriteFile),
+}
+
+#[derive(Subcommand)]
+enum CopyCmd {
+    /// Copy a file to a name or into a directory.
+    ///
+    /// What `cp` did. `--target` is the copy's name, or a directory that
+    /// is there (the copy keeps the source's name in it; a target ending
+    /// in `/` must be one). The copy has the source's content and mode; a
+    /// file that is there is replaced; the directories above a name are
+    /// made. Prints `copied <source> to <target> (<n> byte(s))`. Exit 0
+    /// copied, 1 the source cannot be read or the target not written, 2
+    /// the call is wrong (the source is a directory: a tree is packed and
+    /// unpacked, `aoex pkmg`).
+    File(verbs::CopyFile),
+}
+
+#[derive(Subcommand)]
+enum RemoveCmd {
+    /// Remove a file.
+    ///
+    /// What `rm` did, for one file or link. A file that is not there is
+    /// no error (`<file>: not there, nothing removed`, exit 0): a step
+    /// run again is safe. A directory is refused — this command removes
+    /// no tree. `--dry-run` removes nothing and says what would be
+    /// removed. Prints `removed <file> (<n> byte(s))`. Exit 0 removed or
+    /// not there, 1 it could not be removed, 2 the call is wrong (a
+    /// directory).
+    File(verbs::RemoveFile),
+}
+
+#[derive(Subcommand)]
+enum CreateCmd {
+    /// Make a directory, with the directories above it.
+    ///
+    /// What `mkdir -p` did. A directory that is there is no error
+    /// (`<directory>: already there`). `--file-mode` sets its mode.
+    /// Prints `created <directory>`. Exit 0 it is there now, 1 it could
+    /// not be made (a file stands in its place), 2 the call is wrong.
+    Directory(verbs::CreateDirectory),
+}
+
+#[derive(Subcommand)]
+enum ShowCmd {
+    /// Print a file, or its first or last lines.
+    ///
+    /// What `cat`, `head -n` and `tail -n` did: the file's content on
+    /// stdout as it is — whole, its first `--lines` lines or its last
+    /// `--tail` lines (one of the two). Exit 0 printed, 1 the file cannot
+    /// be read, 2 the call is wrong.
+    File(verbs::ShowFile),
+}
+
+#[derive(Subcommand)]
+enum FetchCmd {
+    /// GET a URL and print the answer's body, or write it to a file.
+    ///
+    /// What `curl -sf` did in a scenario. One GET, no redirect followed;
+    /// http:// is this command's own client, https:// goes through `curl`
+    /// where it is installed. The body goes to stdout, or into
+    /// `--output-file` (then one line: `fetched <url>: status <n>, <n>
+    /// byte(s) written to <file>`). Exit 0 when the status is the one
+    /// `--expect-status` names (any from 200 to 299 unless named), 1 when
+    /// it is another — the message names both and begins the body — or
+    /// nothing answered within `--timeout` (30s unless named), 2 when the
+    /// call is wrong. A product's API has its own verb in its family;
+    /// this one reads a stand-in or a health endpoint.
+    Url(verbs::FetchUrl),
+}
+
+#[derive(Subcommand)]
 enum CheckCmd {
     /// Check that a package found exactly the changes made to the tree.
     ///
@@ -431,6 +545,45 @@ enum CheckCmd {
     /// recorded no diff (a full, or packed before the counts were recorded).
     /// A JSON report.
     Testdata(TdCheck),
+    /// Check the lines of a text: one contains or matches, or exactly N do.
+    ///
+    /// What `grep -q`, `grep -c` and `wc -l` checked. The text is a file,
+    /// or `-` = what is piped in. `--contains` looks for a text as it is
+    /// typed, `--matches` for a regular expression; both given, one line
+    /// must satisfy both. Without `--count` at least one line must;
+    /// `--count N` wants exactly N such lines (`--count 0`: no line has
+    /// it), and alone it is the number of lines of the text. Prints
+    /// `<file>: <n> line(s) containing `<text>``. Exit 0 the check holds,
+    /// 1 it does not — `check text failed: <file>: expected … found …` —
+    /// or the text cannot be read, 2 the call is wrong (no check named, an
+    /// expression that is none).
+    Text(verbs::CheckText),
+    /// Check a file: it is there, its size, mode, content or SHA-256.
+    ///
+    /// What `test -f | -d | -e | -s`, `stat`, `cmp` and `sha256sum`
+    /// checked. Every check named must hold: `--exists` (true: a file, a
+    /// directory or a link is there; false: nothing is), `--bytes` (its
+    /// exact size), `--min-bytes` (1 = not empty), `--file-mode` (its
+    /// permission bits), `--same-as` (another file's content, byte for
+    /// byte), `--sha256`. Prints `<file>: is there, 6 byte(s), mode 0640`.
+    /// Exit 0 every check holds, 1 one does not — `check file failed:
+    /// <file>: expected … found …` names the first —, 2 the call is wrong
+    /// (no check named).
+    File(verbs::CheckFile),
+    /// Check how an aoex command ends: its exit code, and what it prints.
+    ///
+    /// What `rc=0; aoex … || rc=$?; test "$rc" -eq 2` checked — a refusal
+    /// is a result to test like any other. The command after `--` (on a
+    /// card: the one value of `--command-line`) is run — an aoex command,
+    /// nothing else; it must end with `--exit` (0
+    /// unless named), and with `--contains` what it printed — stdout or
+    /// stderr — must contain the text. Its output is not passed on: one
+    /// line says the outcome, `--output json` carries exit, stdout and
+    /// stderr. Exit 0 the check holds, 1 it does not — the message names
+    /// both exit codes and shows what the command printed —, 2 the call
+    /// is wrong (no command, no aoex command) or the command could not be
+    /// started.
+    Command(verbs::CheckCommand),
 }
 
 #[derive(Subcommand)]
@@ -1295,7 +1448,20 @@ fn gen_man(out: &std::path::Path) -> Result<(), String> {
 /// THE READS whose verb is no read (the dry-run registry's
 /// reads of util, ao-ao specs/catalogs/dry-run.yaml): under the dry run's
 /// latch they run — an assertion reported as not run would pass silently.
-const READS: &[&str] = &["assert", "acquire port"];
+const READS: &[&str] = &["assert", "acquire port", "wait"];
+
+/// THE COMMANDS THE SHARED SWEEP PARSES (`--flag ""` = not given, so their
+/// numbers and switches are typed): the file, check, wait and fetch verbs.
+/// Not `assert` (an empty value IS its comparison: `--ne ""`) and not the
+/// test data verbs (they read an empty value themselves).
+const SWEPT: &[&str] = &["write", "copy", "remove", "create", "show", "wait", "fetch", "check text", "check file", "check command"];
+
+/// Is the call (in the parser's order) one of [`SWEPT`]?
+fn swept(argv: &[std::ffi::OsString]) -> bool {
+    let mut words = argv.iter().filter_map(|a| a.to_str()).take_while(|a| *a != "--").filter(|a| !a.starts_with('-'));
+    let (first, second) = (words.next().unwrap_or(""), words.next().unwrap_or(""));
+    SWEPT.iter().any(|c| *c == first || *c == format!("{first} {second}"))
+}
 
 fn main() {
     // the release this binary was built from: `--version`, `info`, the GUI
@@ -1321,7 +1487,17 @@ fn main() {
     let argv = command_spec::clap_bridge::dry_run_taken(&cmd, argv);
     // A VALUE MAY BEGIN WITH `-` (an id, an offset, a number): handed to
     // clap as a value (command_spec::clap_bridge::hyphen_values)
-    let argv = command_spec::clap_bridge::hyphen_values(&cmd, argv);
+    // …and for the file, check, wait and fetch verbs AN EMPTY VALUE IS "NOT
+    // GIVEN" (the card rule: a card passes every flag) — the shared sweep,
+    // which ends with the same hyphen pass
+    let argv = if swept(&argv) {
+        command_spec::clap_bridge::sweep_argv(&cmd, argv).unwrap_or_else(|e| {
+            eprintln!("aoex util: {e}");
+            std::process::exit(2)
+        })
+    } else {
+        command_spec::clap_bridge::hyphen_values(&cmd, argv)
+    };
     let mut matches = command_spec::clap_bridge::policy_defaults(cmd, &argv).get_matches_from(argv);
     let cli = <Cli as clap::FromArgMatches>::from_arg_matches_mut(&mut matches).unwrap_or_else(|e| e.exit());
     // what is done to a test data tree (verb first: `change testdata`), and
@@ -1340,7 +1516,7 @@ fn main() {
         }
         Cmd::Testdata(t) => std::process::exit(testdata(t)),
         // taken by tree_op above
-        Cmd::Change(_) | Cmd::Reset(_) | Cmd::Mark(_) | Cmd::Report(_) | Cmd::Check(_) | Cmd::Edit(_) => unreachable!(),
+        Cmd::Change(_) | Cmd::Reset(_) | Cmd::Mark(_) | Cmd::Report(_) | Cmd::Check(CheckCmd::Testdata(_)) | Cmd::Edit(_) => unreachable!(),
         Cmd::PrvdSnap(a) => std::process::exit(prvd("snap", &a.program_args)),
         Cmd::PrvdSbatch(a) => std::process::exit(prvd("sbatch", &a.program_args)),
         Cmd::GenSpecsCli { out } => {
@@ -1360,6 +1536,16 @@ fn main() {
                 std::process::exit(1);
             }
         },
+        Cmd::Write(WriteCmd::File(a)) => std::process::exit(verbs::finish("write file", a.output, verbs::write_file(a))),
+        Cmd::Copy(CopyCmd::File(a)) => std::process::exit(verbs::finish("copy file", a.output, verbs::copy_file(a))),
+        Cmd::Remove(RemoveCmd::File(a)) => std::process::exit(verbs::finish("remove file", a.output, verbs::remove_file(a))),
+        Cmd::Create(CreateCmd::Directory(a)) => std::process::exit(verbs::finish("create directory", a.output, verbs::create_directory(a))),
+        Cmd::Show(ShowCmd::File(a)) => std::process::exit(verbs::show_file(a)),
+        Cmd::Check(CheckCmd::Text(a)) => std::process::exit(verbs::finish("check text", a.output, verbs::check_text(a))),
+        Cmd::Check(CheckCmd::File(a)) => std::process::exit(verbs::finish("check file", a.output, verbs::check_file(a))),
+        Cmd::Check(CheckCmd::Command(a)) => std::process::exit(verbs::finish("check command", a.output, verbs::check_command(a, &aoex_command()))),
+        Cmd::Wait(a) => std::process::exit(verbs::finish("wait", a.output, verbs::wait(a))),
+        Cmd::Fetch(FetchCmd::Url(a)) => std::process::exit(verbs::fetch_url(a)),
         Cmd::Assert(a) => a,
     };
     // A comparison must be named. Without this an `assert` with no predicate

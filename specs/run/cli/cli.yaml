@@ -180,10 +180,136 @@ commands:
             default: ''
   check:
     about: |-
-      Check that a package found exactly the changes made to a test
-      data tree — `check testdata`
+      Check a text, a file, how a command ends, or a test data tree's
+      package — `check text | file | command | testdata`
     compiled: true
     commands:
+      command:
+        about: |-
+          Check how an aoex command ends: its exit code, and what it
+          prints
+        about_long: |-
+          Check how an aoex command ends: its exit code, and what it
+          prints.
+
+          What `rc=0; aoex … || rc=$?; test "$rc" -eq 2` checked — a
+          refusal is a result to test like any other. The command after
+          `--` (on a card: the one value of `--command-line`) is run —
+          an aoex command, nothing else; it must end with `--exit` (0
+          unless named), and with `--contains` what it printed — stdout
+          or stderr — must contain the text. Its output is not passed
+          on: one line says the outcome, `--output json` carries exit,
+          stdout and stderr. Exit 0 the check holds, 1 it does not — the
+          message names both exit codes and shows what the command printed
+          —, 2 the call is wrong (no command, no aoex command) or the
+          command could not be started.
+        parameters:
+          exit:
+            help: |-
+              The exit code the command must end with (0 = it must
+              succeed; 2, 3 … = the refusal it must answer with)
+            type: int
+            value: EXIT_CODE
+            default: '0'
+          contains:
+            help: |-
+              What the command prints (stdout and stderr) must contain
+              this text. Empty = not checked
+            type: string
+            value: CONTAINS
+            default: ''
+          output:
+            help: |-
+              text for a person, json for a program
+            type: enum
+            value: OUTPUT
+            default: text
+            possible_values:
+            - text
+            - json
+          command-line:
+            help: |-
+              The command to run, as one value: an aoex command (`aoex
+              <family> <command> …`), its words quoted as a shell
+              quotes them; empty = the command follows `--`, word for
+              word (a typed call)
+            type: string
+            value: COMMAND_LINE
+            default: ''
+      file:
+        about: 'Check a file: it is there, its size, mode, content or SHA-256'
+        about_long: |-
+          Check a file: it is there, its size, mode, content or SHA-256.
+
+          What `test -f | -d | -e | -s`, `stat`, `cmp` and `sha256sum`
+          checked. Every check named must hold: `--exists` (true: a file,
+          a directory or a link is there; false: nothing is), `--bytes`
+          (its exact size), `--min-bytes` (1 = not empty), `--file-mode`
+          (its permission bits), `--same-as` (another file's content, byte
+          for byte), `--sha256`. Prints `<file>: is there, 6 byte(s), mode
+          0640`. Exit 0 every check holds, 1 one does not — `check file
+          failed: <file>: expected … found …` names the first —, 2
+          the call is wrong (no check named).
+        parameters:
+          file:
+            help: |-
+              The file to check (--exists alone: a file, a directory
+              or a link)
+            type: path
+            value: FILE
+            required: true
+          exists:
+            help: |-
+              It must be there (`true`) or must not be there
+              (`false`). Empty = not checked (every other check needs
+              it there)
+            type: enum
+            value: EXISTS
+            possible_values:
+            - 'true'
+            - 'false'
+          bytes:
+            help: |-
+              It must be exactly this many bytes long. Empty = not
+              checked
+            type: uint
+            value: BYTES
+          min-bytes:
+            help: |-
+              It must be at least this many bytes long (1 = not
+              empty). Empty = not checked
+            type: uint
+            value: MIN_BYTES
+          file-mode:
+            help: |-
+              Its permission bits must be exactly these (644, 0600).
+              Empty = not checked
+            type: string
+            value: FILE_MODE
+            default: ''
+          same-as:
+            help: |-
+              Its content must be this file's, byte for byte. Empty =
+              not checked
+            type: path
+            value: SAME_AS
+            default: ''
+          sha256:
+            help: |-
+              Its SHA-256 must be this (64 hex digits; `sha256:` in
+              front is taken). Empty = not checked
+            type: string
+            value: SHA256
+            default: ''
+          output:
+            help: |-
+              text for a person, json for a program
+            type: enum
+            value: OUTPUT
+            default: text
+            possible_values:
+            - text
+            - json
       testdata:
         about: Check that a package found exactly the changes made to the tree
         about_long: |-
@@ -228,6 +354,141 @@ commands:
             type: string
             value: PACKAGE_ID
             default: ''
+      text:
+        about: |-
+          Check the lines of a text: one contains or matches, or exactly N
+          do
+        about_long: |-
+          Check the lines of a text: one contains or matches, or exactly N
+          do.
+
+          What `grep -q`, `grep -c` and `wc -l` checked. The text is a
+          file, or `-` = what is piped in. `--contains` looks for a text
+          as it is typed, `--matches` for a regular expression; both
+          given, one line must satisfy both. Without `--count` at least
+          one line must; `--count N` wants exactly N such lines (`--count
+          0`: no line has it), and alone it is the number of lines of the
+          text. Prints `<file>: <n> line(s) containing `<text>``. Exit 0
+          the check holds, 1 it does not — `check text failed: <file>:
+          expected … found …` — or the text cannot be read, 2 the
+          call is wrong (no check named, an expression that is none).
+        parameters:
+          file:
+            help: |-
+              The text to check: a file, or `-` = what is piped in
+            type: path
+            value: FILE
+            required: true
+          contains:
+            help: |-
+              A line must contain this text, as it is typed (no
+              pattern). Empty = not checked
+            type: string
+            value: CONTAINS
+            default: ''
+          matches:
+            help: |-
+              A line must match this regular expression (`^done`,
+              `rc=[0-9]+$`). Empty = not checked
+            type: string
+            value: MATCHES
+            default: ''
+          count:
+            help: |-
+              Exactly this many lines must contain the text or match
+              the expression — 0 = no line does; with neither, the
+              text has exactly this many lines. Empty = at least one
+              line
+            type: uint
+            value: LINE_COUNT
+          output:
+            help: |-
+              text for a person, json for a program
+            type: enum
+            value: OUTPUT
+            default: text
+            possible_values:
+            - text
+            - json
+  copy:
+    about: Copy a file — `copy file`
+    compiled: true
+    commands:
+      file:
+        about: Copy a file to a name or into a directory
+        about_long: |-
+          Copy a file to a name or into a directory.
+
+          What `cp` did. `--target` is the copy's name, or a directory
+          that is there (the copy keeps the source's name in it; a target
+          ending in `/` must be one). The copy has the source's content
+          and mode; a file that is there is replaced; the directories
+          above a name are made. Prints `copied <source> to <target> (<n>
+          byte(s))`. Exit 0 copied, 1 the source cannot be read or the
+          target not written, 2 the call is wrong (the source is a
+          directory: a tree is packed and unpacked, `aoex pkmg`).
+        parameters:
+          source:
+            help: |-
+              The file to copy
+            type: path
+            value: SOURCE
+            required: true
+          target:
+            help: |-
+              Where the copy goes: a file name, or a directory that is
+              there (the copy keeps the source's name in it). The
+              directories above a file name are made; a file that is
+              there is replaced
+            type: path
+            value: TARGET
+            required: true
+          output:
+            help: |-
+              text for a person, json for a program
+            type: enum
+            value: OUTPUT
+            default: text
+            possible_values:
+            - text
+            - json
+  create:
+    about: Make a directory — `create directory`
+    compiled: true
+    commands:
+      directory:
+        about: Make a directory, with the directories above it
+        about_long: |-
+          Make a directory, with the directories above it.
+
+          What `mkdir -p` did. A directory that is there is no error
+          (`<directory>: already there`). `--file-mode` sets its mode.
+          Prints `created <directory>`. Exit 0 it is there now, 1 it could
+          not be made (a file stands in its place), 2 the call is wrong.
+        parameters:
+          directory:
+            help: |-
+              The directory to make, with the directories above it.
+              One that is there is no error
+            type: path
+            value: DIRECTORY
+            required: true
+          file-mode:
+            help: |-
+              The directory's mode (750, 0700); empty = as the
+              account's umask gives it, one that is there as it is
+            type: string
+            value: FILE_MODE
+            default: ''
+          output:
+            help: |-
+              text for a person, json for a program
+            type: enum
+            value: OUTPUT
+            default: text
+            possible_values:
+            - text
+            - json
   edit:
     about: |-
       Apply one edit step to a scale test data tree — `edit
@@ -267,6 +528,53 @@ commands:
             type: string
             value: SEED
             default: '20260902'
+  fetch:
+    about: Fetch a URL — `fetch url`
+    compiled: true
+    commands:
+      url:
+        about: GET a URL and print the answer's body, or write it to a file
+        about_long: |-
+          GET a URL and print the answer's body, or write it to a file.
+
+          What `curl -sf` did in a scenario. One GET, no redirect
+          followed; http:// is this command's own client, https:// goes
+          through `curl` where it is installed. The body goes to stdout,
+          or into `--output-file` (then one line: `fetched <url>: status
+          <n>, <n> byte(s) written to <file>`). Exit 0 when the status is
+          the one `--expect-status` names (any from 200 to 299 unless
+          named), 1 when it is another — the message names both and
+          begins the body — or nothing answered within `--timeout` (30s
+          unless named), 2 when the call is wrong. A product's API has its
+          own verb in its family; this one reads a stand-in or a health
+          endpoint.
+        parameters:
+          url:
+            help: |-
+              The URL to GET: http://HOST[:PORT]/PATH (https://
+              through curl, where it is installed)
+            type: string
+            value: URL
+            required: true
+          output-file:
+            help: |-
+              Write the answer's body into this file; empty = print it
+            type: path
+            value: OUTPUT_FILE
+            default: ''
+          expect-status:
+            help: |-
+              The status the answer must have (200, 404, 503); empty =
+              any status from 200 to 299
+            type: uint
+            value: EXPECT_STATUS
+          timeout:
+            help: |-
+              The longest the request may take — 30s, 2m; a bare
+              number = seconds
+            type: string
+            value: TIMEOUT
+            default: 30s
   gen-man:
     about: Write the roff man pages for this CLI to a directory
     about_long: |-
@@ -396,6 +704,49 @@ commands:
         The external program's own arguments, passed as they are
       type: string
       repeatable: true
+  remove:
+    about: Remove a file — `remove file`
+    compiled: true
+    commands:
+      file:
+        about: Remove a file
+        about_long: |-
+          Remove a file.
+
+          What `rm` did, for one file or link. A file that is not there is
+          no error (`<file>: not there, nothing removed`, exit 0): a step
+          run again is safe. A directory is refused — this command
+          removes no tree. `--dry-run` removes nothing and says what would
+          be removed. Prints `removed <file> (<n> byte(s))`. Exit 0
+          removed or not there, 1 it could not be removed, 2 the call is
+          wrong (a directory).
+        parameters:
+          file:
+            help: |-
+              The file (or link) to remove. A file that is not there
+              is no error: the command says so and ends 0 (a step run
+              again is safe). A directory is refused
+            type: path
+            value: FILE
+            required: true
+          dry-run:
+            help: |-
+              true = remove nothing: say what would be removed
+            type: enum
+            value: DRY_RUN
+            default: 'false'
+            possible_values:
+            - 'true'
+            - 'false'
+          output:
+            help: |-
+              text for a person, json for a program
+            type: enum
+            value: OUTPUT
+            default: text
+            possible_values:
+            - text
+            - json
   report:
     about: |-
       Report the changes a crawl diff must find in a test data tree
@@ -478,7 +829,17 @@ commands:
             - mark testdata
             - report testdata
             - check testdata
+            - check text
+            - check file
+            - check command
             - edit testdata
+            - write file
+            - copy file
+            - remove file
+            - create directory
+            - show file
+            - wait
+            - fetch url
             - prvd-snap
             - prvd-sbatch
           name:
@@ -537,6 +898,27 @@ commands:
             parameters:
             - data-step
             - round
+          check command:
+            about: |-
+              Check how an aoex command ends: its exit code, and what it
+              prints
+            parameters:
+            - exit
+            - contains
+            - output
+            - command-line
+          check file:
+            about: |-
+              Check a file: it is there, its size, mode, content or SHA-256
+            parameters:
+            - file
+            - exists
+            - bytes
+            - min-bytes
+            - file-mode
+            - same-as
+            - sha256
+            - output
           check testdata:
             about: |-
               Check that a package found exactly the changes made to the tree
@@ -544,11 +926,38 @@ commands:
             - mark
             - chain
             - package-id
+          check text:
+            about: |-
+              Check the lines of a text: one contains or matches, or exactly N
+              do
+            parameters:
+            - file
+            - contains
+            - matches
+            - count
+            - output
+          copy file:
+            about: Copy a file to a name or into a directory
+            parameters:
+            - output
+          create directory:
+            about: Make a directory, with the directories above it
+            parameters:
+            - directory
+            - file-mode
+            - output
           edit testdata:
             about: Apply one edit step (1–10) to a scale tree
             parameters:
             - edit-step
             - seed
+          fetch url:
+            about: GET a URL and print the answer's body, or write it to a file
+            parameters:
+            - url
+            - output-file
+            - expect-status
+            - timeout
           mark testdata:
             about: Remember the tree's current state under a name
           prvd-sbatch:
@@ -559,12 +968,23 @@ commands:
             about: |-
               A snapshot-provider stand-in: snapshots by copying, snapdiff by
               comparing
+          remove file:
+            about: Remove a file
+            parameters:
+            - file
+            - output
           report testdata:
             about: Report the changes a crawl diff must find in the tree now
             parameters:
             - mark
           reset testdata:
             about: Undo every change step and return the tree to its base
+          show file:
+            about: Print a file, or its first or last lines
+            parameters:
+            - file
+            - lines
+            - tail
           testdata:
             about: Generate a test data tree whose LAYOUT the parameters define
             parameters:
@@ -598,6 +1018,56 @@ commands:
               Write the standard fixture tree every pack scenario starts from
           testdata steps:
             about: List the edit steps of a scale tree
+          wait:
+            about: |-
+              Wait until a file is there, a port takes a connection or a URL
+              answers
+            parameters:
+            - file
+            - port
+            - host
+            - url
+            - timeout
+            - output
+          write file:
+            about: Write a file from a text or from another file
+            parameters:
+            - file
+            - text
+            - from
+            - append
+            - file-mode
+            - output
+  show:
+    about: Print a file, or its first or last lines — `show file`
+    compiled: true
+    commands:
+      file:
+        about: Print a file, or its first or last lines
+        about_long: |-
+          Print a file, or its first or last lines.
+
+          What `cat`, `head -n` and `tail -n` did: the file's content on
+          stdout as it is — whole, its first `--lines` lines or its last
+          `--tail` lines (one of the two). Exit 0 printed, 1 the file
+          cannot be read, 2 the call is wrong.
+        parameters:
+          file:
+            help: |-
+              The file to print
+            type: path
+            value: FILE
+            required: true
+          lines:
+            help: |-
+              Only the first this many lines; empty = the whole file
+            type: uint
+            value: LINES
+          tail:
+            help: |-
+              Only the last this many lines; empty = the whole file
+            type: uint
+            value: TAIL_LINES
   testdata:
     about: Generate a test data tree whose LAYOUT the parameters define
     about_long: |-
@@ -859,3 +1329,131 @@ commands:
 
           The edit steps `edit testdata` applies, one per line: the
           number, the kind of change and what it does to the tree.
+  wait:
+    about: |-
+      Wait until a file is there, a port takes a connection or a URL
+      answers
+    about_long: |-
+      Wait until a file is there, a port takes a connection or a URL
+      answers.
+
+      A CONDITION, NEVER A SLEEP: the command looks every 100 ms and
+      ends the moment the condition holds — `--file` (a file or
+      directory is there), `--port` (a TCP connection to `--host`,
+      127.0.0.1 unless named, is taken) or `--url` (a GET is answered
+      with a status below 400). Exactly one of the three. Prints
+      `<kind> <what>: there after <seconds>s`. Exit 0 when the
+      condition holds, 1 when `--timeout` (60s unless named) passed
+      first — the message says what was waited for and for how long
+      —, 2 when the call is wrong.
+    parameters:
+      file:
+        help: |-
+          Wait until this file (or directory) is there; empty =
+          another condition is named
+        type: path
+        value: FILE
+        default: ''
+      port:
+        help: |-
+          Wait until this TCP port takes a connection (on --host);
+          empty = another condition is named
+        type: uint
+        value: PORT
+      host:
+        help: |-
+          The host of --port
+        type: string
+        value: HOST
+        default: 127.0.0.1
+      url:
+        help: |-
+          Wait until a GET of this URL is answered with a status
+          below 400 (http://; https:// through curl); empty =
+          another condition is named
+        type: string
+        value: URL
+        default: ''
+      timeout:
+        help: |-
+          The longest it waits — 90s, 5m; a bare number =
+          seconds. Past it the command ends 1
+        type: string
+        value: TIMEOUT
+        default: 60s
+      output:
+        help: |-
+          text for a person, json for a program
+        type: enum
+        value: OUTPUT
+        default: text
+        possible_values:
+        - text
+        - json
+  write:
+    about: Write a file from a text or from another file — `write file`
+    compiled: true
+    commands:
+      file:
+        about: Write a file from a text or from another file
+        about_long: |-
+          Write a file from a text or from another file.
+
+          What `echo text > file`, `printf … >> file` and `cat > file`
+          did in a demo, an example or a scenario. `--text` writes the
+          text and a newline at its end (none where it ends in one);
+          `--from` takes the content from another file byte for byte (`-`
+          = what is piped in); neither = an empty file. The file is
+          replaced, with `--append` added to; the directories above it are
+          made; `--file-mode` sets its mode. Prints `wrote <n> byte(s)
+          <file>`. Exit 0 written, 1 a file could not be read or written,
+          2 the call is wrong (--text and --from together, a mode that is
+          none).
+        parameters:
+          file:
+            help: |-
+              The file to write; the directories above it are made
+            type: path
+            value: FILE
+            required: true
+          text:
+            help: |-
+              The text to write: one line, or several (the newlines
+              typed in it); a newline is added at its end where it has
+              none. Empty with no --from = an empty file
+            type: string
+            value: FILE_TEXT
+            default: ''
+          from:
+            help: |-
+              Take the content from this file instead of --text, byte
+              for byte; `-` = what is piped in
+            type: path
+            value: CONTENT_FROM
+            default: ''
+          append:
+            help: |-
+              true = add to the end of the file instead of replacing
+              it
+            type: enum
+            value: APPEND
+            default: 'false'
+            possible_values:
+            - 'true'
+            - 'false'
+          file-mode:
+            help: |-
+              The file's mode after the write (644, 0600); empty = as
+              it is, a new file as the account's umask gives it
+            type: string
+            value: FILE_MODE
+            default: ''
+          output:
+            help: |-
+              text for a person, json for a program
+            type: enum
+            value: OUTPUT
+            default: text
+            possible_values:
+            - text
+            - json

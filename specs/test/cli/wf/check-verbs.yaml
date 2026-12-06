@@ -1,0 +1,134 @@
+# AO workflow — scenario: check-verbs
+#
+# THE WHOLE SCENARIO (doctrine: ao-pkmg wf/pack-verify-unpack.yaml).
+# The check verbs are what a scenario asserts with where it used `grep -q`,
+# `grep -c`, `wc -l`, `test -f | -s`, `stat`, `cmp`, `sha256sum` and
+# `rc=0; cmd || rc=$?; test "$rc" -eq N` (a test contains only aoex
+# commands) — so their own contract is pinned here: exit 0 when the check
+# holds, exit 1 with `<verb> failed: <what>: expected … found …` when it
+# does not, exit 2 when the call names no check. check text (--contains,
+# --matches, both on one line, --count N, --count 0, the lines of a text,
+# the pipe), check file (--exists true | false, --bytes, --min-bytes,
+# --file-mode, --same-as, --sha256, a directory) and check command (the exit
+# code of an aoex command and what it printed, --command-line, the JSON
+# form, a command that is no aoex command refused).
+name: check-verbs
+description: |-
+  Scenario: aoex util check text, check file and check command — every check holds on a matching fixture (exit 0), fails naming what was expected and what was found (exit 1), and is refused when the call names no check or no aoex command (exit 2)
+runner: shell
+variables:
+  SCRATCH: ''     # the fixtures and captured reports. Required.
+sandbox:
+  dirs: ['$WORK']
+tier: single
+tasks:
+- name: fixture
+  command: >-
+    aoex util write file --file "${SCRATCH}"/log.txt --text start
+    && aoex util write file --file "${SCRATCH}"/log.txt --text 'row;1' --append
+    && aoex util write file --file "${SCRATCH}"/log.txt --text 'row;2' --append
+    && aoex util write file --file "${SCRATCH}"/log.txt --text 'done rc=0' --append
+    && aoex util write file --file "${SCRATCH}"/new.txt --text new --file-mode 640
+    && aoex util copy file --source "${SCRATCH}"/new.txt --target "${SCRATCH}"/same.txt
+    && aoex util write file --file "${SCRATCH}"/other.txt --text neW
+    && aoex util copy file --source "${SCRATCH}"/new.txt --target "${SCRATCH}"/longer.txt
+    && aoex util write file --file "${SCRATCH}"/longer.txt --text more --append
+- name: check-text-holds
+  command: >-
+    aoex util check text --file "${SCRATCH}"/log.txt --contains 'row;' > "${SCRATCH}"/text.out
+    && aoex util check text --file "${SCRATCH}"/text.out --matches 'log.txt: 2 line\(s\) containing `row;`$'
+    && aoex util check text --file "${SCRATCH}"/log.txt --contains 'row;' --count 2
+    && aoex util check text --file "${SCRATCH}"/log.txt --matches 'rc=[0-9]+$' --count 1
+    && aoex util check text --file "${SCRATCH}"/log.txt --contains row --matches '2$' --count 1
+    && aoex util check text --file "${SCRATCH}"/log.txt --contains error --count 0
+    && aoex util check text --file "${SCRATCH}"/log.txt --count 4
+    && aoex util show file --file "${SCRATCH}"/log.txt | aoex util check text --file - --matches '^start$'
+    && aoex util check text --file "${SCRATCH}"/log.txt --count 4 --output json > "${SCRATCH}"/text.json
+    && aoex util assert --file "${SCRATCH}"/text.json --path ok --eq true
+    && aoex util assert --file "${SCRATCH}"/text.json --path lines --eq 4
+- name: check-text-fails-naming-what-differed
+  command: >-
+    aoex util check command --exit 1 --contains 'expected a line containing `error`, found none (in 4 line(s))'
+    -- aoex util check text --file "${SCRATCH}"/log.txt --contains error
+    && aoex util check command --exit 1 --contains 'expected 3 line(s) containing `row;`, found 2 (of 4 line(s))'
+    -- aoex util check text --file "${SCRATCH}"/log.txt --contains 'row;' --count 3
+    && aoex util check command --exit 1 --contains 'expected 5 line(s), found 4'
+    -- aoex util check text --file "${SCRATCH}"/log.txt --count 5
+    && aoex util check command --exit 1 --contains 'check text failed: read'
+    -- aoex util check text --file "${SCRATCH}"/not-there.txt --contains x
+    && aoex util check command --exit 2 --contains 'no check given'
+    -- aoex util check text --file "${SCRATCH}"/log.txt
+    && aoex util check command --exit 2 --contains 'not a regular expression'
+    -- aoex util check text --file "${SCRATCH}"/log.txt --matches '('
+- name: check-file-holds
+  command: >-
+    aoex util check file --file "${SCRATCH}"/new.txt --exists --bytes 4 --min-bytes 1 --file-mode 640
+    --same-as "${SCRATCH}"/same.txt --sha256 7aa7a5359173d05b63cfd682e3c38487f3cb4f7f1d60659fe59fab1505977d4c > "${SCRATCH}"/file.out
+    && aoex util check text --file "${SCRATCH}"/file.out --contains 'is there, 4 byte(s)' --matches 'mode 0640, the same as .*, sha256 7aa7a535' --count 1
+    && aoex util check file --file "${SCRATCH}"/new.txt --sha256 sha256:7AA7A5359173D05B63CFD682E3C38487F3CB4F7F1D60659FE59FAB1505977D4C
+    && aoex util check file --file "${SCRATCH}" --exists true
+    && aoex util check file --file "${SCRATCH}"/not-there.txt --exists false
+    && aoex util check file --file "${SCRATCH}"/new.txt --min-bytes 1 --output json > "${SCRATCH}"/file.json
+    && aoex util assert --file "${SCRATCH}"/file.json --path ok --eq true
+    && aoex util assert --file "${SCRATCH}"/file.json --path bytes --eq 4
+    && aoex util assert --file "${SCRATCH}"/file.json --path file_mode --eq 0640
+- name: check-file-fails-naming-what-differed
+  command: >-
+    aoex util check command --exit 1 --contains 'expected 7 byte(s), found 4'
+    -- aoex util check file --file "${SCRATCH}"/new.txt --bytes 7
+    && aoex util check command --exit 1 --contains 'expected at least 5 byte(s), found 4'
+    -- aoex util check file --file "${SCRATCH}"/new.txt --min-bytes 5
+    && aoex util check command --exit 1 --contains 'expected mode 0600, found 0640'
+    -- aoex util check file --file "${SCRATCH}"/new.txt --file-mode 600
+    && aoex util check command --exit 1 --contains 'the first difference is at byte 3'
+    -- aoex util check file --file "${SCRATCH}"/new.txt --same-as "${SCRATCH}"/other.txt
+    && aoex util check command --exit 1 --contains 'the same up to byte 4'
+    -- aoex util check file --file "${SCRATCH}"/new.txt --same-as "${SCRATCH}"/longer.txt
+    && aoex util check command --exit 1 --contains 'found 7aa7a5359173d05b63cfd682e3c38487f3cb4f7f1d60659fe59fab1505977d4c'
+    -- aoex util check file --file "${SCRATCH}"/new.txt --sha256 0000000000000000000000000000000000000000000000000000000000000000
+    && aoex util check command --exit 1 --contains 'expected not to be there, but it is'
+    -- aoex util check file --file "${SCRATCH}"/new.txt --exists false
+    && aoex util check command --exit 1 --contains 'expected to be there, but it is not'
+    -- aoex util check file --file "${SCRATCH}"/not-there.txt --bytes 1
+    && aoex util check command --exit 2 --contains 'no check given'
+    -- aoex util check file --file "${SCRATCH}"/new.txt
+    && aoex util check command --exit 2 --contains 'not a SHA-256'
+    -- aoex util check file --file "${SCRATCH}"/new.txt --sha256 abc
+    && aoex util check command --exit 2 --contains 'excludes every other check'
+    -- aoex util check file --file "${SCRATCH}"/new.txt --exists false --bytes 4
+    && aoex util check command --exit 1 --output json
+    -- aoex util check file --file "${SCRATCH}"/new.txt --bytes 7 --output json > "${SCRATCH}"/failed.json
+    && aoex util assert --file "${SCRATCH}"/failed.json --path stdout --contains '"ok":false'
+    && aoex util assert --file "${SCRATCH}"/failed.json --path stdout --contains 'expected 7 byte(s), found 4'
+- name: check-command
+  command: >-
+    aoex util check command -- aoex util check file --file "${SCRATCH}"/new.txt --exists > "${SCRATCH}"/command.out
+    && aoex util check text --file "${SCRATCH}"/command.out --contains 'exit 0, as expected' --count 1
+    && aoex util check command --exit 1 --contains 'expected exit 0, found 1'
+    -- aoex util check command -- aoex util check file --file "${SCRATCH}"/not-there.txt --exists
+    && aoex util check command --exit 1 --contains 'does not contain `other text`'
+    -- aoex util check command --exit 1 --contains 'other text' -- aoex util check file --file "${SCRATCH}"/not-there.txt --exists
+    && aoex util check command --exit 1 --contains 'it is not'
+    --command-line "aoex util check file --file '${SCRATCH}/not-there.txt' --exists"
+    && aoex util check command --exit 2 --contains 'is no aoex command'
+    -- aoex util check command -- ls /
+    && aoex util check command --exit 2 --contains 'no command given'
+    -- aoex util check command --exit 0
+    && aoex util check command --exit 1 --output json
+    -- aoex util check file --file "${SCRATCH}"/not-there.txt --exists > "${SCRATCH}"/command.json
+    && aoex util assert --file "${SCRATCH}"/command.json --path ok --eq true
+    && aoex util assert --file "${SCRATCH}"/command.json --path exit --eq 1
+    && aoex util assert --file "${SCRATCH}"/command.json --path expected_exit --eq 1
+    && aoex util assert --file "${SCRATCH}"/command.json --path stderr --contains 'check file failed'
+    && aoex util assert --file "${SCRATCH}"/command.json --path command.3 --eq file
+edges:
+- from: fixture
+  to: check-text-holds
+- from: check-text-holds
+  to: check-text-fails-naming-what-differed
+- from: check-text-fails-naming-what-differed
+  to: check-file-holds
+- from: check-file-holds
+  to: check-file-fails-naming-what-differed
+- from: check-file-fails-naming-what-differed
+  to: check-command

@@ -1,0 +1,53 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH file 1  "file " 
+.SH NAME
+file \- Write a file from a text or from another file
+.SH SYNOPSIS
+\fBfile\fR <\fB\-\-file\fR> [\fB\-\-text\fR] [\fB\-\-from\fR] [\fB\-\-append\fR] [\fB\-\-file\-mode\fR] [\fB\-\-output\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+Write a file from a text or from another file.
+.PP
+What `echo text > file`, `printf … >> file` and `cat > file` did in a demo, an example or a scenario. `\-\-text` writes the text and a newline at its end (none where it ends in one); `\-\-from` takes the content from another file byte for byte (`\-` = what is piped in); neither = an empty file. The file is replaced, with `\-\-append` added to; the directories above it are made; `\-\-file\-mode` sets its mode. Prints `wrote <n> byte(s) <file>`. Exit 0 written, 1 a file could not be read or written, 2 the call is wrong (\-\-text and \-\-from together, a mode that is none).
+.SH OPTIONS
+.TP
+\fB\-\-file\fR \fI<FILE>\fR
+The file to write; the directories above it are made
+.TP
+\fB\-\-text\fR \fI<FILE_TEXT>\fR [default: ]
+The text to write: one line, or several (the newlines typed in it); a newline is added at its end where it has none. Empty with no \-\-from = an empty file
+.TP
+\fB\-\-from\fR \fI<CONTENT_FROM>\fR [default: ]
+Take the content from this file instead of \-\-text, byte for byte; `\-` = what is piped in
+.TP
+\fB\-\-append\fR [\fI<APPEND>\fR] [default: false]
+true = add to the end of the file instead of replacing it
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+true
+.IP \(bu 2
+false
+.RE
+.TP
+\fB\-\-file\-mode\fR \fI<FILE_MODE>\fR [default: ]
+The file\*(Aqs mode after the write (644, 0600); empty = as it is, a new file as the account\*(Aqs umask gives it
+.TP
+\fB\-\-output\fR \fI<OUTPUT>\fR [default: text]
+text for a person, json for a program
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+text
+.IP \(bu 2
+json
+.RE
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)

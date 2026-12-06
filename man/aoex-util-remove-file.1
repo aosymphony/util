@@ -1,0 +1,44 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH file 1  "file " 
+.SH NAME
+file \- Remove a file
+.SH SYNOPSIS
+\fBfile\fR <\fB\-\-file\fR> [\fB\-\-dry\-run\fR] [\fB\-\-output\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+Remove a file.
+.PP
+What `rm` did, for one file or link. A file that is not there is no error (`<file>: not there, nothing removed`, exit 0): a step run again is safe. A directory is refused — this command removes no tree. `\-\-dry\-run` removes nothing and says what would be removed. Prints `removed <file> (<n> byte(s))`. Exit 0 removed or not there, 1 it could not be removed, 2 the call is wrong (a directory).
+.SH OPTIONS
+.TP
+\fB\-\-file\fR \fI<FILE>\fR
+The file (or link) to remove. A file that is not there is no error: the command says so and ends 0 (a step run again is safe). A directory is refused
+.TP
+\fB\-\-dry\-run\fR [\fI<DRY_RUN>\fR] [default: false]
+true = remove nothing: say what would be removed
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+true
+.IP \(bu 2
+false
+.RE
+.TP
+\fB\-\-output\fR \fI<OUTPUT>\fR [default: text]
+text for a person, json for a program
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+text
+.IP \(bu 2
+json
+.RE
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)

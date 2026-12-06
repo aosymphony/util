@@ -1,0 +1,34 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH file 1  "file " 
+.SH NAME
+file \- Copy a file to a name or into a directory
+.SH SYNOPSIS
+\fBfile\fR <\fB\-\-source\fR> <\fB\-\-target\fR> [\fB\-\-output\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+Copy a file to a name or into a directory.
+.PP
+What `cp` did. `\-\-target` is the copy\*(Aqs name, or a directory that is there (the copy keeps the source\*(Aqs name in it; a target ending in `/` must be one). The copy has the source\*(Aqs content and mode; a file that is there is replaced; the directories above a name are made. Prints `copied <source> to <target> (<n> byte(s))`. Exit 0 copied, 1 the source cannot be read or the target not written, 2 the call is wrong (the source is a directory: a tree is packed and unpacked, `aoex pkmg`).
+.SH OPTIONS
+.TP
+\fB\-\-source\fR \fI<SOURCE>\fR
+The file to copy
+.TP
+\fB\-\-target\fR \fI<TARGET>\fR
+Where the copy goes: a file name, or a directory that is there (the copy keeps the source\*(Aqs name in it). The directories above a file name are made; a file that is there is replaced
+.TP
+\fB\-\-output\fR \fI<OUTPUT>\fR [default: text]
+text for a person, json for a program
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+text
+.IP \(bu 2
+json
+.RE
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)

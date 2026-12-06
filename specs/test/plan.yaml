@@ -1,0 +1,17 @@
+# THE TEST PLAN of util (ao docs/md/test-plans.md): what `aoex util test
+# run` tests. The estate's own plan, $AO_HOME/config/util/test/plan.yaml,
+# goes over this one key by key.
+family: util
+plans:
+  gate:
+    about: every command with its scenarios
+    tier: fast
+    kinds: [cli]
+exclude: []
+commands:
+  # `copy file` copies one file of this node to a name on this node: its
+  # --source and --target are local paths, no endpoint is reached and no
+  # other family or component takes part. Its scenario (file-verbs) reads
+  # the copy back: content, mode, the directories made, the refusals.
+  copy file:
+    not_required: [integration]
