@@ -420,6 +420,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `testdata` | stress | `ctnr:build-work-lease` (build-work-lease) | exit | two ctnr build work lease workers at once over one plan's partition list — every partition built once, the barrier verified, the finalized package restores the source |
 | `testdata` | stress | `ctnr:dispatch-stress` (dispatch-stress) | exit | ctnr dispatch with 8 workers (2 compression threads each) over a plan of many partitions |
 | `testdata` | stress | `pkmg:pack-parallel-stress` (pack-parallel-stress) | exit | eight packs at once into eight chains all succeed and verify |
+| `testdata` | integration | `migr:fs-migration-to-s3-live` | live-unverified | a directory migrated into an S3 bucket in the phases initial, delta and cutover, every object read back and compared |
 | `testdata` | integration | `pkmg:endpoints-live` | live-unverified | an SMB share mounted with mfsymlinks and an RGW bucket, each pack → unpack → verify with 0 mismatches (symlinks stay symlinks |
 | `testdata` | integration | `prot:archive-tier` | live-unverified | `aoex prot archive tier` against the live RGW — sealed packages of an s3 chain moved to the storage class COLD and to a separate cold bucket and back, the chain verified and unpacked (one file by a ranged read) after ea… |
 | `testdata chain` | cli | `chain-check` | asserted | testdata chain packs the fixture tree as a chain (pkmg reports its full package) |
