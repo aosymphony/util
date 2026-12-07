@@ -177,9 +177,11 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | integration | `obsv:capacity-plan` (capacity-plan) | exit | plan capacity from the ingest-plan fixture — tier, total ingest, the four storage tiers and the monthly cost range. |
 | `assert` | integration | `obsv:cert-expiry-dashboard` (cert-expiry-dashboard) | exit | the shipped cert-expiry dashboard validates, applies and reads back |
 | `assert` | integration | `obsv:class-dashboards` (class-dashboards) | exit | the 32 shipped class dashboards (specs/run/dashboards/obsv-*.yaml: hosts, virtualization, SAP, databases and database clusters, network, Fibre Channel, storage arrays, Kubernetes, caches, brokers, cloud queues, object s… |
+| `assert` | integration | `obsv:collect-host-perf` (collect-host-perf) | exit | deploy collector writes the collect timer and shipper units |
 | `assert` | integration | `obsv:dashboard-lifecycle` (dashboard-lifecycle) | exit | validate, apply, list, get, perses export/import round-trip and delete of a Dashboard manifest over a sandboxed KV. |
 | `assert` | integration | `obsv:dashboards-sync` (dashboards-sync) | exit | sync dashboards writes Grafana's folders AO and AO best practice (units, thresholds, drill-down, alert rules) and Perses' project into provisioning directories, idempotently |
 | `assert` | integration | `obsv:grafana-roundtrip` (grafana-roundtrip) | exit | Grafana import/export over real JSON fixtures — schema tolerance, warnings, label/tag mapping, full roundtrip, structured 404. |
+| `assert` | integration | `obsv:ingest-scrape` (ingest-scrape) | exit | ingest serve --scrape pulls a Prometheus exposition into the store on its interval (job, instance, up 1) |
 | `assert` | integration | `obsv:ingest-stress` (ingest-stress) | exit | aoex obsv ingest serve under 32 parallel writers (16000 points), 8 readers and 8 malformed posts — every batch 204, every malformed body 400, no point lost or doubled, the listener healthy afterwards. |
 | `assert` | integration | `obsv:manifest-guards` (manifest-guards) | exit | rule/view roundtrips, umbrella list + kind filter, dry-run, namespace isolation, label selector. |
 | `assert` | integration | `obsv:mode-contracts` (mode-contracts) | exit | agent/human switching, stream separation, structured vs prose errors, promql validation depth, elapsed. |
@@ -199,6 +201,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | integration | `obsv:profile-resolution` (profile-resolution) | exit | profile → kv_path resolution ladder + unknown-profile errors. |
 | `assert` | integration | `obsv:rules-views-logs` (rules-views-logs) | exit | aoex obsv validate, list and delete rule and view |
 | `assert` | integration | `obsv:service-measures-dashboard` (service-measures-dashboard) | exit | the shipped icsv-service-measures dashboard validates, applies and reads back |
+| `assert` | integration | `obsv:ship-logs` (ship-logs) | exit | ship logs sends a file's new lines (and the journal's) to the ingest listener, levels read from the lines |
 | `assert` | integration | `obsv:snmp-traps` (snmp-traps) | exit | aoex obsv ingest serve --snmp-traps receives net-snmp's v2c and v3 (authPriv) traps and informs into the store, mapped to the sender's asset and counted by the historical query |
 | `assert` | integration | `obsv:store-standin` (store-standin) | exit | Scenario (a stand-in for GreptimeDB): collect writes the real engine's runs into the store |
 | `assert` | integration | `obsv:subcommand-cards` (subcommand-cards) | exit | the dashboards/rules/alert/metric SUBCOMMAND cards dispatch to their compiled subcommands |
@@ -266,6 +269,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | integration | `prot:scan-anomaly` (scan-anomaly) | exit | anomaly scan over package crawls — a clean delta, an in-place encryption (entropy jump) and a rename sweep (renames + ransomware extensions + note). |
 | `assert` | integration | `prot:scan-drill-standin` (scan-drill-standin) | exit | Scenario (stand-ins for ClamAV and the container runtime): aoex prot scan malware reads the scanner's verdict — clean placed, a hit refused or quarantined, audited |
 | `assert` | integration | `prot:search-crawl` (search-crawl) | exit | search across the recovery points of a chain — name/path globs, size, mtime, type, one package |
+| `assert` | integration | `prot:site-failover` (site-failover) | exit | site failover — a file site tested at the second site, refused while the first runs, brought up there after it is switched off, and back without loss. |
 | `assert` | integration | `prot:vault-airgap` (vault-airgap) | exit | air-gapped vault — sync windows (attach, copy, offline verify, detach), the vault closed between them, a failed window still closed. |
 | `assert` | integration | `prot:verify-recovery-one-package` (verify-recovery-one-package) | exit | `verify recovery --package-id 2` verifies package 2 alone — it passes with package 1 damaged, where `--package-id 1` and the whole chain fail |
 | `assert` | integration | `prot:vm-coverage-standin` (vm-coverage-standin) | exit | Scenario (a stand-in for vvft): aoex prot check vms names every service VM without protection and fails CI |
