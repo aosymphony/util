@@ -1,0 +1,34 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH directory 1  "directory " 
+.SH NAME
+directory \- Make a directory, with the directories above it
+.SH SYNOPSIS
+\fBdirectory\fR <\fB\-\-directory\fR> [\fB\-\-file\-mode\fR] [\fB\-\-output\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+Make a directory, with the directories above it.
+.PP
+What `mkdir \-p` did. A directory that is there is no error (`<directory>: already there`). `\-\-file\-mode` sets its mode. Prints `created <directory>`. Exit 0 it is there now, 1 it could not be made (a file stands in its place), 2 the call is wrong.
+.SH OPTIONS
+.TP
+\fB\-\-directory\fR \fI<DIRECTORY>\fR
+The directory to make, with the directories above it. One that is there is no error
+.TP
+\fB\-\-file\-mode\fR \fI<FILE_MODE>\fR [default: ]
+The directory\*(Aqs mode (750, 0700); empty = as the account\*(Aqs umask gives it, one that is there as it is
+.TP
+\fB\-\-output\fR \fI<OUTPUT>\fR [default: text]
+text for a person, json for a program
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+text
+.IP \(bu 2
+json
+.RE
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)

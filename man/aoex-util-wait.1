@@ -1,0 +1,43 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH wait 1  "wait " 
+.SH NAME
+wait \- Wait until a file is there, a port takes a connection or a URL answers
+.SH SYNOPSIS
+\fBwait\fR [\fB\-\-file\fR] [\fB\-\-port\fR] [\fB\-\-host\fR] [\fB\-\-url\fR] [\fB\-\-timeout\fR] [\fB\-\-output\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+Wait until a file is there, a port takes a connection or a URL answers.
+.PP
+A CONDITION, NEVER A SLEEP: the command looks every 100 ms and ends the moment the condition holds — `\-\-file` (a file or directory is there), `\-\-port` (a TCP connection to `\-\-host`, 127.0.0.1 unless named, is taken) or `\-\-url` (a GET is answered with a status below 400). Exactly one of the three. Prints `<kind> <what>: there after <seconds>s`. Exit 0 when the condition holds, 1 when `\-\-timeout` (60s unless named) passed first — the message says what was waited for and for how long —, 2 when the call is wrong.
+.SH OPTIONS
+.TP
+\fB\-\-file\fR \fI<FILE>\fR [default: ]
+Wait until this file (or directory) is there; empty = another condition is named
+.TP
+\fB\-\-port\fR \fI<PORT>\fR
+Wait until this TCP port takes a connection (on \-\-host); empty = another condition is named
+.TP
+\fB\-\-host\fR \fI<HOST>\fR [default: 127.0.0.1]
+The host of \-\-port
+.TP
+\fB\-\-url\fR \fI<URL>\fR [default: ]
+Wait until a GET of this URL is answered with a status below 400 (http://; https:// through curl); empty = another condition is named
+.TP
+\fB\-\-timeout\fR \fI<TIMEOUT>\fR [default: 60s]
+The longest it waits — 90s, 5m; a bare number = seconds. Past it the command ends 1
+.TP
+\fB\-\-output\fR \fI<OUTPUT>\fR [default: text]
+text for a person, json for a program
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+text
+.IP \(bu 2
+json
+.RE
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)

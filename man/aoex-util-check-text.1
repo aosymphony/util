@@ -1,0 +1,40 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH text 1  "text " 
+.SH NAME
+text \- Check the lines of a text: one contains or matches, or exactly N do
+.SH SYNOPSIS
+\fBtext\fR <\fB\-\-file\fR> [\fB\-\-contains\fR] [\fB\-\-matches\fR] [\fB\-\-count\fR] [\fB\-\-output\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+Check the lines of a text: one contains or matches, or exactly N do.
+.PP
+What `grep \-q`, `grep \-c` and `wc \-l` checked. The text is a file, or `\-` = what is piped in. `\-\-contains` looks for a text as it is typed, `\-\-matches` for a regular expression; both given, one line must satisfy both. Without `\-\-count` at least one line must; `\-\-count N` wants exactly N such lines (`\-\-count 0`: no line has it), and alone it is the number of lines of the text. Prints `<file>: <n> line(s) containing `<text>``. Exit 0 the check holds, 1 it does not — `check text failed: <file>: expected … found …` — or the text cannot be read, 2 the call is wrong (no check named, an expression that is none).
+.SH OPTIONS
+.TP
+\fB\-\-file\fR \fI<FILE>\fR
+The text to check: a file, or `\-` = what is piped in
+.TP
+\fB\-\-contains\fR \fI<CONTAINS>\fR [default: ]
+A line must contain this text, as it is typed (no pattern). Empty = not checked
+.TP
+\fB\-\-matches\fR \fI<MATCHES>\fR [default: ]
+A line must match this regular expression (`^done`, `rc=[0\-9]+$`). Empty = not checked
+.TP
+\fB\-\-count\fR \fI<LINE_COUNT>\fR
+Exactly this many lines must contain the text or match the expression — 0 = no line does; with neither, the text has exactly this many lines. Empty = at least one line
+.TP
+\fB\-\-output\fR \fI<OUTPUT>\fR [default: text]
+text for a person, json for a program
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+text
+.IP \(bu 2
+json
+.RE
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)

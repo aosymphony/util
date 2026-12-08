@@ -1,0 +1,37 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH command 1  "command " 
+.SH NAME
+command \- Check how an aoex command ends: its exit code, and what it prints
+.SH SYNOPSIS
+\fBcommand\fR [\fB\-\-exit\fR] [\fB\-\-contains\fR] [\fB\-\-output\fR] [\fB\-\-command\-line\fR] [\fB\-h\fR|\fB\-\-help\fR] [\fICOMMAND_WORDS\fR] 
+.SH DESCRIPTION
+Check how an aoex command ends: its exit code, and what it prints.
+.PP
+What `rc=0; aoex … || rc=$?; test "$rc" \-eq 2` checked — a refusal is a result to test like any other. The command after `\-\-` (on a card: the one value of `\-\-command\-line`) is run — an aoex command, nothing else; it must end with `\-\-exit` (0 unless named), and with `\-\-contains` what it printed — stdout or stderr — must contain the text. Its output is not passed on: one line says the outcome, `\-\-output json` carries exit, stdout and stderr. Exit 0 the check holds, 1 it does not — the message names both exit codes and shows what the command printed —, 2 the call is wrong (no command, no aoex command) or the command could not be started.
+.SH OPTIONS
+.TP
+\fB\-\-exit\fR \fI<EXIT_CODE>\fR [default: 0]
+The exit code the command must end with (0 = it must succeed; 2, 3 … = the refusal it must answer with)
+.TP
+\fB\-\-contains\fR \fI<CONTAINS>\fR [default: ]
+What the command prints (stdout and stderr) must contain this text. Empty = not checked
+.TP
+\fB\-\-output\fR \fI<OUTPUT>\fR [default: text]
+text for a person, json for a program
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+text
+.IP \(bu 2
+json
+.RE
+.TP
+\fB\-\-command\-line\fR \fI<COMMAND_LINE>\fR [default: ]
+The command to run, as one value: an aoex command (`aoex <family> <command> …`), its words quoted as a shell quotes them; empty = the command follows `\-\-`, word for word (a typed call)
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)

@@ -1,0 +1,27 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH url 1  "url " 
+.SH NAME
+url \- GET a URL and print the answer\*(Aqs body, or write it to a file
+.SH SYNOPSIS
+\fBurl\fR <\fB\-\-url\fR> [\fB\-\-output\-file\fR] [\fB\-\-expect\-status\fR] [\fB\-\-timeout\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+GET a URL and print the answer\*(Aqs body, or write it to a file.
+.PP
+What `curl \-sf` did in a scenario. One GET, no redirect followed; http:// is this command\*(Aqs own client, https:// goes through `curl` where it is installed. The body goes to stdout, or into `\-\-output\-file` (then one line: `fetched <url>: status <n>, <n> byte(s) written to <file>`). Exit 0 when the status is the one `\-\-expect\-status` names (any from 200 to 299 unless named), 1 when it is another — the message names both and begins the body — or nothing answered within `\-\-timeout` (30s unless named), 2 when the call is wrong. A product\*(Aqs API has its own verb in its family; this one reads a stand\-in or a health endpoint.
+.SH OPTIONS
+.TP
+\fB\-\-url\fR \fI<URL>\fR
+The URL to GET: http://HOST[:PORT]/PATH (https:// through curl, where it is installed)
+.TP
+\fB\-\-output\-file\fR \fI<OUTPUT_FILE>\fR [default: ]
+Write the answer\*(Aqs body into this file; empty = print it
+.TP
+\fB\-\-expect\-status\fR \fI<EXPECT_STATUS>\fR
+The status the answer must have (200, 404, 503); empty = any status from 200 to 299
+.TP
+\fB\-\-timeout\fR \fI<TIMEOUT>\fR [default: 30s]
+The longest the request may take — 30s, 2m; a bare number = seconds
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)

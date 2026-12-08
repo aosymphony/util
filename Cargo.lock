@@ -84,7 +84,10 @@ dependencies = [
  "clap_mangen",
  "command-spec",
  "fndn-prim",
+ "regex",
  "serde_json",
+ "sha2",
+ "shlex",
 ]
 
 [[package]]

@@ -1,0 +1,77 @@
+# AO workflow — scenario: wait-fetch
+#
+# THE WHOLE SCENARIO (doctrine: ao-pkmg wf/pack-verify-unpack.yaml).
+# `aoex util wait` is what a scenario waits with where it slept or looped
+# (`sleep 2`, `for i in …; do test -s port && break; sleep 0.1; done`): a
+# condition, never a sleep. `aoex util fetch url` is the GET of a stand-in or
+# a health endpoint that was `curl -sf`. Pinned here against a stand-in web
+# server on a port of the scenario's own (python3 -m http.server — the
+# harness, not the subject): wait --file for a file written half a second
+# later, wait --port and wait --url until the server answers, the timeout
+# (exit 1, saying what was waited for and for how long) for a file, a closed
+# port and a URL nothing serves, the JSON form; fetch url printing the body,
+# writing it to --output-file, a 404 as a failure (exit 1 naming both
+# statuses) and as the status expected (--expect-status 404), nothing
+# listening (exit 1) and a URL that is none (exit 2).
+name: wait-fetch
+description: |-
+  Scenario: aoex util wait and fetch url against a stand-in web server — wait ends when the file, the port or the URL is there and fails at its timeout saying what it waited for; fetch url prints or stores the body, fails on another status than expected and takes the one named
+runner: shell
+variables:
+  SCRATCH: ''     # the served directory and captured output. Required.
+sandbox:
+  dirs: ['$WORK']
+tier: single
+# against a real web server (python3's) on a real port: the client's own HTTP and TCP
+kinds: [integration]
+tasks:
+- name: wait-for-a-file
+  command: >-
+    (sleep 0.5; aoex util write file --file "${SCRATCH}"/ready --text up > /dev/null) &
+    aoex util wait --file "${SCRATCH}"/ready --timeout 20s > "${SCRATCH}"/wait.out
+    && aoex util check text --file "${SCRATCH}"/wait.out --matches '^file .*/ready: there after [0-9.]+s$'
+    && aoex util wait --file "${SCRATCH}"/ready --output json > "${SCRATCH}"/wait.json
+    && aoex util assert --file "${SCRATCH}"/wait.json --path ok --eq true
+    && aoex util assert --file "${SCRATCH}"/wait.json --path kind --eq file
+    && aoex util check command --exit 1 --contains 'never: not there after 1s'
+    -- aoex util wait --file "${SCRATCH}"/never --timeout 1
+    && aoex util check command --exit 2 --contains 'exactly one condition'
+    -- aoex util wait --timeout 1s
+    && aoex util check command --exit 2 --contains 'exactly one condition'
+    -- aoex util wait --file "${SCRATCH}"/ready --port 1
+    && aoex util check command --exit 2 --contains 'not a span'
+    -- aoex util wait --file "${SCRATCH}"/ready --timeout soon
+- name: wait-and-fetch-against-a-stand-in-server
+  command: >-
+    P=$(aoex util acquire port) || exit 1;
+    aoex util write file --file "${SCRATCH}"/www/hello.txt --text 'hello from the stand-in' || exit 1;
+    aoex util check command --exit 1 --contains "port 127.0.0.1:$P: takes no connection after 300ms"
+    -- aoex util wait --port "$P" --timeout 300ms || exit 1;
+    aoex util check command --exit 1 --contains 'gives no answer below status 400 after 1s'
+    -- aoex util wait --url "http://127.0.0.1:$P/hello.txt" --timeout 1s || exit 1;
+    aoex util check command --exit 1 --contains 'fetch url failed'
+    -- aoex util fetch url --url "http://127.0.0.1:$P/hello.txt" --timeout 2s || exit 1;
+    python3 -m http.server "$P" --bind 127.0.0.1 --directory "${SCRATCH}"/www > "${SCRATCH}"/server.log 2>&1 &
+    pid=$!;
+    aoex util wait --port "$P" --timeout 30s
+    && aoex util wait --url "http://127.0.0.1:$P/hello.txt" --timeout 30s > "${SCRATCH}"/url.out
+    && aoex util check text --file "${SCRATCH}"/url.out --matches '^url http://127.0.0.1:[0-9]+/hello.txt: there after'
+    && aoex util fetch url --url "http://127.0.0.1:$P/hello.txt" > "${SCRATCH}"/body.txt
+    && aoex util check file --file "${SCRATCH}"/body.txt --same-as "${SCRATCH}"/www/hello.txt
+    && aoex util fetch url --url "http://127.0.0.1:$P/hello.txt" --output-file "${SCRATCH}"/out/stored.txt > "${SCRATCH}"/fetch.out
+    && aoex util check text --file "${SCRATCH}"/fetch.out --matches 'status 200, 24 byte\(s\) written to .*/out/stored.txt$'
+    && aoex util check file --file "${SCRATCH}"/out/stored.txt --same-as "${SCRATCH}"/www/hello.txt
+    && aoex util check command --exit 1 --contains 'expected a status from 200 to 299, found status 404'
+    -- aoex util fetch url --url "http://127.0.0.1:$P/none.txt"
+    && aoex util check command --exit 0
+    -- aoex util fetch url --url "http://127.0.0.1:$P/none.txt" --expect-status 404
+    && aoex util check command --exit 1 --contains 'expected status 201, found status 200'
+    -- aoex util fetch url --url "http://127.0.0.1:$P/hello.txt" --expect-status 201
+    && aoex util check command --exit 1 --contains 'gives no answer below status 400'
+    -- aoex util wait --url "http://127.0.0.1:$P/none.txt" --timeout 1s
+    && aoex util check command --exit 2 --contains 'not a URL'
+    -- aoex util fetch url --url "ftp://127.0.0.1:$P/hello.txt";
+    rc=$?; kill "$pid"; test "$rc" = 0
+edges:
+- from: wait-for-a-file
+  to: wait-and-fetch-against-a-stand-in-server

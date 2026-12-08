@@ -1,0 +1,24 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH file 1  "file " 
+.SH NAME
+file \- Print a file, or its first or last lines
+.SH SYNOPSIS
+\fBfile\fR <\fB\-\-file\fR> [\fB\-\-lines\fR] [\fB\-\-tail\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+Print a file, or its first or last lines.
+.PP
+What `cat`, `head \-n` and `tail \-n` did: the file\*(Aqs content on stdout as it is — whole, its first `\-\-lines` lines or its last `\-\-tail` lines (one of the two). Exit 0 printed, 1 the file cannot be read, 2 the call is wrong.
+.SH OPTIONS
+.TP
+\fB\-\-file\fR \fI<FILE>\fR
+The file to print
+.TP
+\fB\-\-lines\fR \fI<LINES>\fR
+Only the first this many lines; empty = the whole file
+.TP
+\fB\-\-tail\fR \fI<TAIL_LINES>\fR
+Only the last this many lines; empty = the whole file
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)

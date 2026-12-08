@@ -1,0 +1,59 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH file 1  "file " 
+.SH NAME
+file \- Check a file: it is there, its size, mode, content or SHA\-256
+.SH SYNOPSIS
+\fBfile\fR <\fB\-\-file\fR> [\fB\-\-exists\fR] [\fB\-\-bytes\fR] [\fB\-\-min\-bytes\fR] [\fB\-\-file\-mode\fR] [\fB\-\-same\-as\fR] [\fB\-\-sha256\fR] [\fB\-\-output\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+Check a file: it is there, its size, mode, content or SHA\-256.
+.PP
+What `test \-f | \-d | \-e | \-s`, `stat`, `cmp` and `sha256sum` checked. Every check named must hold: `\-\-exists` (true: a file, a directory or a link is there; false: nothing is), `\-\-bytes` (its exact size), `\-\-min\-bytes` (1 = not empty), `\-\-file\-mode` (its permission bits), `\-\-same\-as` (another file\*(Aqs content, byte for byte), `\-\-sha256`. Prints `<file>: is there, 6 byte(s), mode 0640`. Exit 0 every check holds, 1 one does not — `check file failed: <file>: expected … found …` names the first —, 2 the call is wrong (no check named).
+.SH OPTIONS
+.TP
+\fB\-\-file\fR \fI<FILE>\fR
+The file to check (\-\-exists alone: a file, a directory or a link)
+.TP
+\fB\-\-exists\fR [\fI<EXISTS>\fR]
+It must be there (`true`) or must not be there (`false`). Empty = not checked (every other check needs it there)
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+true
+.IP \(bu 2
+false
+.RE
+.TP
+\fB\-\-bytes\fR \fI<BYTES>\fR
+It must be exactly this many bytes long. Empty = not checked
+.TP
+\fB\-\-min\-bytes\fR \fI<MIN_BYTES>\fR
+It must be at least this many bytes long (1 = not empty). Empty = not checked
+.TP
+\fB\-\-file\-mode\fR \fI<FILE_MODE>\fR [default: ]
+Its permission bits must be exactly these (644, 0600). Empty = not checked
+.TP
+\fB\-\-same\-as\fR \fI<SAME_AS>\fR [default: ]
+Its content must be this file\*(Aqs, byte for byte. Empty = not checked
+.TP
+\fB\-\-sha256\fR \fI<SHA256>\fR [default: ]
+Its SHA\-256 must be this (64 hex digits; `sha256:` in front is taken). Empty = not checked
+.TP
+\fB\-\-output\fR \fI<OUTPUT>\fR [default: text]
+text for a person, json for a program
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+text
+.IP \(bu 2
+json
+.RE
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)

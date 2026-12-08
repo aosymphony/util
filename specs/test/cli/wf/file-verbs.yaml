@@ -1,0 +1,117 @@
+# AO workflow — scenario: file-verbs
+#
+# THE WHOLE SCENARIO (doctrine: ao-pkmg wf/pack-verify-unpack.yaml).
+# The file verbs are what a demo, an example and a scenario use where they
+# used `echo >`, `cp`, `rm`, `mkdir -p`, `cat`, `head` and `tail` (a demo, an
+# example and a test contain only aoex commands). Pinned here, each with its
+# effect read back by the check verbs: write file (a text with its newline,
+# --append, --from a file and from the pipe, --file-mode, the directories
+# made, --text with --from refused), copy file (to a name, into a directory,
+# the mode kept, a directory as source refused, a missing source), create
+# directory (made once, there the second time), show file (whole, --lines,
+# --tail, both refused) and remove file (--dry-run keeps the file, the
+# removal, not there the second time, a directory refused and kept).
+name: file-verbs
+description: |-
+  Scenario: aoex util write file, copy file, create directory, show file and remove file — each effect read back (content, size, mode, presence), the one-line result and the JSON form, and each refusal with its exit code (2 the call is wrong, 1 not done)
+runner: shell
+variables:
+  SCRATCH: ''     # the files the verbs write. Required.
+sandbox:
+  dirs: ['$WORK']
+tier: single
+tasks:
+- name: write-file
+  command: >-
+    aoex util write file --file "${SCRATCH}"/shop/new/order-2301.txt --text new > "${SCRATCH}"/write.out
+    && aoex util check text --file "${SCRATCH}"/write.out --contains 'wrote 4 byte(s)' --count 1
+    && aoex util check file --file "${SCRATCH}"/shop/new/order-2301.txt --bytes 4 --sha256 7aa7a5359173d05b63cfd682e3c38487f3cb4f7f1d60659fe59fab1505977d4c
+    && aoex util write file --file "${SCRATCH}"/shop/new/order-2301.txt --text second --append --output json > "${SCRATCH}"/append.json
+    && aoex util assert --file "${SCRATCH}"/append.json --path appended --eq true
+    && aoex util assert --file "${SCRATCH}"/append.json --path bytes --eq 7
+    && aoex util check text --file "${SCRATCH}"/shop/new/order-2301.txt --count 2
+    && aoex util check text --file "${SCRATCH}"/shop/new/order-2301.txt --matches '^second$' --count 1
+    && aoex util write file --file "${SCRATCH}"/from.txt --from "${SCRATCH}"/shop/new/order-2301.txt --file-mode 600
+    && aoex util check file --file "${SCRATCH}"/from.txt --same-as "${SCRATCH}"/shop/new/order-2301.txt --file-mode 0600
+    && aoex util write file --file "${SCRATCH}"/empty.txt
+    && aoex util check file --file "${SCRATCH}"/empty.txt --exists --bytes 0
+    && aoex util write file --file "${SCRATCH}"/from.txt --text replaced
+    && aoex util check text --file "${SCRATCH}"/from.txt --contains replaced --count 1
+    && aoex util check text --file "${SCRATCH}"/from.txt --count 1
+- name: write-file-from-the-pipe-and-its-refusals
+  command: >-
+    aoex util show file --file "${SCRATCH}"/shop/new/order-2301.txt
+    | aoex util write file --file "${SCRATCH}"/piped.txt --from -
+    && aoex util check file --file "${SCRATCH}"/piped.txt --same-as "${SCRATCH}"/shop/new/order-2301.txt
+    && aoex util check command --exit 2 --contains 'exclude each other'
+    -- aoex util write file --file "${SCRATCH}"/no.txt --text a --from "${SCRATCH}"/piped.txt
+    && aoex util check command --exit 1 --contains 'write file failed: read'
+    -- aoex util write file --file "${SCRATCH}"/no.txt --from "${SCRATCH}"/not-there.txt
+    && aoex util check command --exit 2 --contains 'not a mode'
+    -- aoex util write file --file "${SCRATCH}"/no.txt --text a --file-mode rw
+    && aoex util check file --file "${SCRATCH}"/no.txt --exists false
+- name: copy-file
+  command: >-
+    aoex util create directory --directory "${SCRATCH}"/shop/work
+    && aoex util copy file --source "${SCRATCH}"/from.txt --target "${SCRATCH}"/shop/work/ > "${SCRATCH}"/copy.out
+    && aoex util check text --file "${SCRATCH}"/copy.out --matches '^copied .*/from.txt to .*/shop/work/from.txt \(9 byte\(s\)\)$'
+    && aoex util check file --file "${SCRATCH}"/shop/work/from.txt --same-as "${SCRATCH}"/from.txt --file-mode 600
+    && aoex util copy file --source "${SCRATCH}"/from.txt --target "${SCRATCH}"/deep/er/name.txt --output json > "${SCRATCH}"/copy.json
+    && aoex util assert --file "${SCRATCH}"/copy.json --path bytes --eq 9
+    && aoex util check file --file "${SCRATCH}"/deep/er/name.txt --same-as "${SCRATCH}"/from.txt
+    && aoex util check command --exit 2 --contains 'is a directory'
+    -- aoex util copy file --source "${SCRATCH}"/shop/work --target "${SCRATCH}"/tree-copy
+    && aoex util check command --exit 1 --contains 'copy file failed'
+    -- aoex util copy file --source "${SCRATCH}"/not-there.txt --target "${SCRATCH}"/x.txt
+    && aoex util check command --exit 1 --contains 'no such directory'
+    -- aoex util copy file --source "${SCRATCH}"/from.txt --target "${SCRATCH}"/no-dir/
+- name: create-directory
+  command: >-
+    aoex util create directory --directory "${SCRATCH}"/srv/shop/archive --file-mode 750 > "${SCRATCH}"/mkdir.out
+    && aoex util check text --file "${SCRATCH}"/mkdir.out --matches '^created .*/srv/shop/archive$'
+    && aoex util check file --file "${SCRATCH}"/srv/shop/archive --exists --file-mode 0750
+    && aoex util create directory --directory "${SCRATCH}"/srv/shop/archive --output json > "${SCRATCH}"/mkdir.json
+    && aoex util assert --file "${SCRATCH}"/mkdir.json --path created --eq false
+    && aoex util create directory --directory "${SCRATCH}"/srv/shop/archive
+    | aoex util check text --file - --contains 'already there'
+    && aoex util check command --exit 1 --contains 'is no directory'
+    -- aoex util create directory --directory "${SCRATCH}"/from.txt
+- name: show-file
+  command: >-
+    aoex util show file --file "${SCRATCH}"/shop/new/order-2301.txt > "${SCRATCH}"/shown.txt
+    && aoex util check file --file "${SCRATCH}"/shown.txt --same-as "${SCRATCH}"/shop/new/order-2301.txt
+    && aoex util show file --file "${SCRATCH}"/shop/new/order-2301.txt --lines 1 > "${SCRATCH}"/first.txt
+    && aoex util check text --file "${SCRATCH}"/first.txt --matches '^new$' --count 1
+    && aoex util check text --file "${SCRATCH}"/first.txt --count 1
+    && aoex util show file --file "${SCRATCH}"/shop/new/order-2301.txt --tail 1 > "${SCRATCH}"/last.txt
+    && aoex util check text --file "${SCRATCH}"/last.txt --matches '^second$' --count 1
+    && aoex util check text --file "${SCRATCH}"/last.txt --count 1
+    && aoex util check command --exit 2 --contains 'exclude each other'
+    -- aoex util show file --file "${SCRATCH}"/shop/new/order-2301.txt --lines 1 --tail 1
+    && aoex util check command --exit 1 --contains 'show file failed: read'
+    -- aoex util show file --file "${SCRATCH}"/not-there.txt
+- name: remove-file
+  command: >-
+    aoex util remove file --file "${SCRATCH}"/piped.txt --dry-run > "${SCRATCH}"/dry.out
+    && aoex util check text --file "${SCRATCH}"/dry.out --contains 'would remove'
+    && aoex util check file --file "${SCRATCH}"/piped.txt --exists
+    && aoex util remove file --file "${SCRATCH}"/piped.txt > "${SCRATCH}"/rm.out
+    && aoex util check text --file "${SCRATCH}"/rm.out --matches '^removed .*/piped.txt \(11 byte\(s\)\)$'
+    && aoex util check file --file "${SCRATCH}"/piped.txt --exists false
+    && aoex util remove file --file "${SCRATCH}"/piped.txt --output json > "${SCRATCH}"/rm.json
+    && aoex util assert --file "${SCRATCH}"/rm.json --path removed --eq false
+    && aoex util assert --file "${SCRATCH}"/rm.json --path existed --eq false
+    && aoex util check command --exit 2 --contains 'is a directory'
+    -- aoex util remove file --file "${SCRATCH}"/shop/work
+    && aoex util check file --file "${SCRATCH}"/shop/work/from.txt --exists
+edges:
+- from: write-file
+  to: write-file-from-the-pipe-and-its-refusals
+- from: write-file-from-the-pipe-and-its-refusals
+  to: copy-file
+- from: copy-file
+  to: create-directory
+- from: create-directory
+  to: show-file
+- from: show-file
+  to: remove-file
