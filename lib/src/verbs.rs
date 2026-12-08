@@ -62,18 +62,18 @@ pub struct Fail {
     pub json: Option<Value>,
 }
 
-pub(crate) type Res = Result<Done, Fail>;
+type Res = Result<Done, Fail>;
 
-pub(crate) fn usage(message: impl Into<String>) -> Fail {
+fn usage(message: impl Into<String>) -> Fail {
     Fail { code: 2, message: message.into(), json: None }
 }
 
-pub(crate) fn failed(message: impl Into<String>) -> Fail {
+fn failed(message: impl Into<String>) -> Fail {
     Fail { code: 1, message: message.into(), json: None }
 }
 
 /// A check that does not hold: exit 1, the message, the JSON with `ok: false`.
-pub(crate) fn differs(message: impl Into<String>, mut found: Value) -> Fail {
+fn differs(message: impl Into<String>, mut found: Value) -> Fail {
     let message = message.into();
     if let Value::Object(m) = &mut found {
         m.insert("ok".into(), json!(false));
@@ -109,7 +109,7 @@ pub fn finish(command: &str, output: Output, r: Res) -> i32 {
 }
 
 /// A mode as it is typed: `644`, `0644`, `0o644` — the permission bits.
-pub(crate) fn mode_bits(v: &str) -> Result<Option<u32>, Fail> {
+fn mode_bits(v: &str) -> Result<Option<u32>, Fail> {
     let t = v.trim();
     if t.is_empty() {
         return Ok(None);
@@ -143,12 +143,12 @@ pub fn span(flag: &str, v: &str) -> Result<Duration, Fail> {
     }
 }
 
-pub(crate) fn set_mode(path: &Path, mode: u32) -> std::io::Result<()> {
+fn set_mode(path: &Path, mode: u32) -> std::io::Result<()> {
     use std::os::unix::fs::PermissionsExt;
     std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode))
 }
 
-pub(crate) fn make_parent(path: &Path) -> Result<(), Fail> {
+fn make_parent(path: &Path) -> Result<(), Fail> {
     match path.parent().filter(|d| !d.as_os_str().is_empty()) {
         Some(d) => std::fs::create_dir_all(d).map_err(|e| failed(format!("create {}: {e}", d.display()))),
         None => Ok(()),
@@ -330,14 +330,9 @@ pub fn remove_file(a: &RemoveFile) -> Res {
 #[derive(clap::Args)]
 pub struct CreateDirectory {
     /// The directory to make, with the directories above it. One that is
-    /// there is no error. With --temporary: the beginning of its name
-    /// (empty: `ao-` in the system's temporary directory).
-    #[arg(long, value_name = "DIRECTORY", default_value = "", value_hint = clap::ValueHint::AnyPath)]
+    /// there is no error.
+    #[arg(long, value_name = "DIRECTORY", value_hint = clap::ValueHint::AnyPath)]
     pub directory: String,
-    /// true = a new directory with a name of its own, beginning with
-    /// --directory, mode 0700; its path is what is printed.
-    #[arg(long, value_name = "TEMPORARY", num_args = 0..=1, default_missing_value = "true", default_value_t = false, action = clap::ArgAction::Set)]
-    pub temporary: bool,
     /// The directory's mode (750, 0700); empty = as the account's umask
     /// gives it, one that is there as it is.
     #[arg(long = "file-mode", value_name = "FILE_MODE", default_value = "")]
@@ -348,18 +343,10 @@ pub struct CreateDirectory {
 }
 
 pub fn create_directory(a: &CreateDirectory) -> Res {
-    let mode = mode_bits(&a.file_mode)?;
-    if a.temporary {
-        use std::os::unix::fs::DirBuilderExt;
-        let path = crate::tools::temporary_name(&a.directory)?;
-        let name = path.display().to_string();
-        make_parent(&path)?;
-        std::fs::DirBuilder::new().mode(mode.unwrap_or(0o700)).create(&path).map_err(|e| failed(format!("create {name}: {e}")))?;
-        return Ok(Done { json: json!({"directory": name, "created": true}), line: name });
-    }
     if a.directory.is_empty() {
         return Err(usage("--directory is needed: the directory to make"));
     }
+    let mode = mode_bits(&a.file_mode)?;
     let path = Path::new(&a.directory);
     let was = path.is_dir();
     if !was && path.exists() {
@@ -379,7 +366,7 @@ pub fn create_directory(a: &CreateDirectory) -> Res {
 
 #[derive(clap::Args)]
 pub struct ShowFile {
-    /// The file to print; `-` = what is piped in.
+    /// The file to print.
     #[arg(long, value_name = "FILE", value_hint = clap::ValueHint::AnyPath)]
     pub file: String,
     /// Only the first this many lines; empty = the whole file.
@@ -388,76 +375,6 @@ pub struct ShowFile {
     /// Only the last this many lines; empty = the whole file.
     #[arg(long, value_name = "TAIL_LINES")]
     pub tail: Option<u64>,
-    /// Only the first this many bytes, as they are; empty = the whole
-    /// file.
-    #[arg(long, value_name = "BYTES")]
-    pub bytes: Option<u64>,
-    /// Only the lines that contain this text, as it is typed. Empty =
-    /// every line.
-    #[arg(long, value_name = "CONTAINS", default_value = "")]
-    pub contains: String,
-    /// Only the lines that match this regular expression. Empty = every
-    /// line.
-    #[arg(long, value_name = "MATCHES", default_value = "")]
-    pub matches: String,
-    /// Only the lines that are exactly this text. Empty = every line.
-    #[arg(long, value_name = "EQUALS", default_value = "")]
-    pub equals: String,
-    /// true = the lines that do NOT contain, match or equal it.
-    #[arg(long, value_name = "INVERT", num_args = 0..=1, default_missing_value = "true", default_value_t = false, action = clap::ArgAction::Set)]
-    pub invert: bool,
-    /// The lines in order: true = by their text, numeric = by the number
-    /// they begin with; empty, false = as they stand.
-    #[arg(long, value_name = "SORT", default_value = "", num_args = 0..=1, default_missing_value = "true")]
-    pub sort: String,
-    /// true = a line that repeats the one before it is left out (with
-    /// --sort: every line once).
-    #[arg(long, value_name = "UNIQUE", num_args = 0..=1, default_missing_value = "true", default_value_t = false, action = clap::ArgAction::Set)]
-    pub unique: bool,
-    /// true = print how many lines there are (after the filters), not the
-    /// lines.
-    #[arg(long, value_name = "COUNT", num_args = 0..=1, default_missing_value = "true", default_value_t = false, action = clap::ArgAction::Set)]
-    pub count: bool,
-}
-
-/// The lines `show file` prints of a text: filtered (--contains, --matches,
-/// --equals, --invert), ordered (--sort, --unique), then cut (--lines,
-/// --tail). Each line without its newline.
-pub fn shaped_lines(a: &ShowFile, text: &str) -> Result<Vec<String>, Fail> {
-    let re = if a.matches.is_empty() {
-        None
-    } else {
-        Some(regex::Regex::new(&a.matches).map_err(|e| usage(format!("--matches {}: not a regular expression: {e}", a.matches)))?)
-    };
-    let filtered = !a.contains.is_empty() || re.is_some() || !a.equals.is_empty();
-    if a.invert && !filtered {
-        return Err(usage("--invert needs --contains, --matches or --equals: the lines to leave out"));
-    }
-    let hit = |l: &str| (a.contains.is_empty() || l.contains(a.contains.as_str())) && re.as_ref().is_none_or(|r| r.is_match(l)) && (a.equals.is_empty() || l == a.equals);
-    let mut lines: Vec<&str> = text.lines().filter(|l| !filtered || hit(l) != a.invert).collect();
-    match a.sort.trim() {
-        "" | "false" => {}
-        "true" => lines.sort(),
-        "numeric" => {
-            let key = |l: &str| -> f64 {
-                let t = l.trim_start();
-                let end = t.char_indices().find(|(i, c)| !(c.is_ascii_digit() || *c == '.' || (*i == 0 && *c == '-'))).map_or(t.len(), |(i, _)| i);
-                t[..end].parse().unwrap_or(0.0)
-            };
-            lines.sort_by(|x, y| key(x).total_cmp(&key(y)).then_with(|| x.cmp(y)));
-        }
-        other => return Err(usage(format!("--sort {other}: true (by the text), numeric or false"))),
-    }
-    if a.unique {
-        lines.dedup();
-    }
-    let n = lines.len();
-    let lines = match (a.lines, a.tail) {
-        (Some(k), _) => &lines[..n.min(k as usize)],
-        (None, Some(k)) => &lines[n - n.min(k as usize)..],
-        (None, None) => &lines[..],
-    };
-    Ok(lines.iter().map(|l| l.to_string()).collect())
 }
 
 /// The first `lines` or the last `tail` lines of `content` (a line keeps
@@ -488,28 +405,9 @@ pub fn show_file(a: &ShowFile) -> i32 {
         if lines.is_some() && tail.is_some() {
             return Err(usage("--lines and --tail exclude each other: the first lines or the last"));
         }
-        let content = if a.file == "-" {
-            let mut b = Vec::new();
-            std::io::stdin().read_to_end(&mut b).map_err(|e| failed(format!("read stdin: {e}")))?;
-            b
-        } else {
-            std::fs::read(&a.file).map_err(|e| failed(format!("read {}: {e}", a.file)))?
-        };
-        let shaped = !a.contains.is_empty() || !a.matches.is_empty() || !a.equals.is_empty() || a.invert || !matches!(a.sort.trim(), "" | "false") || a.unique || a.count;
-        if a.bytes.is_some() && (shaped || lines.is_some() || tail.is_some()) {
-            return Err(usage("--bytes excludes every other choice: the first bytes as they are"));
-        }
+        let content = std::fs::read(&a.file).map_err(|e| failed(format!("read {}: {e}", a.file)))?;
+        let part = cut_lines(&content, lines, tail);
         let mut out = std::io::stdout().lock();
-        if shaped {
-            let kept = shaped_lines(a, &String::from_utf8_lossy(&content))?;
-            let text = if a.count { format!("{}\n", kept.len()) } else { kept.iter().map(|l| format!("{l}\n")).collect() };
-            let _ = out.write_all(text.as_bytes()).and_then(|()| out.flush());
-            return Ok(());
-        }
-        let part = match a.bytes {
-            Some(n) => &content[..content.len().min(n as usize)],
-            None => cut_lines(&content, lines, tail),
-        };
         // (a reader that closed the pipe has what it wanted)
         let _ = out.write_all(part).and_then(|()| out.flush());
         Ok(())
@@ -531,23 +429,13 @@ pub fn show_file(a: &ShowFile) -> i32 {
 
 #[derive(clap::Args)]
 pub struct CheckText {
-    /// The text to check: a file, or `-` = what is piped in. Empty =
-    /// --directory is named.
-    #[arg(long, value_name = "FILE", default_value = "", value_hint = clap::ValueHint::AnyPath)]
+    /// The text to check: a file, or `-` = what is piped in.
+    #[arg(long, value_name = "FILE", value_hint = clap::ValueHint::AnyPath)]
     pub file: String,
-    /// Instead of --file: every regular file below this directory — a
-    /// line of ANY of them (`--count 0`: of none). Empty = --file is
-    /// named.
-    #[arg(long, value_name = "DIRECTORY", default_value = "", value_hint = clap::ValueHint::AnyPath)]
-    pub directory: String,
     /// A line must contain this text, as it is typed (no pattern). Empty
     /// = not checked.
     #[arg(long, value_name = "CONTAINS", default_value = "")]
     pub contains: String,
-    /// A line must BE this text, the whole line as it is typed. Empty =
-    /// not checked.
-    #[arg(long, value_name = "EQUALS", default_value = "")]
-    pub equals: String,
     /// A line must match this regular expression (`^done`, `rc=[0-9]+$`).
     /// Empty = not checked.
     #[arg(long, value_name = "MATCHES", default_value = "")]
@@ -563,42 +451,18 @@ pub struct CheckText {
 }
 
 pub fn check_text(a: &CheckText) -> Res {
-    if a.file.is_empty() == a.directory.is_empty() {
-        return Err(usage("name exactly one: --file (the text to check; `-` = what is piped in) or --directory (every file below it)"));
+    if a.file.is_empty() {
+        return Err(usage("--file is needed: the text to check (`-` = what is piped in)"));
     }
     let count = a.count;
-    if a.contains.is_empty() && a.matches.is_empty() && a.equals.is_empty() && count.is_none() {
-        return Err(usage("no check given — name --contains, --matches, --equals or --count, or the check would pass without checking anything"));
+    if a.contains.is_empty() && a.matches.is_empty() && count.is_none() {
+        return Err(usage("no check given — name --contains, --matches or --count, or the check would pass without checking anything"));
     }
     let re = if a.matches.is_empty() {
         None
     } else {
         Some(regex::Regex::new(&a.matches).map_err(|e| usage(format!("--matches {}: not a regular expression: {e}", a.matches)))?)
     };
-    if !a.directory.is_empty() {
-        // every regular file below it, as one text: a line of any of them
-        let dir = Path::new(&a.directory);
-        if !dir.is_dir() {
-            return Err(failed(format!("{}: no such directory", a.directory)));
-        }
-        if a.contains.is_empty() && a.matches.is_empty() && a.equals.is_empty() {
-            return Err(usage("--directory needs --contains, --matches or --equals: what a line of its files must have"));
-        }
-        let mut text = String::new();
-        let mut files = 0;
-        for (rel, md) in crate::tools::entries(dir, true).map_err(|e| failed(format!("read {}: {e}", a.directory)))? {
-            if md.is_file() {
-                let raw = std::fs::read(dir.join(&rel)).map_err(|e| failed(format!("read {}/{rel}: {e}", a.directory)))?;
-                text.push_str(&String::from_utf8_lossy(&raw));
-                if !text.ends_with('\n') {
-                    text.push('\n');
-                }
-                files += 1;
-            }
-        }
-        let name = format!("{} ({files} file(s))", a.directory);
-        return check_text_in(&name, &text, &a.contains, &a.equals, re.as_ref(), count);
-    }
     let raw = if a.file == "-" {
         let mut b = Vec::new();
         std::io::stdin().read_to_end(&mut b).map_err(|e| failed(format!("read stdin: {e}")))?;
@@ -608,20 +472,17 @@ pub fn check_text(a: &CheckText) -> Res {
     };
     let text = String::from_utf8_lossy(&raw);
     let name = if a.file == "-" { "<stdin>" } else { a.file.as_str() };
-    check_text_in(name, &text, &a.contains, &a.equals, re.as_ref(), count)
+    check_text_in(name, &text, &a.contains, re.as_ref(), count)
 }
 
 /// The check itself, on the text read.
-pub fn check_text_in(name: &str, text: &str, contains: &str, equals: &str, re: Option<&regex::Regex>, count: Option<u64>) -> Res {
+pub fn check_text_in(name: &str, text: &str, contains: &str, re: Option<&regex::Regex>, count: Option<u64>) -> Res {
     let total = text.lines().count() as u64;
-    let hit = |l: &str| (contains.is_empty() || l.contains(contains)) && (equals.is_empty() || l == equals) && re.is_none_or(|r| r.is_match(l));
+    let hit = |l: &str| (contains.is_empty() || l.contains(contains)) && re.is_none_or(|r| r.is_match(l));
     let found = text.lines().filter(|l| hit(l)).count() as u64;
     let mut what = Vec::new();
     if !contains.is_empty() {
         what.push(format!("containing `{contains}`"));
-    }
-    if !equals.is_empty() {
-        what.push(format!("that is `{equals}`"));
     }
     if let Some(r) = re {
         what.push(format!("matching `{}`", r.as_str()));
@@ -676,61 +537,9 @@ pub struct CheckFile {
     /// taken). Empty = not checked.
     #[arg(long, value_name = "SHA256", default_value = "")]
     pub sha256: String,
-    /// What it must be: file (a regular file), directory, link (a
-    /// symbolic link, wherever it points), mount (a directory a file
-    /// system is mounted on). Empty = not checked.
-    #[arg(long, value_enum, value_name = "FILE_KIND")]
-    pub kind: Option<FileKind>,
-    /// `true` = the account may execute it (a directory: enter it),
-    /// `false` = it may not. Empty = not checked.
-    #[arg(long, value_name = "EXECUTABLE", num_args = 0..=1, default_missing_value = "true", action = clap::ArgAction::Set)]
-    pub executable: Option<bool>,
-    /// It must be a symbolic link that points to exactly this, as the
-    /// link holds it. Empty = not checked.
-    #[arg(long = "link-target", value_name = "LINK_TARGET", default_value = "")]
-    pub link_target: String,
-    /// It must have been changed later than this file. Empty = not
-    /// checked.
-    #[arg(long = "newer-than", value_name = "NEWER_THAN", default_value = "", value_hint = clap::ValueHint::AnyPath)]
-    pub newer_than: String,
     /// text for a person, json for a program.
     #[arg(long, value_enum, value_name = "OUTPUT", default_value = "text")]
     pub output: Output,
-}
-
-/// What `check file --kind` asks for.
-#[derive(clap::ValueEnum, Clone, Copy, PartialEq, Eq, Debug)]
-pub enum FileKind {
-    /// a regular file (a link to one too)
-    File,
-    /// a directory (a link to one too)
-    Directory,
-    /// a symbolic link, wherever it points
-    Link,
-    /// a directory a file system is mounted on
-    Mount,
-}
-
-/// Is a file system mounted ON this directory? The kernel's mount table
-/// names it; without the table: its device is another than its parent's.
-pub fn is_mount(path: &Path) -> bool {
-    use std::os::unix::fs::MetadataExt;
-    let Ok(real) = std::fs::canonicalize(path) else {
-        return false;
-    };
-    if !real.is_dir() {
-        return false;
-    }
-    if let Ok(table) = std::fs::read_to_string("/proc/self/mountinfo") {
-        // 36 35 98:0 /root /mount/point opts … (a blank in a path is \040)
-        let unescaped = |p: &str| p.replace("\\040", " ").replace("\\011", "\t").replace("\\012", "\n").replace("\\134", "\\");
-        return table.lines().filter_map(|l| l.split(' ').nth(4)).any(|p| Path::new(&unescaped(p)) == real);
-    }
-    match (std::fs::metadata(&real), real.parent().map(std::fs::metadata)) {
-        (Ok(me), Some(Ok(up))) => me.dev() != up.dev() || me.ino() == up.ino(),
-        (Ok(_), None) => true,
-        _ => false,
-    }
 }
 
 pub fn sha256_hex(bytes: &[u8]) -> String {
@@ -749,18 +558,9 @@ pub fn check_file(a: &CheckFile) -> Res {
     if !sha.is_empty() && (sha.len() != 64 || !sha.bytes().all(|b| b.is_ascii_hexdigit())) {
         return Err(usage(format!("--sha256 {}: not a SHA-256 (64 hex digits)", a.sha256)));
     }
-    let of_the_link = a.kind == Some(FileKind::Link) || !a.link_target.is_empty();
-    let of_the_file = bytes.is_some()
-        || min_bytes.is_some()
-        || mode.is_some()
-        || !a.same_as.is_empty()
-        || !sha.is_empty()
-        || a.kind.is_some_and(|k| k != FileKind::Link)
-        || a.executable.is_some()
-        || !a.newer_than.is_empty();
-    let others = of_the_link || of_the_file;
+    let others = bytes.is_some() || min_bytes.is_some() || mode.is_some() || !a.same_as.is_empty() || !sha.is_empty();
     if exists.is_none() && !others {
-        return Err(usage("no check given — name --exists, --kind, --bytes, --min-bytes, --file-mode, --executable, --same-as, --sha256, --link-target or --newer-than, or the check would pass without checking anything"));
+        return Err(usage("no check given — name --exists, --bytes, --min-bytes, --file-mode, --same-as or --sha256, or the check would pass without checking anything"));
     }
     if exists == Some(false) && others {
         return Err(usage("--exists false excludes every other check: a file that is not there has no size, mode or content"));
@@ -774,67 +574,10 @@ pub fn check_file(a: &CheckFile) -> Res {
     if exists == Some(false) {
         return if is { Err(differs(format!("{f}: expected not to be there, but it is"), j)) } else { Ok(Done { line: format!("{f}: not there, as expected"), json: j }) };
     }
-    let mut held = vec!["is there".to_string()];
-    if of_the_link {
-        // the link itself, wherever it points (a dangling one too)
-        let target = std::fs::read_link(path).ok().map(|t| t.to_string_lossy().into_owned());
-        j["link_target"] = json!(target);
-        let Some(target) = target else {
-            let found = if is { "it is none" } else { "nothing is there" };
-            return Err(differs(format!("{f}: expected a symbolic link, but {found}"), j));
-        };
-        if !a.link_target.is_empty() && target != a.link_target {
-            return Err(differs(format!("{f}: expected a link to {}, found a link to {target}", a.link_target), j));
-        }
-        held.push(format!("a link to {target}"));
-        if md.is_none() && !of_the_file {
-            return Ok(Done { line: format!("{f}: {}", held.join(", ")), json: j });
-        }
-    }
     let Some(md) = md else {
         return Err(differs(format!("{f}: expected to be there, but it is not"), j));
     };
-    let is_kind = if md.is_dir() { "directory" } else if md.is_file() { "file" } else { "other" };
-    j["kind"] = json!(is_kind);
-    match a.kind {
-        Some(FileKind::File) if !md.is_file() => return Err(differs(format!("{f}: expected a regular file, found a {is_kind}"), j)),
-        Some(FileKind::Directory) if !md.is_dir() => return Err(differs(format!("{f}: expected a directory, found a {is_kind}"), j)),
-        Some(FileKind::Mount) if !is_mount(path) => return Err(differs(format!("{f}: expected a mount point, but no file system is mounted on it"), j)),
-        Some(FileKind::File) => held.push("a regular file".into()),
-        Some(FileKind::Directory) => held.push("a directory".into()),
-        Some(FileKind::Mount) => held.push("a mount point".into()),
-        Some(FileKind::Link) | None => {}
-    }
-    if let Some(want) = a.executable {
-        // (as the account may: the bits of its owner, its group or the others)
-        let can = {
-            use std::os::unix::fs::MetadataExt;
-            let bits = md.permissions().mode();
-            let (uid, gid) = std::fs::metadata("/proc/self").map(|m| (m.uid(), m.gid())).unwrap_or((u32::MAX, u32::MAX));
-            if uid == 0 {
-                bits & 0o111 != 0
-            } else if md.uid() == uid {
-                bits & 0o100 != 0
-            } else if md.gid() == gid {
-                bits & 0o010 != 0
-            } else {
-                bits & 0o001 != 0
-            }
-        };
-        if can != want {
-            let (e, g) = if want { ("executable", "it is not") } else { ("not executable", "it is") };
-            return Err(differs(format!("{f}: expected {e}, but {g}"), j));
-        }
-        held.push(if want { "executable".into() } else { "not executable".into() });
-    }
-    if !a.newer_than.is_empty() {
-        let other = std::fs::metadata(&a.newer_than).and_then(|m| m.modified()).map_err(|e| failed(format!("{}: {e}", a.newer_than)))?;
-        let mine = md.modified().map_err(|e| failed(format!("{f}: {e}")))?;
-        if mine <= other {
-            return Err(differs(format!("{f}: expected changed later than {}, but it is not", a.newer_than), j));
-        }
-        held.push(format!("newer than {}", a.newer_than));
-    }
+    let mut held = vec!["is there".to_string()];
     let size = md.len();
     j["bytes"] = json!(size);
     if let Some(want) = bytes {
@@ -984,30 +727,6 @@ pub struct WaitArgs {
     /// named.
     #[arg(long, value_name = "URL", default_value = "")]
     pub url: String,
-    /// With --file: it must also be at least this many bytes long (1 =
-    /// not empty — a server that wrote its address). Empty = being there
-    /// is enough.
-    #[arg(long = "min-bytes", value_name = "MIN_BYTES")]
-    pub min_bytes: Option<u64>,
-    /// With --file: a line of it must also contain this text (a log that
-    /// says `listening on`). Empty = not looked for.
-    #[arg(long, value_name = "CONTAINS", default_value = "")]
-    pub contains: String,
-    /// With --file: a line of it must also match this regular expression.
-    /// Empty = not looked for.
-    #[arg(long, value_name = "MATCHES", default_value = "")]
-    pub matches: String,
-    /// Wait until the clock shows the next second (at most one second):
-    /// what is written after it has a later time, in whole seconds, than
-    /// what was written before — the pause between a run and the change
-    /// its next run must find.
-    #[arg(long = "next-second", value_name = "NEXT_SECOND", num_args = 0..=1, default_missing_value = "true", default_value_t = false, action = clap::ArgAction::Set)]
-    pub next_second: bool,
-    /// A fixed pause — 2, 0.5, 500ms, 1m — where there is nothing to
-    /// look at. A condition (--file, --port, --url) is the better wait:
-    /// it ends as soon as it holds, and fails when it never does.
-    #[arg(long, value_name = "SECONDS", default_value = "")]
-    pub seconds: String,
     /// The longest it waits — 90s, 5m; a bare number = seconds. Past it
     /// the command ends 1.
     #[arg(long, value_name = "TIMEOUT", default_value = "60s")]
@@ -1021,32 +740,9 @@ pub struct WaitArgs {
 const WAIT_STEP: Duration = Duration::from_millis(100);
 
 pub fn wait(a: &WaitArgs) -> Res {
-    let given = [!a.file.is_empty(), a.port.is_some(), !a.url.is_empty(), a.next_second, !a.seconds.trim().is_empty()].iter().filter(|x| **x).count();
+    let given = [!a.file.is_empty(), a.port.is_some(), !a.url.is_empty()].iter().filter(|x| **x).count();
     if given != 1 {
-        return Err(usage("name exactly one condition: --file, --port, --url, --next-second or --seconds"));
-    }
-    let of_the_file = a.min_bytes.is_some() || !a.contains.is_empty() || !a.matches.is_empty();
-    if of_the_file && a.file.is_empty() {
-        return Err(usage("--min-bytes, --contains and --matches say more about --file: name the file"));
-    }
-    let re = if a.matches.is_empty() {
-        None
-    } else {
-        Some(regex::Regex::new(&a.matches).map_err(|e| usage(format!("--matches {}: not a regular expression: {e}", a.matches)))?)
-    };
-    if !a.seconds.trim().is_empty() {
-        let pause = span("seconds", a.seconds.trim())?;
-        std::thread::sleep(pause);
-        let s = pause.as_secs_f64();
-        return Ok(Done { line: format!("paused {s}s"), json: json!({"ok": true, "kind": "seconds", "waited_seconds": s}) });
-    }
-    if a.next_second {
-        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default();
-        // (a few milliseconds past the tick: a file system's clock may lag the system's)
-        let pause = Duration::from_nanos(1_000_000_000 - u64::from(now.subsec_nanos())) + Duration::from_millis(10);
-        std::thread::sleep(pause);
-        let s = pause.as_secs_f64();
-        return Ok(Done { line: format!("the next second began after {s:.2}s"), json: json!({"ok": true, "kind": "next-second", "waited_seconds": s}) });
+        return Err(usage("name exactly one condition: --file, --port or --url"));
     }
     let timeout_text = if a.timeout.trim().is_empty() { "60s" } else { a.timeout.trim() };
     let timeout = span("timeout", timeout_text)?;
@@ -1063,13 +759,6 @@ pub fn wait(a: &WaitArgs) -> Res {
     let holds = |left: Duration| -> bool {
         let one = left.clamp(Duration::from_millis(50), Duration::from_secs(2));
         match kind {
-            "file" if of_the_file => {
-                std::fs::metadata(&a.file).is_ok_and(|m| a.min_bytes.is_none_or(|n| m.len() >= n))
-                    && ((a.contains.is_empty() && re.is_none())
-                        || std::fs::read(&a.file).is_ok_and(|raw| {
-                            String::from_utf8_lossy(&raw).lines().any(|l| (a.contains.is_empty() || l.contains(a.contains.as_str())) && re.as_ref().is_none_or(|r| r.is_match(l)))
-                        }))
-            }
             "file" => std::fs::symlink_metadata(&a.file).is_ok(),
             "port" => connect(&what, one).is_ok(),
             _ => get(&a.url, one.max(Duration::from_secs(1))).is_ok_and(|r| r.status < 400),
@@ -1088,7 +777,6 @@ pub fn wait(a: &WaitArgs) -> Res {
         if start.elapsed() >= timeout {
             let waited = start.elapsed().as_secs_f64();
             let state = match kind {
-                "file" if of_the_file && std::fs::symlink_metadata(&a.file).is_ok() => "there, but not with what was waited for (its size, its line)",
                 "file" => "not there",
                 "port" => "takes no connection",
                 _ => "gives no answer below status 400",
@@ -2293,16 +1981,16 @@ mod tests {
     fn create_directory_makes_the_path_once_and_refuses_a_file_in_its_place() {
         let d = scratch("mkdir");
         let dir = d.join("srv/shop/archive");
-        let done = create_directory(&CreateDirectory { directory: s(&dir), file_mode: "750".into(), temporary: false, output: Output::Text }).unwrap();
+        let done = create_directory(&CreateDirectory { directory: s(&dir), file_mode: "750".into(), output: Output::Text }).unwrap();
         assert!(dir.is_dir());
         assert_eq!(done.line, format!("created {}", dir.display()));
         assert_eq!(std::fs::metadata(&dir).unwrap().permissions().mode() & 0o7777, 0o750);
-        let again = create_directory(&CreateDirectory { directory: s(&dir), file_mode: String::new(), temporary: false, output: Output::Text }).unwrap();
+        let again = create_directory(&CreateDirectory { directory: s(&dir), file_mode: String::new(), output: Output::Text }).unwrap();
         assert_eq!(again.json["created"], false);
         assert!(again.line.ends_with("already there"));
         let f = d.join("file");
         std::fs::write(&f, "").unwrap();
-        assert_eq!(create_directory(&CreateDirectory { directory: s(&f), file_mode: String::new(), temporary: false, output: Output::Text }).unwrap_err().code, 1);
+        assert_eq!(create_directory(&CreateDirectory { directory: s(&f), file_mode: String::new(), output: Output::Text }).unwrap_err().code, 1);
         let _ = std::fs::remove_dir_all(&d);
     }
 
@@ -2320,8 +2008,8 @@ mod tests {
         assert_eq!(cut_lines(b"1\n2\n3\n", None, Some(1)), b"3\n");
         assert_eq!(cut_lines(b"", Some(3), None), b"");
         // a file that is not there: exit 1; both cuts: exit 2
-        assert_eq!(show_file(&ShowFile { file: "/nonexistent/util-verbs".into(), ..show_args() }), 1);
-        assert_eq!(show_file(&ShowFile { file: "/etc/hostname".into(), lines: Some(1), tail: Some(1), ..show_args() }), 2);
+        assert_eq!(show_file(&ShowFile { file: "/nonexistent/util-verbs".into(), lines: None, tail: None }), 1);
+        assert_eq!(show_file(&ShowFile { file: "/etc/hostname".into(), lines: Some(1), tail: Some(1) }), 2);
     }
 
     // tests: check text
@@ -2329,27 +2017,27 @@ mod tests {
     fn check_text_finds_counts_and_says_what_differed() {
         let t = "start\nrow;1\nrow;2\ndone rc=0\n";
         let re = |p: &str| regex::Regex::new(p).unwrap();
-        assert_eq!(check_text_in("f", t, "row;", "", None, None).unwrap().line, "f: 2 line(s) containing `row;`");
-        assert_eq!(check_text_in("f", t, "", "", Some(&re("rc=[0-9]+$")), Some(1)).unwrap().json["found"], 1);
-        assert!(check_text_in("f", t, "row", "", Some(&re("2$")), Some(1)).is_ok(), "both must hold on one line");
-        assert!(check_text_in("f", t, "error", "", None, Some(0)).is_ok(), "--count 0: no line has it");
-        assert_eq!(check_text_in("f", t, "", "", None, Some(4)).unwrap().line, "f: 4 line(s), as expected");
-        let e = check_text_in("f", t, "error", "", None, None).unwrap_err();
+        assert_eq!(check_text_in("f", t, "row;", None, None).unwrap().line, "f: 2 line(s) containing `row;`");
+        assert_eq!(check_text_in("f", t, "", Some(&re("rc=[0-9]+$")), Some(1)).unwrap().json["found"], 1);
+        assert!(check_text_in("f", t, "row", Some(&re("2$")), Some(1)).is_ok(), "both must hold on one line");
+        assert!(check_text_in("f", t, "error", None, Some(0)).is_ok(), "--count 0: no line has it");
+        assert_eq!(check_text_in("f", t, "", None, Some(4)).unwrap().line, "f: 4 line(s), as expected");
+        let e = check_text_in("f", t, "error", None, None).unwrap_err();
         assert_eq!((e.code, e.message.as_str()), (1, "f: expected a line containing `error`, found none (in 4 line(s))"));
         assert_eq!(e.json.unwrap()["ok"], false);
-        let e = check_text_in("f", t, "row;", "", None, Some(3)).unwrap_err();
+        let e = check_text_in("f", t, "row;", None, Some(3)).unwrap_err();
         assert_eq!(e.message, "f: expected 3 line(s) containing `row;`, found 2 (of 4 line(s))");
-        let e = check_text_in("f", t, "", "", None, Some(5)).unwrap_err();
+        let e = check_text_in("f", t, "", None, Some(5)).unwrap_err();
         assert_eq!(e.message, "f: expected 5 line(s), found 4");
         // the call: no check, a bad expression → 2; no file → 1
-        let a = |contains: &str, matches: &str| CheckText { file: "/nonexistent/util-verbs".into(), directory: String::new(), contains: contains.into(), equals: String::new(), matches: matches.into(), count: None, output: Output::Text };
+        let a = |contains: &str, matches: &str| CheckText { file: "/nonexistent/util-verbs".into(), contains: contains.into(), matches: matches.into(), count: None, output: Output::Text };
         assert_eq!(check_text(&a("", "")).unwrap_err().code, 2);
         assert_eq!(check_text(&a("", "(")).unwrap_err().code, 2);
         assert_eq!(check_text(&a("x", "")).unwrap_err().code, 1);
     }
 
     fn file_args(file: &Path) -> CheckFile {
-        CheckFile { file: s(file), exists: None, bytes: None, min_bytes: None, file_mode: String::new(), same_as: String::new(), sha256: String::new(), kind: None, executable: None, link_target: String::new(), newer_than: String::new(), output: Output::Text }
+        CheckFile { file: s(file), exists: None, bytes: None, min_bytes: None, file_mode: String::new(), same_as: String::new(), sha256: String::new(), output: Output::Text }
     }
 
     // tests: check file
@@ -2466,35 +2154,8 @@ mod tests {
         port
     }
 
-    fn show_args() -> ShowFile {
-        ShowFile { file: "f".into(), lines: None, tail: None, bytes: None, contains: String::new(), matches: String::new(), equals: String::new(), invert: false, sort: String::new(), unique: false, count: false }
-    }
-
-    // tests: show file (the lines it prints)
-    #[test]
-    fn show_file_filters_sorts_and_cuts_its_lines() {
-        let t = "10 b\n9 a\n# note\n9 a\n100 c\n";
-        let l = |a: ShowFile| shaped_lines(&a, t).unwrap();
-        // grep, grep -E, grep -x, grep -v
-        assert_eq!(l(ShowFile { contains: "a".into(), ..show_args() }), ["9 a", "9 a"]);
-        assert_eq!(l(ShowFile { matches: "^[0-9]+ [bc]$".into(), ..show_args() }), ["10 b", "100 c"]);
-        assert_eq!(l(ShowFile { equals: "# note".into(), ..show_args() }), ["# note"]);
-        assert_eq!(l(ShowFile { matches: "^#".into(), invert: true, ..show_args() }).len(), 4);
-        // sort, sort -n, sort -u, uniq (neighbours only)
-        assert_eq!(l(ShowFile { sort: "true".into(), ..show_args() }), ["# note", "10 b", "100 c", "9 a", "9 a"]);
-        assert_eq!(l(ShowFile { sort: "numeric".into(), matches: "^[0-9]".into(), ..show_args() }), ["9 a", "9 a", "10 b", "100 c"]);
-        assert_eq!(l(ShowFile { sort: "true".into(), unique: true, ..show_args() }).len(), 4);
-        assert_eq!(l(ShowFile { unique: true, ..show_args() }).len(), 5);
-        // … | head -1, … | tail -1: the cut comes last
-        assert_eq!(l(ShowFile { sort: "numeric".into(), matches: "^[0-9]".into(), tail: Some(1), ..show_args() }), ["100 c"]);
-        assert_eq!(l(ShowFile { contains: "a".into(), lines: Some(1), ..show_args() }), ["9 a"]);
-        assert_eq!(shaped_lines(&ShowFile { invert: true, ..show_args() }, t).unwrap_err().code, 2);
-        assert_eq!(shaped_lines(&ShowFile { sort: "down".into(), ..show_args() }, t).unwrap_err().code, 2);
-        assert_eq!(shaped_lines(&ShowFile { matches: "(".into(), ..show_args() }, t).unwrap_err().code, 2);
-    }
-
     fn wait_args() -> WaitArgs {
-        WaitArgs { file: String::new(), port: None, host: "127.0.0.1".into(), url: String::new(), min_bytes: None, contains: String::new(), matches: String::new(), next_second: false, seconds: String::new(), timeout: "5s".into(), output: Output::Text }
+        WaitArgs { file: String::new(), port: None, host: "127.0.0.1".into(), url: String::new(), timeout: "5s".into(), output: Output::Text }
     }
 
     // tests: wait
