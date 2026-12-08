@@ -30,7 +30,7 @@ tasks:
     python3 "${FIXTURES}"/fetch-requests/echo-http.py "$P" > "${SCRATCH}"/server.log 2>&1 &
     pid=$!;
     U="http://127.0.0.1:$P";
-    aoex util wait --port "$P" --timeout 30s
+    if aoex util wait --port "$P" --timeout 30s
     && aoex util fetch url --url "$U/orders" --data '{"id":2301}' --header 'Content-Type: application/json' --header 'X-One: 1' > "${SCRATCH}"/post.json
     && aoex util assert --file "${SCRATCH}"/post.json --path method --eq POST
     && aoex util assert --file "${SCRATCH}"/post.json --path body --eq '{"id":2301}'
@@ -76,7 +76,7 @@ tasks:
     -- aoex util fetch url --url "$U/" --user alice
     && aoex util check command --exit 2 --contains 'HTTP/1.1 only'
     -- aoex util fetch url --url "$U/" --http-version 2;
-    rc=$?; kill "$pid"; aoex util check value --value "$rc" --eq 0
+    then rc=0; else rc=1; fi; kill "$pid"; aoex util check value --value "$rc" --eq 0
 - name: redirects-followed-when-asked
   command: >-
     P=$(aoex util acquire port) || exit 1;
@@ -84,12 +84,12 @@ tasks:
     aoex util write file --file "${SCRATCH}"/www/new/index.html --text 'moved here';
     python3 -m http.server "$P" --bind 127.0.0.1 --directory "${SCRATCH}"/www > "${SCRATCH}"/server2.log 2>&1 &
     pid=$!;
-    aoex util wait --port "$P" --timeout 30s
+    if aoex util wait --port "$P" --timeout 30s
     && aoex util fetch url --url "http://127.0.0.1:$P/new" --print status > "${SCRATCH}"/redirect.out
     && aoex util check text --file "${SCRATCH}"/redirect.out --matches '^301$' --count 1
     && aoex util fetch url --url "http://127.0.0.1:$P/new" --follow > "${SCRATCH}"/followed.out
     && aoex util check text --file "${SCRATCH}"/followed.out --contains 'moved here' --count 1;
-    rc=$?; kill "$pid"; aoex util check value --value "$rc" --eq 0
+    then rc=0; else rc=1; fi; kill "$pid"; aoex util check value --value "$rc" --eq 0
 edges:
 - from: requests-against-an-echoing-stand-in
   to: redirects-followed-when-asked
