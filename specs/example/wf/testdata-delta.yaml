@@ -33,12 +33,12 @@ tier: single
 tasks:
 - name: a-scratch-estate
   command: >-
-    set -e; mkdir -p "${WORK}" "${AO_DATA}" "${HOME}" "${AO_HOME}"
+    set -e; aoex util create directory --directory "${WORK}" && aoex util create directory --directory "${AO_DATA}" && aoex util create directory --directory "${HOME}" && aoex util create directory --directory "${AO_HOME}"
 - name: the-tree
   depends_on: [a-scratch-estate]
   command: >-
     aoex util testdata --target "${WORK}/src" --size "${SIZE}" --seed "${SEED}" --jobs 2 > /dev/null &&
-    test -f "${WORK}/src.manifest.json" && du -sh "${WORK}/src"
+    aoex util check file --file "${WORK}/src.manifest.json" --exists true && du -sh "${WORK}/src"
 - name: round-1
   depends_on: [the-tree]
   command: >-
@@ -46,7 +46,7 @@ tasks:
 - name: report
   depends_on: [round-1]
   command: >-
-    aoex util report testdata --target "${WORK}/src" | tee "${WORK}/r1.json" &&
+    aoex util report testdata --target "${WORK}/src" > "${WORK}/r1.json" && aoex util show file --file "${WORK}/r1.json" &&
     aoex util assert --file "${WORK}/r1.json" --path added --ge 1 && aoex util assert --file "${WORK}/r1.json" --path steps --len 5
 - name: mark-and-round-2
   depends_on: [report]

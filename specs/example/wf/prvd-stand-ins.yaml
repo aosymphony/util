@@ -33,14 +33,14 @@ tier: single
 tasks:
 - name: a-scratch-estate
   command: >-
-    set -e; mkdir -p "${WORK}" "${AO_DATA}" "${HOME}" "${AO_HOME}"
+    set -e; aoex util create directory --directory "${WORK}" && aoex util create directory --directory "${AO_DATA}" && aoex util create directory --directory "${HOME}" && aoex util create directory --directory "${AO_HOME}"
 - name: two-snapshots
   depends_on: [a-scratch-estate]
   command: >-
-    set -e; mkdir -p "${WORK}/data"; echo one > "${WORK}/data/a.txt";
+    set -e; aoex util create directory --directory "${WORK}/data"; aoex util write file --file "${WORK}/data/a.txt" --text one;
     aoex util prvd-snap create fake --source "${WORK}/data" -o "${WORK}/s1.json";
-    echo two > "${WORK}/data/a.txt"; echo new > "${WORK}/data/b.txt";
-    aoex util prvd-snap create fake --source "${WORK}/data" -o "${WORK}/s2.json"; cat "${WORK}/s2.json"
+    aoex util write file --file "${WORK}/data/a.txt" --text two; aoex util write file --file "${WORK}/data/b.txt" --text new;
+    aoex util prvd-snap create fake --source "${WORK}/data" -o "${WORK}/s2.json"; aoex util show file --file "${WORK}/s2.json"
 - name: snapdiff
   depends_on: [two-snapshots]
   # + added, M changed, - deleted
@@ -48,7 +48,7 @@ tasks:
     aoex util prvd-snap supports-snapdiff fake &&
     p=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["snapshot_id"])' "${WORK}/s1.json") &&
     c=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["snapshot_id"])' "${WORK}/s2.json") &&
-    aoex util prvd-snap snapdiff fake --prev "$p" --curr "$c" | tee "${WORK}/diff.txt" && grep -q '^+.*b.txt' "${WORK}/diff.txt" && grep -q '^M.*a.txt' "${WORK}/diff.txt"
+    aoex util prvd-snap snapdiff fake --prev "$p" --curr "$c" > "${WORK}/diff.txt" && aoex util show file --file "${WORK}/diff.txt" && grep -q '^+.*b.txt' "${WORK}/diff.txt" && aoex util check text --file "${WORK}/diff.txt" --matches '^M.*a.txt'
 - name: release
   depends_on: [snapdiff]
   command: >-
@@ -57,9 +57,9 @@ tasks:
   depends_on: [a-scratch-estate]
   command: >-
     printf '#!/bin/sh\necho "task ${SLURM_ARRAY_TASK_ID:-none} on 192.0.2.20"\n' > "${WORK}/job.sh" &&
-    id=$(aoex util prvd-sbatch --array="${ARRAY}" "${WORK}/job.sh") && echo "job id $id" && test -n "$id"
+    id=$(aoex util prvd-sbatch --array="${ARRAY}" "${WORK}/job.sh") && echo "job id $id" && aoex util check value --value "$id" --empty false
 - name: a-failing-task
   depends_on: [a-scratch-estate]
   command: >-
     printf '#!/bin/sh\ntest "$SLURM_ARRAY_TASK_ID" != 1\n' > "${WORK}/fail.sh";
-    rc=0; aoex util prvd-sbatch --array=0-2 "${WORK}/fail.sh" || rc=$?; test "$rc" -eq 1
+    rc=0; aoex util prvd-sbatch --array=0-2 "${WORK}/fail.sh" || rc=$?; aoex util check value --value "$rc" --eq 1
