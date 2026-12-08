@@ -2,11 +2,11 @@
 .el .ds Aq '
 .TH create 1  "create " 
 .SH NAME
-create \- Make a directory — `create directory`
+create \- Make a directory or a random token — `create directory | token`
 .SH SYNOPSIS
 \fBcreate\fR [\fB\-h\fR|\fB\-\-help\fR] <\fIsubcommands\fR>
 .SH DESCRIPTION
-Make a directory — `create directory`
+Make a directory or a random token — `create directory | token`
 .SH OPTIONS
 .TP
 \fB\-h\fR, \fB\-\-help\fR
@@ -15,6 +15,9 @@ Print help
 .TP
 create\-directory(1)
 Make a directory, with the directories above it
+.TP
+create\-token(1)
+Make a random token: N bytes from the system\*(Aqs random source
 .TP
 create\-help(1)
 Print this message or the help of the given subcommand(s)

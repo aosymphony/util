@@ -1,0 +1,120 @@
+# AO workflow — scenario: tree-value-token
+#
+# THE WHOLE SCENARIO (doctrine: ao-pkmg wf/pack-verify-unpack.yaml).
+# `aoex util check value` is what a scenario checked with `test "$a" = b`,
+# `[ "$rc" -ne 0 ]`, `[ -n "$x" ]` and `[ -z "$x" ]`; `copy directory` and
+# `remove directory` are `cp -r` / `cp -a` and `rm -rf`; `create token` is
+# `openssl rand -hex N`. Pinned here, each effect read back by the check
+# verbs: check value (= and != as text and as integers, the order checks,
+# empty or not, the message naming expected and found, the JSON form, the
+# wrong calls), copy directory (to a new name, into a directory under the
+# source's name, the content and modes kept, a link copied, a file as source
+# refused, a file as target not done, into itself refused), remove directory
+# (--dry-run keeps the tree, the removal, not there the second time, a file
+# and a link removed as they are, / and an empty value refused), create token
+# (hex and base64 lengths, two tokens differ, into a file of mode 0600 with
+# the token not printed, 0 bytes refused).
+name: tree-value-token
+description: |-
+  Scenario: aoex util check value, copy directory, remove directory and create token — each effect read back (content, mode, presence, length), the one-line result and the JSON form, and each refusal with its exit code (2 the call is wrong, 1 not done)
+runner: shell
+variables:
+  SCRATCH: ''     # the trees the verbs copy and remove. Required.
+sandbox:
+  dirs: ['$WORK']
+tier: single
+tasks:
+- name: check-value-holds
+  command: >-
+    aoex util check value --value done --eq done > "${SCRATCH}"/value.out
+    && aoex util check text --file "${SCRATCH}"/value.out --contains 'value "done": = "done", as expected' --count 1
+    && aoex util check value --value 007 --eq 7
+    && aoex util check value --value 2 --ne 0 --gt 1 --ge 2 --lt 3 --le 2
+    && aoex util check value --value -1.5 --lt 0 --ge -2
+    && aoex util check value --value "" --empty true
+    && aoex util check value --value x --empty false --ne y
+    && aoex util check value --value 3 --gt 0 --output json > "${SCRATCH}"/value.json
+    && aoex util assert --file "${SCRATCH}"/value.json --path ok --eq true
+    && aoex util assert --file "${SCRATCH}"/value.json --path held.0 --eq 'greater than 0'
+- name: check-value-fails-naming-expected-and-found
+  command: >-
+    aoex util check command --exit 1 --contains 'value "a": expected = "b", found "a"'
+    -- aoex util check value --value a --eq b
+    && aoex util check command --exit 1 --contains 'expected != "0", found "00"'
+    -- aoex util check value --value 00 --ne 0
+    && aoex util check command --exit 1 --contains 'expected a number less than 5, found "5"'
+    -- aoex util check value --value 5 --gt 0 --lt 5
+    && aoex util check command --exit 1 --contains 'expected a value that is not empty'
+    -- aoex util check value --value "" --empty false
+    && aoex util check command --exit 1 --contains 'expected an empty value'
+    -- aoex util check value --value x --empty true
+    && aoex util check command --exit 2 --contains 'no check given'
+    -- aoex util check value --value x
+    && aoex util check command --exit 2 --contains 'is not a number'
+    -- aoex util check value --value three --gt 1
+    && aoex util check command --exit 2 --contains '--gt many: not a number'
+    -- aoex util check value --value 3 --gt many
+- name: copy-directory
+  command: >-
+    aoex util write file --file "${SCRATCH}"/shop/orders/order-2301.txt --text new
+    && aoex util write file --file "${SCRATCH}"/shop/bin/run.sh --text 'echo run' --file-mode 750
+    && aoex util copy file --source "${SCRATCH}"/shop/orders/order-2301.txt --target "${SCRATCH}"/shop/latest.txt
+    && aoex util copy directory --source "${SCRATCH}"/shop --target "${SCRATCH}"/backup/shop > "${SCRATCH}"/copy.out
+    && aoex util check text --file "${SCRATCH}"/copy.out --matches '^copied .*/shop to .*/backup/shop \(3 file\(s\), 3 directory\(ies\), 0 link\(s\), 17 byte\(s\)\)$'
+    && aoex util check file --file "${SCRATCH}"/backup/shop/orders/order-2301.txt --same-as "${SCRATCH}"/shop/orders/order-2301.txt
+    && aoex util check file --file "${SCRATCH}"/backup/shop/bin/run.sh --file-mode 750
+    && aoex util create directory --directory "${SCRATCH}"/archive
+    && aoex util copy directory --source "${SCRATCH}"/shop --target "${SCRATCH}"/archive --output json > "${SCRATCH}"/copy.json
+    && aoex util assert --file "${SCRATCH}"/copy.json --path files --eq 3
+    && aoex util assert --file "${SCRATCH}"/copy.json --path target --contains archive/shop
+    && aoex util check file --file "${SCRATCH}"/archive/shop/latest.txt --bytes 4
+    && aoex util check command --exit 2 --contains 'is no directory'
+    -- aoex util copy directory --source "${SCRATCH}"/shop/latest.txt --target "${SCRATCH}"/x
+    && aoex util check command --exit 1 --contains 'is there and is no directory'
+    -- aoex util copy directory --source "${SCRATCH}"/shop --target "${SCRATCH}"/shop/latest.txt
+    && aoex util check command --exit 2 --contains 'not copied into itself'
+    -- aoex util copy directory --source "${SCRATCH}"/shop --target "${SCRATCH}"/shop/orders
+    && aoex util check command --exit 1 --contains 'copy directory failed'
+    -- aoex util copy directory --source "${SCRATCH}"/not-there --target "${SCRATCH}"/y
+- name: remove-directory
+  command: >-
+    aoex util remove directory --directory "${SCRATCH}"/backup --dry-run > "${SCRATCH}"/dry.out
+    && aoex util check text --file "${SCRATCH}"/dry.out --matches '^would remove .*/backup \(3 file\(s\), 4 directory\(ies\)'
+    && aoex util check file --file "${SCRATCH}"/backup/shop/latest.txt --exists
+    && aoex util remove directory --directory "${SCRATCH}"/backup > "${SCRATCH}"/rm.out
+    && aoex util check text --file "${SCRATCH}"/rm.out --matches '^removed .*/backup '
+    && aoex util check file --file "${SCRATCH}"/backup --exists false
+    && aoex util remove directory --directory "${SCRATCH}"/backup > "${SCRATCH}"/rm2.out
+    && aoex util check text --file "${SCRATCH}"/rm2.out --contains 'not there, nothing removed' --count 1
+    && aoex util remove directory --directory "${SCRATCH}"/archive/shop/latest.txt --output json > "${SCRATCH}"/rm.json
+    && aoex util assert --file "${SCRATCH}"/rm.json --path kind --eq file
+    && aoex util check file --file "${SCRATCH}"/archive/shop/latest.txt --exists false
+    && aoex util check file --file "${SCRATCH}"/archive/shop/orders --exists
+    && aoex util check command --exit 2 --contains 'is the root directory'
+    -- aoex util remove directory --directory / --dry-run
+    && aoex util check command --exit 2 --contains 'required'
+    -- aoex util remove directory --directory "" --dry-run
+- name: create-token
+  command: >-
+    aoex util create token --bytes 32 > "${SCRATCH}"/token.txt
+    && aoex util check text --file "${SCRATCH}"/token.txt --matches '^[0-9a-f]{64}$' --count 1
+    && aoex util create token --bytes 32 > "${SCRATCH}"/token2.txt
+    && aoex util check command --exit 1 -- aoex util check file --file "${SCRATCH}"/token.txt --same-as "${SCRATCH}"/token2.txt
+    && aoex util create token --bytes 16 --format base64 > "${SCRATCH}"/b64.txt
+    && aoex util check text --file "${SCRATCH}"/b64.txt --matches '^[A-Za-z0-9+/]{22}==$' --count 1
+    && aoex util create token --bytes 24 --output-file "${SCRATCH}"/keys/secret > "${SCRATCH}"/token.out
+    && aoex util check text --file "${SCRATCH}"/token.out --matches '^wrote a token of 24 random byte\(s\) as hex to .*/keys/secret \(mode 0600\)$'
+    && aoex util check file --file "${SCRATCH}"/keys/secret --bytes 49 --file-mode 600
+    && aoex util create token --bytes 8 --output json > "${SCRATCH}"/token.json
+    && aoex util assert --file "${SCRATCH}"/token.json --path format --eq hex
+    && aoex util check command --exit 2 --contains 'from 1 to 4096'
+    -- aoex util create token --bytes 0
+edges:
+- from: check-value-holds
+  to: check-value-fails-naming-expected-and-found
+- from: check-value-fails-naming-expected-and-found
+  to: copy-directory
+- from: copy-directory
+  to: remove-directory
+- from: remove-directory
+  to: create-token

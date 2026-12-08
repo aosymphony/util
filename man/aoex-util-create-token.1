@@ -1,0 +1,49 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH token 1  "token " 
+.SH NAME
+token \- Make a random token: N bytes from the system\*(Aqs random source
+.SH SYNOPSIS
+\fBtoken\fR <\fB\-\-bytes\fR> [\fB\-\-format\fR] [\fB\-\-output\-file\fR] [\fB\-\-output\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+Make a random token: N bytes from the system\*(Aqs random source.
+.PP
+What `openssl rand \-hex N` and `openssl rand \-base64 N` did: N random bytes (1 to 4096) from the operating system\*(Aqs source, written as hex (two digits a byte, the default), base64 (padded) or base64url (the URL\-safe alphabet, unpadded). Without `\-\-output\-file` the token is the output — one line, as `openssl rand` printed it (`\-\-output json`: `{"token": …}`); with it the token goes into the file (mode 0600, a newline at its end, the directories above it made; a file there is replaced) and one line says where, never the token. Exit 0 made, 1 the file could not be written, 2 the call is wrong (0 bytes, more than 4096).
+.SH OPTIONS
+.TP
+\fB\-\-bytes\fR \fI<TOKEN_BYTES>\fR
+How many random bytes (1 to 4096): 32 = a 256\-bit secret
+.TP
+\fB\-\-format\fR \fI<TOKEN_FORMAT>\fR [default: hex]
+hex (two digits a byte), base64 (the standard alphabet, padded) or base64url (the URL\-safe alphabet, unpadded)
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+hex
+.IP \(bu 2
+base64
+.IP \(bu 2
+base64url: base64 with the URL\-safe alphabet (`\-`, `_`), unpadded (RFC 4648 §5)
+.RE
+.TP
+\fB\-\-output\-file\fR \fI<OUTPUT_FILE>\fR [default: ]
+Write the token into this file (mode 0600, the directories above it made) instead of printing it; empty = print it
+.TP
+\fB\-\-output\fR \fI<OUTPUT>\fR [default: text]
+text for a person, json for a program
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+text
+.IP \(bu 2
+json
+.RE
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)

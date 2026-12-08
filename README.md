@@ -81,7 +81,11 @@ These verbs are what they use where a shell line used `echo >`, `cp`, `rm`, `mkd
 | `aoex util check file --file F (--exists [true\|false] \| --bytes N \| --min-bytes N \| --file-mode M \| --same-as F2 \| --sha256 H)` | every check named holds: it is there (a file, a directory, a link) or not, its size, its mode, another file's content, its digest | `test -e \| -f \| -d \| -s`, `stat`, `cmp`, `sha256sum` |
 | `aoex util check command [--exit N] [--contains T] -- aoex …` | runs the aoex command and compares its exit code (0 unless named) and what it printed; a card passes the command as `--command-line "aoex …"` | `rc=0; aoex … \|\| rc=$?; test "$rc" -eq N`, `! aoex …` |
 | `aoex util wait (--file F \| --port P [--host H] \| --url U) [--timeout S]` | ends the moment the file is there, the port takes a connection or the URL answers below status 400; looks every 100 ms; 60s unless named | `sleep N`, `until test -s F; do sleep 0.1; done` |
-| `aoex util fetch url --url U [--output-file F] [--expect-status N] [--timeout S]` | one GET, the body on stdout or in F; http:// with its own client, https:// through `curl` | `curl -sf U`, `curl -o F U` |
+| `aoex util fetch url --url U [--method M] [--header 'K: V'…] [--header-file F…] [--data T \| --data-file F \| --form K=V…] [--query K=V…] [--user U:P] [--tls-ca F] [--tls-cert F] [--tls-key F] [--http-version 1.1\|2] [--follow] [--headers-file F] [--print body\|status\|headers\|none] [--output-file F] [--expect-status N] [--timeout S]` | one request (GET; POST where a body is given), the body on stdout or in F, or what `--print` names; http:// with its own client, https:// through `curl` (headers and the user in a 0600 config file, never on its command line); `--print status` with no `--expect-status` ends 0 on any status | `curl -sf U`, `curl -o F U`, `curl -X M -H … -d …`, `curl -G --data-urlencode`, `curl -u`, `curl -D F`, `curl -L`, `curl -s -o /dev/null -w '%{http_code}'` |
+| `aoex util check value --value V (--eq X \| --ne X \| --gt N \| --ge N \| --lt N \| --le N \| --empty true\|false)` | every check named holds; `--eq`/`--ne` compare integers as numbers, else as text; the order checks compare numbers | `test "$a" = b`, `[ "$rc" -ne 0 ]`, `[ -n "$x" ]`, `[ -z "$x" ]` |
+| `aoex util copy directory --source A --target B` | copies a tree with modes, times and links as links; B not there = the copy, B a directory = the copy goes into it as B/A | `cp -r A B`, `cp -a A B` |
+| `aoex util remove directory --directory D [--dry-run]` | removes the tree (a file or link given: it); not there is no error; `/`, an empty value and the home directory are refused | `rm -rf D` |
+| `aoex util create token --bytes N [--format hex\|base64\|base64url] [--output-file F]` | N random bytes from the system's source, printed or written to F (mode 0600) | `openssl rand -hex N`, `openssl rand -base64 N` |
 
 Every one prints one line that says what it did (`show file` and `fetch url` print the content); `--output json` gives the same as one JSON object.
 The exit codes are the same for all of them.
@@ -93,8 +97,8 @@ The exit codes are the same for all of them.
 | 2 | the call is wrong: a parameter missing, two that exclude each other, no check named, a command that is no aoex command |
 
 `check command` runs aoex commands only: a scenario stays a list of aoex commands.
-`remove file` has its own dry run; `write file`, `copy file`, `create directory` and `fetch url` are previewed by the router's `--dry-run`; the checks, `show file` and `wait` are reads and run under a dry run.
-Their scenarios are `file-verbs`, `check-verbs` and `wait-fetch` (`specs/test/cli/wf`).
+`remove file` and `remove directory` have their own dry run; `write file`, `copy file`, `copy directory`, `create directory`, `create token` and `fetch url` are previewed by the router's `--dry-run`; the checks, `show file` and `wait` are reads and run under a dry run.
+Their scenarios are `file-verbs`, `check-verbs`, `wait-fetch`, `tree-value-token` and `fetch-requests` (`specs/test/cli/wf`).
 
 ## Why commands and not a sourced library
 

@@ -6,21 +6,36 @@ name: fetch url
 kind: atomic
 group: execute
 description: |-
-  GET a URL and print the answer's body, or write it to a file
+  Send one HTTP request and print the answer's body, its status or its headers
 runner: shell
 parameters:
   URL: {required: true}
 variables:
   WORKFLOW: 'wfen'  # wfen | queue — the workflow engine that runs this card
   WORKLOAD: 'wlen'  # wlen | slurm — the workload engine that places its work
-  URL: ''  # The URL to GET: http://HOST[:PORT]/PATH (https:// through curl, where it is installed)
-  OUTPUT_FILE: ''  # Write the answer's body into this file; empty = print it
-  EXPECT_STATUS: ''  # The status the answer must have (200, 404, 503); empty = any status from 200 to 299
+  URL: ''  # The URL: http://HOST[:PORT]/PATH (https:// through curl, where it is installed)
+  HTTP_METHOD: ''  # The request's method: GET, POST, PUT, DELETE, HEAD or PATCH; empty = GET, or POST where --data or --data-file is given (as `curl -d`)
+  HTTP_HEADER: ''  # A request header, `Name: value`; the flag again for another
+  HEADER_FILE: ''  # A file of request headers, one `Name: value` a line (`curl -H @F`): a secret header (a token) stays off the command line and is never printed; the flag again for another file
+  HTTP_VERSION: ''  # The HTTP version: 1.1 or 2 (`curl --http2`: over https:// it is negotiated by ALPN; http:// speaks 1.1 only, 2 is refused); empty = as the client chooses
+  HTTP_FORM: ''  # A form field `NAME=VALUE`, or `NAME@FILE` (the value read from the file): the body becomes `application/x-www-form-urlencoded`, every value URL-encoded (`curl --data-urlencode`); the flag again for another field
+  FOLLOW: 'false'  # true = follow a redirect (301, 302, 303, 307, 308) to where its Location points, at most 10 (`curl -L`); false = the answer is the redirect itself — true | false
+  HTTP_DATA: ''  # The request's body, as it is typed (no `@file`: --data-file)
+  DATA_FILE: ''  # The request's body from this file, byte for byte; `-` = what is piped in
+  HTTP_QUERY: ''  # A query parameter `NAME=VALUE`, its value URL-encoded and added to the URL (`curl -G --data-urlencode`); the flag again for another
+  HTTP_USER: ''  # Basic authentication, `USER:PASSWORD`; empty = none
+  TLS_CA: ''  # The CA certificate (PEM) an https:// server is checked against; empty = the system's
+  TLS_CERT: ''  # The client certificate (PEM) shown to an https:// server; empty = none
+  TLS_KEY: ''  # The client certificate's key (PEM); empty = none (or in --tls-cert)
+  HEADERS_FILE: ''  # Write the answer's status line and headers into this file (`curl -D`), whatever the status; empty = not written
+  HTTP_PRINT: 'body'  # What is printed: body (the default), status (the code alone), headers, none — body | status | headers | none
+  OUTPUT_FILE: ''  # Write the answer's body into this file; empty = as --print says
+  EXPECT_STATUS: ''  # The status the answer must have (200, 404, 503); empty = any status from 200 to 299 — with `--print status`, any status
   TIMEOUT: '30s'  # The longest the request may take — 30s, 2m; a bare number = seconds
   TIME_LIMIT: ''  # the step's time limit (90s, 30m, 2h); empty = none — wlen ends the step at it
   MEMORY_LIMIT: ''  # the step's memory limit (512MiB, 8GiB); empty = none
 tasks:
 - name: url
   command: >-
-    aoex util fetch url --url "${URL}" --output-file "${OUTPUT_FILE}" --expect-status "${EXPECT_STATUS}" --timeout "${TIMEOUT}"
+    aoex util fetch url --url "${URL}" --method "${HTTP_METHOD}" --header "${HTTP_HEADER}" --header-file "${HEADER_FILE}" --http-version "${HTTP_VERSION}" --form "${HTTP_FORM}" --follow "${FOLLOW}" --data "${HTTP_DATA}" --data-file "${DATA_FILE}" --query "${HTTP_QUERY}" --user "${HTTP_USER}" --tls-ca "${TLS_CA}" --tls-cert "${TLS_CERT}" --tls-key "${TLS_KEY}" --headers-file "${HEADERS_FILE}" --print "${HTTP_PRINT}" --output-file "${OUTPUT_FILE}" --expect-status "${EXPECT_STATUS}" --timeout "${TIMEOUT}"
   constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}

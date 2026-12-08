@@ -1,0 +1,95 @@
+# AO workflow — scenario: fetch-requests
+#
+# THE WHOLE SCENARIO (doctrine: ao-pkmg wf/pack-verify-unpack.yaml).
+# `aoex util fetch url` is what a scenario sent with `curl -X … -H … -d …`,
+# `curl -G --data-urlencode`, `curl -u`, `curl -D F`, `curl -L` and `curl -s
+# -o /dev/null -w '%{http_code}'`. Pinned here against a stand-in server on
+# a port of the scenario's own that answers every request with a JSON echo
+# of it (fixtures/fetch-requests/echo-http.py — the harness, not the
+# subject; its status is the `status` query parameter): the method named
+# and the POST a body implies, headers typed and from a file, the body typed,
+# from a file and from form fields, the query encoded, basic authentication,
+# the headers file, --print status / headers / none, a status that is no
+# 2xx (a failure, the status expected, a probe that only reports it),
+# --follow, and the wrong calls (exit 2).
+name: fetch-requests
+description: |-
+  Scenario: aoex util fetch url against an echoing stand-in — the method, headers (typed and from a file), the body (typed, from a file, form fields), the encoded query, basic authentication, the headers file, what --print prints, the status checks and redirects followed
+runner: shell
+variables:
+  SCRATCH: ''     # captured answers. Required.
+sandbox:
+  dirs: ['$WORK']
+tier: single
+# against a real HTTP server (python3's) on a real port: the client's own HTTP
+kinds: [integration]
+tasks:
+- name: requests-against-an-echoing-stand-in
+  command: >-
+    P=$(aoex util acquire port) || exit 1;
+    python3 "${FIXTURES}"/fetch-requests/echo-http.py "$P" > "${SCRATCH}"/server.log 2>&1 &
+    pid=$!;
+    U="http://127.0.0.1:$P";
+    aoex util wait --port "$P" --timeout 30s
+    && aoex util fetch url --url "$U/orders" --data '{"id":2301}' --header 'Content-Type: application/json' --header 'X-One: 1' > "${SCRATCH}"/post.json
+    && aoex util assert --file "${SCRATCH}"/post.json --path method --eq POST
+    && aoex util assert --file "${SCRATCH}"/post.json --path body --eq '{"id":2301}'
+    && aoex util assert --file "${SCRATCH}"/post.json --path headers.content-type --eq application/json
+    && aoex util assert --file "${SCRATCH}"/post.json --path headers.x-one --eq 1
+    && aoex util write file --file "${SCRATCH}"/token.hdr --text 'X-Vault-Token: s.stand-in' --file-mode 600
+    && aoex util fetch url --url "$U/secret" --method GET --header-file "${SCRATCH}"/token.hdr --user 'alice:pw' > "${SCRATCH}"/get.json
+    && aoex util assert --file "${SCRATCH}"/get.json --path headers.x-vault-token --eq s.stand-in
+    && aoex util assert --file "${SCRATCH}"/get.json --path headers.authorization --eq 'Basic YWxpY2U6cHc='
+    && aoex util write file --file "${SCRATCH}"/payload.txt --text 'from a file'
+    && aoex util fetch url --url "$U/k" --method PUT --data-file "${SCRATCH}"/payload.txt --output-file "${SCRATCH}"/put.json > "${SCRATCH}"/put.out
+    && aoex util check text --file "${SCRATCH}"/put.out --matches '^fetched http://127.0.0.1:[0-9]+/k: status 200, [0-9]+ byte\(s\) written to .*/put.json$'
+    && aoex util assert --file "${SCRATCH}"/put.json --path method --eq PUT
+    && aoex util assert --file "${SCRATCH}"/put.json --path body --eq $'from a file\n'
+    && aoex util show file --file "${SCRATCH}"/payload.txt | aoex util fetch url --url "$U/p" --method PATCH --data-file - > "${SCRATCH}"/patch.json
+    && aoex util assert --file "${SCRATCH}"/patch.json --path method --eq PATCH
+    && aoex util fetch url --url "$U/search" --query 'q=a b&c' --query n=1 > "${SCRATCH}"/query.json
+    && aoex util assert --file "${SCRATCH}"/query.json --path path --eq '/search?q=a%20b%26c&n=1'
+    && aoex util fetch url --url "$U/login" --form user=alice --form 'note@'"${SCRATCH}"/payload.txt > "${SCRATCH}"/form.json
+    && aoex util assert --file "${SCRATCH}"/form.json --path body --eq 'user=alice&note=from%20a%20file%0A'
+    && aoex util assert --file "${SCRATCH}"/form.json --path headers.content-type --eq application/x-www-form-urlencoded
+    && aoex util fetch url --url "$U/gone" --method DELETE --print none --headers-file "${SCRATCH}"/head.txt > "${SCRATCH}"/none.out
+    && aoex util check file --file "${SCRATCH}"/none.out --bytes 0
+    && aoex util check text --file "${SCRATCH}"/head.txt --matches '^HTTP/1.[01] 200' --count 1
+    && aoex util check text --file "${SCRATCH}"/head.txt --contains 'X-Stand-In: echo' --count 1
+    && aoex util fetch url --url "$U/h" --method HEAD --print headers > "${SCRATCH}"/headers.out
+    && aoex util check text --file "${SCRATCH}"/headers.out --contains 'Content-Type: application/json' --count 1
+    && aoex util fetch url --url "$U/x?status=503" --print status > "${SCRATCH}"/status.out
+    && aoex util check text --file "${SCRATCH}"/status.out --matches '^503$' --count 1
+    && aoex util check command --exit 1 --contains 'expected status 200, found status 503'
+    -- aoex util fetch url --url "$U/x?status=503" --print status --expect-status 200
+    && aoex util check command --exit 1 --contains 'expected a status from 200 to 299, found status 404'
+    -- aoex util fetch url --url "$U/x?status=404"
+    && aoex util check command --exit 0
+    -- aoex util fetch url --url "$U/x?status=404" --expect-status 404
+    && aoex util check command --exit 2 --contains 'GET, POST, PUT, DELETE, HEAD or PATCH'
+    -- aoex util fetch url --url "$U/" --method FETCH
+    && aoex util check command --exit 2 --contains 'not a header'
+    -- aoex util fetch url --url "$U/" --header 'no colon'
+    && aoex util check command --exit 2 --contains 'exclude each other'
+    -- aoex util fetch url --url "$U/" --data a --form b=c
+    && aoex util check command --exit 2 --contains 'USER:PASSWORD'
+    -- aoex util fetch url --url "$U/" --user alice
+    && aoex util check command --exit 2 --contains 'HTTP/1.1 only'
+    -- aoex util fetch url --url "$U/" --http-version 2;
+    rc=$?; kill "$pid"; aoex util check value --value "$rc" --eq 0
+- name: redirects-followed-when-asked
+  command: >-
+    P=$(aoex util acquire port) || exit 1;
+    aoex util create directory --directory "${SCRATCH}"/www/new;
+    aoex util write file --file "${SCRATCH}"/www/new/index.html --text 'moved here';
+    python3 -m http.server "$P" --bind 127.0.0.1 --directory "${SCRATCH}"/www > "${SCRATCH}"/server2.log 2>&1 &
+    pid=$!;
+    aoex util wait --port "$P" --timeout 30s
+    && aoex util fetch url --url "http://127.0.0.1:$P/new" --print status > "${SCRATCH}"/redirect.out
+    && aoex util check text --file "${SCRATCH}"/redirect.out --matches '^301$' --count 1
+    && aoex util fetch url --url "http://127.0.0.1:$P/new" --follow > "${SCRATCH}"/followed.out
+    && aoex util check text --file "${SCRATCH}"/followed.out --contains 'moved here' --count 1;
+    rc=$?; kill "$pid"; aoex util check value --value "$rc" --eq 0
+edges:
+- from: requests-against-an-echoing-stand-in
+  to: redirects-followed-when-asked

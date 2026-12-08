@@ -13,10 +13,10 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 
 | suite | where | tests |
 |---|---|---|
-| CLI scenarios | `specs/test/cli/scenarios.tab` | 11 cases in 11 scenario files |
+| CLI scenarios | `specs/test/cli/scenarios.tab` | 13 cases in 13 scenario files |
 | CLI scenarios, tier journey | `specs/test/cli/scenarios.tab` | 1 |
-| CLI scenarios, tier single | `specs/test/cli/scenarios.tab` | 10 |
-| unit tests | `#[test]` in the crates' `src/` | 37 |
+| CLI scenarios, tier single | `specs/test/cli/scenarios.tab` | 12 |
+| unit tests | `#[test]` in the crates' `src/` | 44 |
 | integration tests | `#[test]` in the crates' `tests/` | 1 |
 | test plan | `specs/test/plan.yaml` | 1 plans, 0 test policies |
 
@@ -24,11 +24,11 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 
 | crate | unit | integration | ignored |
 |---|---|---|---|
-| `ao-util-cli` | 37 | 1 | 0 |
+| `ao-util-cli` | 44 | 1 | 0 |
 
 ## 2. The commands and their tests
 
-27 commands; 25 have every test kind their class requires.
+31 commands; 28 have every test kind their class requires.
 One row per command and test: the kind, the test, what it proves.
 A scenario with cases names them; `exit` in the check column means only the exit code is checked, `asserted` that the outcome is.
 `<family>:<scenario>` is a scenario of another family that calls the command.
@@ -37,6 +37,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | command | kind | test | check | what it proves |
 |---|---|---|---|---|
 | `acquire port` | cli | `acquire-port` | asserted | aoex util acquire port — distinct free ports below the kernel's ephemeral range, claimed (a second call gets others), bindable by the program meant to listen |
+| `acquire port` | cli | `fetch-requests` | asserted | aoex util fetch url against an echoing stand-in — the method, headers (typed and from a file), the body (typed, from a file, form fields), the encoded query, basic authentication, the headers file, what --print prints,… |
 | `acquire port` | cli | `wait-fetch` | asserted | aoex util wait and fetch url against a stand-in web server — wait ends when the file, the port or the URL is there and fails at its timeout saying what it waited for |
 | `acquire port` | cli | `disc:export-moni-watch` (export-moni-watch) | asserted | aoex disc export moni feeds moni — check derive turns the register's tcp-labelled services into checks of their own address and port, check run probes them: the listening one ok, the closed one a problem. |
 | `acquire port` | cli | `disc:fileserver` (fileserver) | asserted | file servers and network filesystems — the client and server extractors over fixtures, server-side metadata over a real sshd (posix), a recorded PowerShell answer (windows) and a OneFS API stand-in (powerscale). |
@@ -59,6 +60,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `acquire port` | unit | `ao-util-cli` `the_ports_lie_below_the_ephemeral_range_are_distinct_and_claimed` | test | the ports lie below the ephemeral range are distinct and claimed |
 | `acquire port` | unit | `ao-util-cli` `a_claimed_or_bound_port_is_skipped_and_an_expired_claim_is_taken_over` | test | a claimed or bound port is skipped and an expired claim is taken over |
 | `acquire port` | unit | `ao-util-cli` `udp_ports_are_probed_as_udp` | test | udp ports are probed as udp |
+| `acquire port` | integration | `fetch-requests` | asserted | aoex util fetch url against an echoing stand-in — the method, headers (typed and from a file), the body (typed, from a file, form fields), the encoded query, basic authentication, the headers file, what --print prints,… |
 | `acquire port` | integration | `wait-fetch` | asserted | aoex util wait and fetch url against a stand-in web server — wait ends when the file, the port or the URL is there and fails at its timeout saying what it waited for |
 | `acquire port` | integration | `disc:export-moni-watch` (export-moni-watch) | asserted | aoex disc export moni feeds moni — check derive turns the register's tcp-labelled services into checks of their own address and port, check run probes them: the listening one ok, the closed one a problem. |
 | `acquire port` | integration | `disc:fileserver` (fileserver) | asserted | file servers and network filesystems — the client and server extractors over fixtures, server-side metadata over a real sshd (posix), a recorded PowerShell answer (windows) and a OneFS API stand-in (powerscale). |
@@ -92,10 +94,12 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | cli | `assert` | asserted | the fleet's JSON assertion tool pins its own contract — paths, comparisons, stdin, and the failure shape. |
 | `assert` | cli | `chain-check` | exit | testdata chain packs the fixture tree as a chain (pkmg reports its full package) |
 | `assert` | cli | `check-verbs` | exit | aoex util check text, check file and check command — every check holds on a matching fixture (exit 0), fails naming what was expected and what was found (exit 1), and is refused when the call names no check or no aoex c… |
+| `assert` | cli | `fetch-requests` | exit | aoex util fetch url against an echoing stand-in — the method, headers (typed and from a file), the body (typed, from a file, form fields), the encoded query, basic authentication, the headers file, what --print prints,… |
 | `assert` | cli | `file-verbs` | exit | aoex util write file, copy file, create directory, show file and remove file — each effect read back (content, size, mode, presence), the one-line result and the JSON form, and each refusal with its exit code (2 the cal… |
 | `assert` | cli | `standins` | exit | the stand-ins prvd-snap (create two snapshots, snapdiff names the added, changed and deleted file, release removes one) and prvd-sbatch (array tasks 0..2 and a single job run, a failing script exits 1). |
 | `assert` | cli | `testdata-parallel-stress` | exit | six test data trees generated concurrently with --jobs 8 from one seed are identical to a --jobs 1 tree |
 | `assert` | cli | `testdata` | exit | the test data command — generate, the five change steps in parallel, report, mark, a second round, reset |
+| `assert` | cli | `tree-value-token` | exit | aoex util check value, copy directory, remove directory and create token — each effect read back (content, mode, presence, length), the one-line result and the JSON form, and each refusal with its exit code (2 the call… |
 | `assert` | cli | `wait-fetch` | exit | aoex util wait and fetch url against a stand-in web server — wait ends when the file, the port or the URL is there and fails at its timeout saying what it waited for |
 | `assert` | unit | `ao-util-cli` `dotted_path_falls_back_to_a_literal_dotted_key` | test | dotted path falls back to a literal dotted key |
 | `assert` | unit | `ao-util-cli` `nested_path_wins_over_a_literal_dotted_key` | test | nested path wins over a literal dotted key |
@@ -103,7 +107,9 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | unit | `ao-util-cli` `scalars_render_as_a_caller_would_type_them` | test | scalars render as a caller would type them |
 | `assert` | unit | `ao-util-cli` `exists_distinguishes_absent_from_present_and_null` | test | exists distinguishes absent from present and null |
 | `assert` | integration | `chain-check` | exit | testdata chain packs the fixture tree as a chain (pkmg reports its full package) |
+| `assert` | integration | `fetch-requests` | exit | aoex util fetch url against an echoing stand-in — the method, headers (typed and from a file), the body (typed, from a file, form fields), the encoded query, basic authentication, the headers file, what --print prints,… |
 | `assert` | integration | `wait-fetch` | exit | aoex util wait and fetch url against a stand-in web server — wait ends when the file, the port or the URL is there and fails at its timeout saying what it waited for |
+| `assert` | integration | `cert:make-pki` (make-pki) | exit | aoex cert create key, certificate and csr make a CA, a server and a client certificate and an ssh key |
 | `assert` | integration | `crwl:bounded-crawl` (bounded-crawl) | exit | pack's crawl spilling 1 000-row runs writes the same files-meta and rows as one held run |
 | `assert` | integration | `disc:asset-lifecycle` (asset-lifecycle) | exit | asset register CRUD — idempotent apply, sorted/filtered list, path-separator identifiers, structured 404/422. |
 | `assert` | integration | `disc:asset-prune` (asset-prune) | exit | discovered-asset lifecycle — a complete run that loses an asset makes it gone (out of moni's export), then retired (hidden from list), then pruned |
@@ -284,6 +290,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | integration | `prot:vault-airgap` (vault-airgap) | exit | air-gapped vault — sync windows (attach, copy, offline verify, detach), the vault closed between them, a failed window still closed. |
 | `assert` | integration | `prot:verify-recovery-one-package` (verify-recovery-one-package) | exit | `verify recovery --package-id 2` verifies package 2 alone — it passes with package 1 damaged, where `--package-id 1` and the whole chain fail |
 | `assert` | integration | `prot:vm-coverage-standin` (vm-coverage-standin) | exit | Scenario (a stand-in for vvft): aoex prot check vms names every service VM without protection and fails CI |
+| `assert` | integration | `snap:snapshot-holds` (snapshot-holds) | exit | zfs hold / rbd protect on a snapshot a package references — hold, holds, release refused, unhold, unhold --release. |
 | `assert` | integration | `trfm:lift-lower-roundtrip` (lift-lower-roundtrip) | exit | grafana → IR → perses and grafana → IR → grafana — the PromQL query and the title survive both lowers. |
 | `assert` | integration | `trfm:scheduler-conversion` (scheduler-conversion) | exit | Control-M classic XML + DEFCAL + Automic CALE → IR + wfen calendar/resource define files → defined in wfen |
 | `assert` | integration | `uasm:facets-and-gaps` (facets-and-gaps) | exit | facets written by key=value and by JSON, merged with their evidence |
@@ -354,6 +361,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | integration | `emit:live-jenkins` | live-unverified | emit into a live Jenkins — dry run creates nothing |
 | `assert` | integration | `emit:live-kestra` | live-unverified | emit into a live Kestra — dry run deploys nothing |
 | `assert` | integration | `emit:write-live-target` | live-unverified | live-target vendor dispatch — wired transport claim, wiring_pending shape, list, config/object-type guards. |
+| `assert` | integration | `extr:extract-live-libvirt` | live-unverified | live libvirt guest → snapshot + copy + commit → pkmg stream → pack → verify → unpack, disk compared. |
 | `assert` | integration | `iclc:providers-live` | live-unverified | ICLC against a real Pulp (sync an rpm repository with an advisory, publish, promote, serve |
 | `assert` | integration | `mftr:ftps-live` | live-unverified | transfer send/list/recv ftps against a real FTPS server (vsftpd) — round trip byte-identical, send and recv resume (REST), wrong password refused by name |
 | `assert` | integration | `mftr:vault-transit-live` | live-unverified | transfer encrypt/decrypt with the data key wrapped by Vault/OpenBao Transit (vault-transit:KEY) — sealed and opened byte-identical |
@@ -373,54 +381,183 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | integration, failure | `prot:backup-restore-proxmox-live` | live-unverified | a Proxmox VE guest backed up twice into its chain (a full, then --mode auto), the chain verified, its head restored by Proxmox VE under a free vmid, a second restore onto that vmid refused — against a real cluster. |
 | `assert` | integration | `prot:recover-db-live` | live-unverified | aoex prot recover db against a live Oracle database and its real RMAN — the dry run calls nothing |
 | `assert` | integration, failure | `prot:recover-fs-live` | live-unverified | recover --type fs with the real e2fsck on a real ext4 image — clean |
+| `assert` | integration | `prot:restore-db-live-search` | live-unverified | Elasticsearch / OpenSearch — a snapshot repository packed, verified, the index deleted, then prot restore (a db target, _snapshot/_restore) into a fresh instance, the documents compared. |
 | `assert` | integration | `prot:restore-db-live` | live-unverified | database full + log deltas through extr / pkmg pack, then prot restore (a db target) to a package and to a point in time into a fresh instance, the content compared (PostgreSQL WAL, MariaDB binlog). |
 | `assert` | integration | `prot:restore-drill-isolated` | live-unverified | `restore drill` with the isolated check (podman, no network, read-only) and the malware scan, timed against an RTO. |
 | `assert` | integration, failure | `prot:restore-drill-sandbox` | live-unverified | aoex prot restore drill sandbox in a real podman container (no network, read-only) — a passing check is recorded and reported, a write into the restored tree and a failing check fail the stage, an unknown runtime is ref… |
 | `assert` | integration | `prot:restore-s3-point-in-time-live` | live-unverified | a directory backed up in full and incrementally into a chain in an S3 bucket (rootless RustFS), then prot restore at the instant between the backups (as-of= resolved on the S3 chain: the full's tree), at the head (the c… |
 | `assert` | integration | `prot:restore-scan` | live-unverified | malware scan before restore — EICAR refused, quarantined, a clean selection placed |
 | `assert` | integration, failure | `prot:scan-malware` | live-unverified | aoex prot scan malware against the host's ClamAV with the EICAR test file — a clean tree is clean and placed |
+| `assert` | integration | `vcft:jail-live` | live-unverified | kinds: integration needs: a FreeBSD host reached by ssh with a configured jail — AO_VCFT_JAIL_LIVE=1, AO_VCFT_JAIL_TARGET (jail://<[user@]host>), AO_VCFT_JAIL_SSH_CONFIG, AO_VCFT_JAIL_NAME (fixtures/live/bsd-lab.sh up)… |
 | `change testdata` | cli | `chain-check` | exit | testdata chain packs the fixture tree as a chain (pkmg reports its full package) |
 | `change testdata` | cli | `testdata` | exit | the test data command — generate, the five change steps in parallel, report, mark, a second round, reset |
 | `change testdata` | unit | `ao-util-cli` `testdata_subcommands_parse_without_the_layout` | test | testdata subcommands parse without the layout |
 | `change testdata` | integration | `chain-check` | exit | testdata chain packs the fixture tree as a chain (pkmg reports its full package) |
 | `check command` | cli | `check-verbs` | asserted | aoex util check text, check file and check command — every check holds on a matching fixture (exit 0), fails naming what was expected and what was found (exit 1), and is refused when the call names no check or no aoex c… |
+| `check command` | cli | `fetch-requests` | asserted | aoex util fetch url against an echoing stand-in — the method, headers (typed and from a file), the body (typed, from a file, form fields), the encoded query, basic authentication, the headers file, what --print prints,… |
 | `check command` | cli | `file-verbs` | exit | aoex util write file, copy file, create directory, show file and remove file — each effect read back (content, size, mode, presence), the one-line result and the JSON form, and each refusal with its exit code (2 the cal… |
+| `check command` | cli | `tree-value-token` | exit | aoex util check value, copy directory, remove directory and create token — each effect read back (content, mode, presence, length), the one-line result and the JSON form, and each refusal with its exit code (2 the call… |
 | `check command` | cli | `wait-fetch` | asserted | aoex util wait and fetch url against a stand-in web server — wait ends when the file, the port or the URL is there and fails at its timeout saying what it waited for |
+| `check command` | cli | `wlen:health-contract` (health-contract) | asserted | the worklist coordinator's health contract — live, ready (the items read over the coordinator's own protocol) and the full answer in application/health+json |
 | `check command` | unit | `ao-util-cli` `check_command_compares_the_exit_code_and_the_output_of_an_aoex_command` | test | check command compares the exit code and the output of an aoex command |
+| `check command` | integration | `fetch-requests` | asserted | aoex util fetch url against an echoing stand-in — the method, headers (typed and from a file), the body (typed, from a file, form fields), the encoded query, basic authentication, the headers file, what --print prints,… |
 | `check command` | integration | `wait-fetch` | asserted | aoex util wait and fetch url against a stand-in web server — wait ends when the file, the port or the URL is there and fails at its timeout saying what it waited for |
+| `check command` | integration | `cert:make-pki` (make-pki) | exit | aoex cert create key, certificate and csr make a CA, a server and a client certificate and an ssh key |
+| `check command` | integration | `disc:sweep-cards` (sweep-cards) | exit | the discover-cloud-aws and discover-datacenter cards run by the engine — refused without their musts |
+| `check command` | integration | `obsv:ingest-tls` (ingest-tls) | exit | ingest serve --tls-listen takes a sender with a certificate of the client CA (collect --to https://… --tls-cert) and no other, has no read route |
+| `check command` | integration | `snap:snapshot-holds` (snapshot-holds) | exit | zfs hold / rbd protect on a snapshot a package references — hold, holds, release refused, unhold, unhold --release. |
+| `check command` | integration | `wlen:health-contract` (health-contract) | asserted | the worklist coordinator's health contract — live, ready (the items read over the coordinator's own protocol) and the full answer in application/health+json |
 | `check command` | integration | `wlen:show-output` (show-output) | exit | aoex wlen show output prints a detached job's log — whole, its last lines (--tail), its first lines (--lines) |
+| `check command` | failure | `obsv:ingest-tls` (ingest-tls) | exit | ingest serve --tls-listen takes a sender with a certificate of the client CA (collect --to https://… --tls-cert) and no other, has no read route |
 | `check file` | cli | `check-verbs` | asserted | aoex util check text, check file and check command — every check holds on a matching fixture (exit 0), fails naming what was expected and what was found (exit 1), and is refused when the call names no check or no aoex c… |
+| `check file` | cli | `fetch-requests` | exit | aoex util fetch url against an echoing stand-in — the method, headers (typed and from a file), the body (typed, from a file, form fields), the encoded query, basic authentication, the headers file, what --print prints,… |
 | `check file` | cli | `file-verbs` | exit | aoex util write file, copy file, create directory, show file and remove file — each effect read back (content, size, mode, presence), the one-line result and the JSON form, and each refusal with its exit code (2 the cal… |
+| `check file` | cli | `tree-value-token` | asserted | aoex util check value, copy directory, remove directory and create token — each effect read back (content, mode, presence, length), the one-line result and the JSON form, and each refusal with its exit code (2 the call… |
 | `check file` | cli | `wait-fetch` | exit | aoex util wait and fetch url against a stand-in web server — wait ends when the file, the port or the URL is there and fails at its timeout saying what it waited for |
 | `check file` | unit | `ao-util-cli` `check_file_checks_presence_size_mode_content_and_digest` | test | check file checks presence size mode content and digest |
+| `check file` | integration | `fetch-requests` | exit | aoex util fetch url against an echoing stand-in — the method, headers (typed and from a file), the body (typed, from a file, form fields), the encoded query, basic authentication, the headers file, what --print prints,… |
 | `check file` | integration | `wait-fetch` | exit | aoex util wait and fetch url against a stand-in web server — wait ends when the file, the port or the URL is there and fails at its timeout saying what it waited for |
+| `check file` | integration | `cert:make-pki` (make-pki) | exit | aoex cert create key, certificate and csr make a CA, a server and a client certificate and an ssh key |
 | `check file` | integration | `wlen:show-output` (show-output) | exit | aoex wlen show output prints a detached job's log — whole, its last lines (--tail), its first lines (--lines) |
+| `check file` | integration | `prot:restore-db-live-search` | live-unverified | Elasticsearch / OpenSearch — a snapshot repository packed, verified, the index deleted, then prot restore (a db target, _snapshot/_restore) into a fresh instance, the documents compared. |
 | `check testdata` | cli | `chain-check` | asserted | testdata chain packs the fixture tree as a chain (pkmg reports its full package) |
 | `check testdata` | unit | `ao-util-cli` `check_reads_the_recorded_diff_from_the_package_report` | test | check reads the recorded diff from the package report |
 | `check testdata` | unit | `ao-util-cli` `check_says_why_when_the_report_cannot_run` | test | check says why when the report cannot run |
 | `check testdata` | integration | `chain-check` | asserted | testdata chain packs the fixture tree as a chain (pkmg reports its full package) |
 | `check testdata` | integration | `ao-util-cli` `under_the_latch_a_change_is_reported_and_a_read_runs` | test | under the latch a change is reported and a read runs |
 | `check text` | cli | `check-verbs` | asserted | aoex util check text, check file and check command — every check holds on a matching fixture (exit 0), fails naming what was expected and what was found (exit 1), and is refused when the call names no check or no aoex c… |
+| `check text` | cli | `fetch-requests` | asserted | aoex util fetch url against an echoing stand-in — the method, headers (typed and from a file), the body (typed, from a file, form fields), the encoded query, basic authentication, the headers file, what --print prints,… |
 | `check text` | cli | `file-verbs` | exit | aoex util write file, copy file, create directory, show file and remove file — each effect read back (content, size, mode, presence), the one-line result and the JSON form, and each refusal with its exit code (2 the cal… |
+| `check text` | cli | `tree-value-token` | exit | aoex util check value, copy directory, remove directory and create token — each effect read back (content, mode, presence, length), the one-line result and the JSON form, and each refusal with its exit code (2 the call… |
 | `check text` | cli | `wait-fetch` | exit | aoex util wait and fetch url against a stand-in web server — wait ends when the file, the port or the URL is there and fails at its timeout saying what it waited for |
 | `check text` | cli | `wlen:show-output` (show-output) | asserted | aoex wlen show output prints a detached job's log — whole, its last lines (--tail), its first lines (--lines) |
 | `check text` | unit | `ao-util-cli` `check_text_finds_counts_and_says_what_differed` | test | check text finds counts and says what differed |
+| `check text` | unit | `ao-util-cli` `check_value_compares_as_text_or_as_numbers_and_says_what_differed` | test | check value compares as text or as numbers and says what differed |
+| `check text` | integration | `fetch-requests` | asserted | aoex util fetch url against an echoing stand-in — the method, headers (typed and from a file), the body (typed, from a file, form fields), the encoded query, basic authentication, the headers file, what --print prints,… |
 | `check text` | integration | `wait-fetch` | exit | aoex util wait and fetch url against a stand-in web server — wait ends when the file, the port or the URL is there and fails at its timeout saying what it waited for |
+| `check text` | integration | `bnch:bench-rest` (bench-rest) | exit | aoex bnch serve on a free port — the benchmarks' routes: the listing, a spec, the history by release, a dry run by default and a small local run (202 + Location, followed to succeeded), a record of the body's values, th… |
+| `check text` | integration | `cert:make-pki` (make-pki) | exit | aoex cert create key, certificate and csr make a CA, a server and a client certificate and an ssh key |
+| `check text` | integration | `fgui:daemon-surfaces` (daemon-surfaces) | exit | aoex-fgui surface contract — chains family-gating, must options (required), card product ownership |
+| `check text` | integration | `hlth:serve-agent` (serve-agent) | exit | hlth serve — the agent answers /health/ready after its first pass, /health/live, /healthz, /health (health+json), /health/merged and /health/model |
+| `check text` | integration | `hlth:serve-concurrent` (serve-concurrent) | exit | hlth serve under load — 400 parallel GETs across the five answers while passes run every second all answer with a status word |
+| `check text` | integration | `migr:automic-health-contract` (automic-health-contract) | exit | aoex migr automic serve's health contract — live, ready (a ping through the runner's socket) and the full answer in application/health+json |
+| `check text` | integration | `obsv:forecasts` (forecasts) | exit | Scenario (a stand-in for GreptimeDB): report forecasts says when a growing disk is full and says unknown for a new one |
+| `check text` | integration | `wfen:health-contract` (health-contract) | exit | the workflow daemon's health contract — live, ready and the full answer in application/health+json, and readiness failing with 503 and the reason when a queue cannot be read |
+| `check text` | integration | `wlen:health-contract` (health-contract) | exit | the worklist coordinator's health contract — live, ready (the items read over the coordinator's own protocol) and the full answer in application/health+json |
 | `check text` | integration | `wlen:show-output` (show-output) | asserted | aoex wlen show output prints a detached job's log — whole, its last lines (--tail), its first lines (--lines) |
+| `check text` | stress | `hlth:serve-concurrent` (serve-concurrent) | exit | hlth serve under load — 400 parallel GETs across the five answers while passes run every second all answer with a status word |
+| `check text` | integration | `emit:live-gitlab` | live-unverified | emit into a live GitLab CE — dry run commits nothing |
+| `check text` | integration | `emit:live-jenkins` | live-unverified | emit into a live Jenkins — dry run creates nothing |
+| `check text` | integration | `emit:live-kestra` | live-unverified | emit into a live Kestra — dry run deploys nothing |
+| `check value` | cli | `fetch-requests` | exit | aoex util fetch url against an echoing stand-in — the method, headers (typed and from a file), the body (typed, from a file, form fields), the encoded query, basic authentication, the headers file, what --print prints,… |
+| `check value` | cli | `tree-value-token` | asserted | aoex util check value, copy directory, remove directory and create token — each effect read back (content, mode, presence, length), the one-line result and the JSON form, and each refusal with its exit code (2 the call… |
+| `check value` | unit | `ao-util-cli` `fetch_url_reads_the_status_and_the_body_by_length_and_chunked` | test | fetch url reads the status and the body by length and chunked |
+| `check value` | unit | `ao-util-cli` `check_value_compares_as_text_or_as_numbers_and_says_what_differed` | test | check value compares as text or as numbers and says what differed |
+| `check value` | integration | `fetch-requests` | exit | aoex util fetch url against an echoing stand-in — the method, headers (typed and from a file), the body (typed, from a file, form fields), the encoded query, basic authentication, the headers file, what --print prints,… |
+| `check value` | integration | `work:serve-api` (serve-api) | exit | serve refuses a wrong --listen |
+| `copy directory` | cli | `tree-value-token` | asserted | aoex util check value, copy directory, remove directory and create token — each effect read back (content, mode, presence, length), the one-line result and the JSON form, and each refusal with its exit code (2 the call… |
+| `copy directory` | unit | `ao-util-cli` `copy_directory_copies_the_tree_with_modes_times_and_links_as_cp_r_does` | test | copy directory copies the tree with modes times and links as cp r does |
 | `copy file` | cli | `check-verbs` | exit | aoex util check text, check file and check command — every check holds on a matching fixture (exit 0), fails naming what was expected and what was found (exit 1), and is refused when the call names no check or no aoex c… |
 | `copy file` | cli | `file-verbs` | asserted | aoex util write file, copy file, create directory, show file and remove file — each effect read back (content, size, mode, presence), the one-line result and the JSON form, and each refusal with its exit code (2 the cal… |
+| `copy file` | cli | `tree-value-token` | exit | aoex util check value, copy directory, remove directory and create token — each effect read back (content, mode, presence, length), the one-line result and the JSON form, and each refusal with its exit code (2 the call… |
 | `copy file` | unit | `ao-util-cli` `copy_file_copies_to_a_name_or_into_a_directory_and_refuses_a_tree` | test | copy file copies to a name or into a directory and refuses a tree |
+| `copy file` | integration | `vift:built-commands` (built-commands) | exit | vift docs (the list, one document, an unknown one refused), config (defaults and a value from the environment), check (the self-test), members (installed or not, by the estate), search and capacity over a VM and a conta… |
 | `create directory` | cli | `file-verbs` | asserted | aoex util write file, copy file, create directory, show file and remove file — each effect read back (content, size, mode, presence), the one-line result and the JSON form, and each refusal with its exit code (2 the cal… |
+| `create directory` | cli | `tree-value-token` | exit | aoex util check value, copy directory, remove directory and create token — each effect read back (content, mode, presence, length), the one-line result and the JSON form, and each refusal with its exit code (2 the call… |
 | `create directory` | unit | `ao-util-cli` `create_directory_makes_the_path_once_and_refuses_a_file_in_its_place` | test | create directory makes the path once and refuses a file in its place |
+| `create directory` | integration | `moni:forwarding-standin` (forwarding-standin) | exit | Forwarding against a host: a container that stands in for a monitored Linux host (systemd, sshd, rsyslog with its TLS driver, systemd-journal-upload |
+| `create directory` | integration | `obsv:ingest-tls` (ingest-tls) | exit | ingest serve --tls-listen takes a sender with a certificate of the client CA (collect --to https://… --tls-cert) and no other, has no read route |
+| `create directory` | integration | `vift:built-commands` (built-commands) | exit | vift docs (the list, one document, an unknown one refused), config (defaults and a value from the environment), check (the self-test), members (installed or not, by the estate), search and capacity over a VM and a conta… |
+| `create directory` | failure | `moni:forwarding-standin` (forwarding-standin) | exit | Forwarding against a host: a container that stands in for a monitored Linux host (systemd, sshd, rsyslog with its TLS driver, systemd-journal-upload |
+| `create directory` | failure | `obsv:ingest-tls` (ingest-tls) | exit | ingest serve --tls-listen takes a sender with a certificate of the client CA (collect --to https://… --tls-cert) and no other, has no read route |
+| `create token` | cli | `tree-value-token` | asserted | aoex util check value, copy directory, remove directory and create token — each effect read back (content, mode, presence, length), the one-line result and the JSON form, and each refusal with its exit code (2 the call… |
+| `create token` | unit | `ao-util-cli` `create_token_prints_or_writes_n_random_bytes_as_hex_or_base64` | test | create token prints or writes n random bytes as hex or base64 |
+| `create token` | integration | `safe:secrets-inventory` (secrets-inventory) | exit | list secrets (the inventory) — every kind, ok · too open · missing · dangling reference · not checked · root-held, a 0000 key listed unopened, the filters, no value in an answer, nothing written. |
 | `edit testdata` | cli | `testdata` | asserted | the test data command — generate, the five change steps in parallel, report, mark, a second round, reset |
 | `edit testdata` | unit | `ao-util-cli` `testdata_edit_and_steps_reach_the_generator` | test | testdata edit and steps reach the generator |
 | `edit testdata` | integration | `migr:fs-migration` (fs-migration) | exit | initial, delta and cutover of one fs migration (pack → unpack → verify through its chain), deletions and renames reaching the target |
 | `edit testdata` | integration | `pkmg:chain-on-tape` (chain-on-tape) | exit | a chain on tape — pack full + delta into an LTFS-like path (a plain directory) and into an emulated tape://library/pool, unpack and verify each (0 mismatches) |
 | `edit testdata` | integration | `pkmg:encryption` (encryption) | exit | encrypted packages — every length 1..10 and every file type round-trip |
 | `edit testdata` | integration | `prot:backup-chain-length` (backup-chain-1, backup-chain-2, backup-chain-3, … (10 cases)) | exit | a chain of N packages (N = 1…10) from the every-type tree, one generator step per delta backup |
+| `fetch url` | cli | `fetch-requests` | asserted | aoex util fetch url against an echoing stand-in — the method, headers (typed and from a file), the body (typed, from a file, form fields), the encoded query, basic authentication, the headers file, what --print prints,… |
 | `fetch url` | cli | `wait-fetch` | asserted | aoex util wait and fetch url against a stand-in web server — wait ends when the file, the port or the URL is there and fails at its timeout saying what it waited for |
+| `fetch url` | cli | `arti:token-read` (token-read) | asserted | kinds: integration, failure A repository reads by token unless it says otherwise: the daemon refuses an anonymous read (401, the Basic challenge), serves the file to a read token as HTTP Basic (user `token`, the account… |
+| `fetch url` | cli | `arti:serve-images` (serve-images) | asserted | kinds: integration The registry daemon on a free loopback port, against an HTTP client (aoex util fetch url): a generic file and the Cargo index are read with a token (refused without one), an OCI image is pushed with a… |
+| `fetch url` | cli | `arti:serve-parallel-clients` (serve-parallel-clients) | asserted | kinds: stress, integration The registry daemon under parallel clients: 16 HTTP clients (aoex util fetch url) upload 25 files each while 16 more read one file in a loop |
+| `fetch url` | cli | `arti:serve-three-nodes` (serve-three-nodes) | asserted | kinds: integration, failure One store, a daemon on every node: three `serve` daemons (AO_NODE n1, n2, n3), each by its own path to ONE store directory, take uploads at once |
+| `fetch url` | cli | `arti:standard-media` (standard-media) | asserted | kinds: integration The standard repositories every estate holds (`define standard`: a dry run, then created, then all present) and the media repository end to end: a directory of installables imported (`import dir`: its… |
+| `fetch url` | cli | `bnch:bench-rest` (bench-rest) | asserted | aoex bnch serve on a free port — the benchmarks' routes: the listing, a spec, the history by release, a dry run by default and a small local run (202 + Location, followed to succeeded), a record of the body's values, th… |
+| `fetch url` | cli | `fgui:daemon-surfaces` (daemon-surfaces) | asserted | aoex-fgui surface contract — chains family-gating, must options (required), card product ownership |
+| `fetch url` | cli | `hlth:serve-agent` (serve-agent) | asserted | hlth serve — the agent answers /health/ready after its first pass, /health/live, /healthz, /health (health+json), /health/merged and /health/model |
+| `fetch url` | cli | `hlth:serve-concurrent` (serve-concurrent) | asserted | hlth serve under load — 400 parallel GETs across the five answers while passes run every second all answer with a status word |
+| `fetch url` | cli | `moni:forwarding-standin` (forwarding-standin) | asserted | Forwarding against a host: a container that stands in for a monitored Linux host (systemd, sshd, rsyslog with its TLS driver, systemd-journal-upload |
+| `fetch url` | cli | `obsv:ingest-tls` (ingest-tls) | asserted | ingest serve --tls-listen takes a sender with a certificate of the client CA (collect --to https://… --tls-cert) and no other, has no read route |
+| `fetch url` | cli | `wfen:api-listener` (api-listener) | asserted | the workflow daemon's API listener — a bearer key, a refused unauthenticated request, a card submitted over HTTP, run by the daemon from its queue, its status from the journal over HTTP. |
+| `fetch url` | cli | `wffd:inbound` (inbound) | asserted | aoex wffd serve — health, token required, a workflow of the inbound directory started on wfen (stand-in) with a parameter, its state polled to ok, its log read |
+| `fetch url` | cli | `wlen:health-contract` (health-contract) | asserted | the worklist coordinator's health contract — live, ready (the items read over the coordinator's own protocol) and the full answer in application/health+json |
+| `fetch url` | unit | `ao-util-cli` `fetch_url_sends_the_method_headers_body_query_and_user_and_prints_what_is_named` | test | fetch url sends the method headers body query and user and prints what is named |
+| `fetch url` | unit | `ao-util-cli` `fetch_url_sends_a_form_and_follows_redirects_when_asked` | test | fetch url sends a form and follows redirects when asked |
 | `fetch url` | unit | `ao-util-cli` `fetch_url_reads_the_status_and_the_body_by_length_and_chunked` | test | fetch url reads the status and the body by length and chunked |
+| `fetch url` | integration | `fetch-requests` | asserted | aoex util fetch url against an echoing stand-in — the method, headers (typed and from a file), the body (typed, from a file, form fields), the encoded query, basic authentication, the headers file, what --print prints,… |
 | `fetch url` | integration | `wait-fetch` | asserted | aoex util wait and fetch url against a stand-in web server — wait ends when the file, the port or the URL is there and fails at its timeout saying what it waited for |
+| `fetch url` | integration | `ao:estate-store` (estate-store) | exit | the estate store of family ao on one node — show store without a member (nothing answers, exit 0) |
+| `fetch url` | integration | `arti:token-read` (token-read) | asserted | kinds: integration, failure A repository reads by token unless it says otherwise: the daemon refuses an anonymous read (401, the Basic challenge), serves the file to a read token as HTTP Basic (user `token`, the account… |
+| `fetch url` | integration | `arti:serve-images` (serve-images) | asserted | kinds: integration The registry daemon on a free loopback port, against an HTTP client (aoex util fetch url): a generic file and the Cargo index are read with a token (refused without one), an OCI image is pushed with a… |
+| `fetch url` | integration | `arti:serve-parallel-clients` (serve-parallel-clients) | asserted | kinds: stress, integration The registry daemon under parallel clients: 16 HTTP clients (aoex util fetch url) upload 25 files each while 16 more read one file in a loop |
+| `fetch url` | integration | `arti:serve-three-nodes` (serve-three-nodes) | asserted | kinds: integration, failure One store, a daemon on every node: three `serve` daemons (AO_NODE n1, n2, n3), each by its own path to ONE store directory, take uploads at once |
+| `fetch url` | integration | `arti:standard-media` (standard-media) | asserted | kinds: integration The standard repositories every estate holds (`define standard`: a dry run, then created, then all present) and the media repository end to end: a directory of installables imported (`import dir`: its… |
+| `fetch url` | integration | `bnch:bench-rest` (bench-rest) | asserted | aoex bnch serve on a free port — the benchmarks' routes: the listing, a spec, the history by release, a dry run by default and a small local run (202 + Location, followed to succeeded), a record of the body's values, th… |
+| `fetch url` | integration | `disc:cloud-wire` (cloud-wire-k8s, cloud-wire-aws, cloud-wire-gcp, … (4 cases)) | exit | aoex disc discover cloud k8s (live, kind), aws (moto), gcp (fake-gcs-server) and azure (Azurite) discover on the wire — the stored assets are what the provider holds |
+| `fetch url` | integration | `fgui:daemon-surfaces` (daemon-surfaces) | asserted | aoex-fgui surface contract — chains family-gating, must options (required), card product ownership |
+| `fetch url` | integration | `fgui:suite-products` (suite-products) | exit | a suite's Products — aoex fgui list products (every suite, the registry's members, not installed in a sandbox |
+| `fetch url` | integration | `hlth:serve-agent` (serve-agent) | asserted | hlth serve — the agent answers /health/ready after its first pass, /health/live, /healthz, /health (health+json), /health/merged and /health/model |
+| `fetch url` | integration | `hlth:serve-concurrent` (serve-concurrent) | asserted | hlth serve under load — 400 parallel GETs across the five answers while passes run every second all answer with a status word |
+| `fetch url` | integration | `migr:automic-health-contract` (automic-health-contract) | exit | aoex migr automic serve's health contract — live, ready (a ping through the runner's socket) and the full answer in application/health+json |
+| `fetch url` | integration | `moni:forwarding-standin` (forwarding-standin) | asserted | Forwarding against a host: a container that stands in for a monitored Linux host (systemd, sshd, rsyslog with its TLS driver, systemd-journal-upload |
+| `fetch url` | integration | `ntfr:notify` (notify) | exit | aoex ntfr — mail, webhook and chat channels against local sinks (or mailpit), routes by event and severity, secrets by reference. |
+| `fetch url` | integration | `obsv:cert-expiry-dashboard` (cert-expiry-dashboard) | exit | the shipped cert-expiry dashboard validates, applies and reads back |
+| `fetch url` | integration | `obsv:correlation-standin` (correlation-standin) | exit | Scenario (a stand-in for GreptimeDB): detect and record anomalies by their season, moni's hist seam on the score |
+| `fetch url` | integration | `obsv:forecasts` (forecasts) | exit | Scenario (a stand-in for GreptimeDB): report forecasts says when a growing disk is full and says unknown for a new one |
+| `fetch url` | integration | `obsv:ingest-scrape` (ingest-scrape) | exit | ingest serve --scrape pulls a Prometheus exposition into the store on its interval (job, instance, up 1) |
+| `fetch url` | integration | `obsv:ingest-stress` (ingest-stress) | exit | aoex obsv ingest serve under 32 parallel writers (16000 points), 8 readers and 8 malformed posts — every batch 204, every malformed body 400, no point lost or doubled, the listener healthy afterwards. |
+| `fetch url` | integration | `obsv:ingest-tls` (ingest-tls) | asserted | ingest serve --tls-listen takes a sender with a certificate of the client CA (collect --to https://… --tls-cert) and no other, has no read route |
+| `fetch url` | integration | `obsv:query-signals` (query-signals) | exit | Scenario (a stand-in for GreptimeDB): write ingest with log metrics, read logs --search, query signals over logs, spans and metrics, list labels and series, analyze logs from the store, record rules (a log monitor and a… |
+| `fetch url` | integration | `obsv:service-measures-dashboard` (service-measures-dashboard) | exit | the shipped icsv-service-measures dashboard validates, applies and reads back |
+| `fetch url` | integration | `obsv:snmp-traps` (snmp-traps) | exit | aoex obsv ingest serve --snmp-traps receives net-snmp's v2c and v3 (authPriv) traps and informs into the store, mapped to the sender's asset and counted by the historical query |
+| `fetch url` | integration | `obsv:store-standin` (store-standin) | exit | Scenario (a stand-in for GreptimeDB): collect writes the real engine's runs into the store |
+| `fetch url` | integration | `obsv:telemetry-store` (telemetry-store-memory, telemetry-store-greptime) | exit | obsv's own time-series store — the ingest listener (line protocol, moni archive JSON), the historical query, and over a live GreptimeDB the store reads, PromQL and per-metric retention. |
+| `fetch url` | integration | `wfen:api-listener` (api-listener) | asserted | the workflow daemon's API listener — a bearer key, a refused unauthenticated request, a card submitted over HTTP, run by the daemon from its queue, its status from the journal over HTTP. |
+| `fetch url` | integration | `wfen:api-process` (api-process) | exit | aoex wfen api prints its OpenAPI document, serves /health, refuses an unauthenticated request and answers a bearer key |
+| `fetch url` | integration | `wfen:health-contract` (health-contract) | exit | the workflow daemon's health contract — live, ready and the full answer in application/health+json, and readiness failing with 503 and the reason when a queue cannot be read |
+| `fetch url` | integration | `wfen:scheduling-broker` (scheduling-broker) | exit | the broker — an HTTP CloudEvent through the ingress onto a bus, filtered (exact, suffix, CESQL) into a queued activity |
+| `fetch url` | integration | `wffd:inbound-stress` (inbound-stress) | exit | aoex wffd serve under 48 parallel starts, 48 parallel reads and 16 unauthorised calls — 48 distinct run ids, every run ok with its own parameter in its log, every unauthorised call 401, the server healthy afterwards and… |
+| `fetch url` | integration | `wffd:inbound-wfen` (inbound-wfen) | exit | aoex wffd serve with the real wfen engine — a workflow started over POST /v1/runs runs on wfen, its state polled to ok, the step's output with the caller's parameter in the log |
+| `fetch url` | integration | `wffd:inbound` (inbound) | asserted | aoex wffd serve — health, token required, a workflow of the inbound directory started on wfen (stand-in) with a parameter, its state polled to ok, its log read |
+| `fetch url` | integration | `wlen:health-contract` (health-contract) | asserted | the worklist coordinator's health contract — live, ready (the items read over the coordinator's own protocol) and the full answer in application/health+json |
+| `fetch url` | stress | `ao:estate-store` (estate-store) | exit | the estate store of family ao on one node — show store without a member (nothing answers, exit 0) |
+| `fetch url` | stress | `arti:serve-parallel-clients` (serve-parallel-clients) | asserted | kinds: stress, integration The registry daemon under parallel clients: 16 HTTP clients (aoex util fetch url) upload 25 files each while 16 more read one file in a loop |
+| `fetch url` | stress | `hlth:serve-concurrent` (serve-concurrent) | asserted | hlth serve under load — 400 parallel GETs across the five answers while passes run every second all answer with a status word |
+| `fetch url` | stress | `obsv:ingest-stress` (ingest-stress) | exit | aoex obsv ingest serve under 32 parallel writers (16000 points), 8 readers and 8 malformed posts — every batch 204, every malformed body 400, no point lost or doubled, the listener healthy afterwards. |
+| `fetch url` | stress | `wffd:inbound-stress` (inbound-stress) | exit | aoex wffd serve under 48 parallel starts, 48 parallel reads and 16 unauthorised calls — 48 distinct run ids, every run ok with its own parameter in its log, every unauthorised call 401, the server healthy afterwards and… |
+| `fetch url` | failure | `ao:estate-store` (estate-store) | exit | the estate store of family ao on one node — show store without a member (nothing answers, exit 0) |
+| `fetch url` | failure | `arti:token-read` (token-read) | asserted | kinds: integration, failure A repository reads by token unless it says otherwise: the daemon refuses an anonymous read (401, the Basic challenge), serves the file to a read token as HTTP Basic (user `token`, the account… |
+| `fetch url` | failure | `arti:serve-three-nodes` (serve-three-nodes) | asserted | kinds: integration, failure One store, a daemon on every node: three `serve` daemons (AO_NODE n1, n2, n3), each by its own path to ONE store directory, take uploads at once |
+| `fetch url` | failure | `moni:forwarding-standin` (forwarding-standin) | asserted | Forwarding against a host: a container that stands in for a monitored Linux host (systemd, sshd, rsyslog with its TLS driver, systemd-journal-upload |
+| `fetch url` | failure | `obsv:ingest-tls` (ingest-tls) | asserted | ingest serve --tls-listen takes a sender with a certificate of the client CA (collect --to https://… --tls-cert) and no other, has no read route |
+| `fetch url` | integration, failure | `bnch:bench-gone-sdlc-rest` | live-unverified | the former routes /api/v1/sdlc/benchmarks… are gone — aoex sdlc serve answers a GET and a POST under them 404 with no redirect to bnch, its health 200 |
+| `fetch url` | cli, integration | `cert:ca-openbao` | live-unverified | the certificate manager live against OpenBao's PKI engine in podman — authority (chain, CRL, OCSP, ACME), profile applied as a role, a request through four eyes into the inventory, the bulk renewal, a revocation request… |
+| `fetch url` | cli, integration | `disc:live-registry` | live-unverified | registry discoverers against live products in podman — Prefect, Kestra, Temporal, Grafana, Perses, RabbitMQ, NATS, Airflow 2 and 3, Redis, memcached, HTCondor, Operaton, CIB seven, Camunda 7. |
+| `fetch url` | integration | `emit:live-airflow` | live-unverified | emit into a live Airflow 3 — dry run sends nothing |
+| `fetch url` | cli, integration | `emit:live-gitlab` | live-unverified | emit into a live GitLab CE — dry run commits nothing |
+| `fetch url` | cli, integration | `emit:live-jenkins` | live-unverified | emit into a live Jenkins — dry run creates nothing |
+| `fetch url` | cli, integration | `emit:live-kestra` | live-unverified | emit into a live Kestra — dry run deploys nothing |
+| `fetch url` | cli, integration | `obsv:grafana-showcase-live` | live-unverified | the optional Grafana live — the install step's files and quadlet run the pinned Grafana 13 over a private GreptimeDB |
+| `fetch url` | integration | `obsv:perses-live` | live-unverified | Perses live — the install step's files and quadlet run the pinned Perses 0.55 over a private GreptimeDB |
+| `fetch url` | integration | `obsv:store-journey` | live-unverified | collect writes the real engine's runs into a real GreptimeDB |
+| `fetch url` | integration | `prot:restore-db-live-search` | live-unverified | Elasticsearch / OpenSearch — a snapshot repository packed, verified, the index deleted, then prot restore (a db target, _snapshot/_restore) into a fresh instance, the documents compared. |
+| `fetch url` | integration | `prvd:connect-vault-live` | live-unverified | Scenario (live): aoex prvd connect an external provider with --credentials vault:<connection>/<path>#<field> against a real OpenBao (a dev server in a rootless podman container) — only the reference is written, the secr… |
+| `fetch url` | integration | `wfen:airflow-live` | live-unverified | LIVE against the real Apache Airflow 3 (lab container on loopback) — a card step through wfen's foreign runner ends ok with the product's output, a failing one fails, one still running at the runner's timeout is cancell… |
+| `fetch url` | integration | `wfen:credentials-vault-live` | live-unverified | a vault: credential — add credential keeps the reference, test credential resolves it unseen, a step gets the Vault KV v2 secret as a private file, redacted everywhere else |
 | `get policy` | — | — | — | excluded by the test plan |
 | `mark testdata` | cli | `chain-check` | exit | testdata chain packs the fixture tree as a chain (pkmg reports its full package) |
 | `mark testdata` | cli | `testdata` | exit | the test data command — generate, the five change steps in parallel, report, mark, a second round, reset |
@@ -431,6 +568,8 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `prvd-sbatch` | unit | `ao-util-cli` `prvd_passes_the_external_programs_arguments_as_they_are` | test | prvd passes the external programs arguments as they are |
 | `prvd-snap` | cli | `standins` | asserted | the stand-ins prvd-snap (create two snapshots, snapdiff names the added, changed and deleted file, release removes one) and prvd-sbatch (array tasks 0..2 and a single job run, a failing script exits 1). |
 | `prvd-snap` | unit | `ao-util-cli` `prvd_passes_the_external_programs_arguments_as_they_are` | test | prvd passes the external programs arguments as they are |
+| `remove directory` | cli | `tree-value-token` | asserted | aoex util check value, copy directory, remove directory and create token — each effect read back (content, mode, presence, length), the one-line result and the JSON form, and each refusal with its exit code (2 the call… |
+| `remove directory` | unit | `ao-util-cli` `remove_directory_removes_the_tree_a_file_or_a_link_and_refuses_root_and_home` | test | remove directory removes the tree a file or a link and refuses root and home |
 | `remove file` | cli | `file-verbs` | asserted | aoex util write file, copy file, create directory, show file and remove file — each effect read back (content, size, mode, presence), the one-line result and the JSON form, and each refusal with its exit code (2 the cal… |
 | `remove file` | unit | `ao-util-cli` `remove_file_removes_once_keeps_under_dry_run_and_refuses_a_directory` | test | remove file removes once keeps under dry run and refuses a directory |
 | `report testdata` | cli | `chain-check` | asserted | testdata chain packs the fixture tree as a chain (pkmg reports its full package) |
@@ -445,8 +584,16 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `reset testdata` | integration | `chain-check` | asserted | testdata chain packs the fixture tree as a chain (pkmg reports its full package) |
 | `set policy` | — | — | — | excluded by the test plan |
 | `show file` | cli | `check-verbs` | asserted | aoex util check text, check file and check command — every check holds on a matching fixture (exit 0), fails naming what was expected and what was found (exit 1), and is refused when the call names no check or no aoex c… |
+| `show file` | cli | `fetch-requests` | exit | aoex util fetch url against an echoing stand-in — the method, headers (typed and from a file), the body (typed, from a file, form fields), the encoded query, basic authentication, the headers file, what --print prints,… |
 | `show file` | cli | `file-verbs` | asserted | aoex util write file, copy file, create directory, show file and remove file — each effect read back (content, size, mode, presence), the one-line result and the JSON form, and each refusal with its exit code (2 the cal… |
+| `show file` | cli | `wfen:api-process` (api-process) | asserted | aoex wfen api prints its OpenAPI document, serves /health, refuses an unauthenticated request and answers a bearer key |
+| `show file` | cli | `wfen:scheduling-broker` (scheduling-broker) | asserted | the broker — an HTTP CloudEvent through the ingress onto a bus, filtered (exact, suffix, CESQL) into a queued activity |
 | `show file` | unit | `ao-util-cli` `show_file_cuts_the_first_or_the_last_lines` | test | show file cuts the first or the last lines |
+| `show file` | integration | `fetch-requests` | exit | aoex util fetch url against an echoing stand-in — the method, headers (typed and from a file), the body (typed, from a file, form fields), the encoded query, basic authentication, the headers file, what --print prints,… |
+| `show file` | integration | `wfen:api-listener` (api-listener) | exit | the workflow daemon's API listener — a bearer key, a refused unauthenticated request, a card submitted over HTTP, run by the daemon from its queue, its status from the journal over HTTP. |
+| `show file` | integration | `wfen:api-process` (api-process) | asserted | aoex wfen api prints its OpenAPI document, serves /health, refuses an unauthenticated request and answers a bearer key |
+| `show file` | integration | `wfen:scheduling-broker` (scheduling-broker) | asserted | the broker — an HTTP CloudEvent through the ingress onto a bus, filtered (exact, suffix, CESQL) into a queued activity |
+| `show file` | cli, integration | `vcft:jail-live` | live-unverified | kinds: integration needs: a FreeBSD host reached by ssh with a configured jail — AO_VCFT_JAIL_LIVE=1, AO_VCFT_JAIL_TARGET (jail://<[user@]host>), AO_VCFT_JAIL_SSH_CONFIG, AO_VCFT_JAIL_NAME (fixtures/live/bsd-lab.sh up)… |
 | `testdata` | cli | `chain-check` | exit | testdata chain packs the fixture tree as a chain (pkmg reports its full package) |
 | `testdata` | cli | `testdata-parallel-stress` | exit | six test data trees generated concurrently with --jobs 8 from one seed are identical to a --jobs 1 tree |
 | `testdata` | cli | `testdata` | exit | the test data command — generate, the five change steps in parallel, report, mark, a second round, reset |
@@ -567,15 +714,64 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `testdata steps` | cli | `testdata` | asserted | the test data command — generate, the five change steps in parallel, report, mark, a second round, reset |
 | `testdata steps` | unit | `ao-util-cli` `the_other_order_is_the_command` | test | the other order is the command |
 | `testdata steps` | unit | `ao-util-cli` `testdata_edit_and_steps_reach_the_generator` | test | testdata edit and steps reach the generator |
+| `wait` | cli | `fetch-requests` | exit | aoex util fetch url against an echoing stand-in — the method, headers (typed and from a file), the body (typed, from a file, form fields), the encoded query, basic authentication, the headers file, what --print prints,… |
 | `wait` | cli | `wait-fetch` | asserted | aoex util wait and fetch url against a stand-in web server — wait ends when the file, the port or the URL is there and fails at its timeout saying what it waited for |
 | `wait` | unit | `ao-util-cli` `wait_ends_when_the_file_the_port_or_the_url_is_there_and_fails_at_the_timeout` | test | wait ends when the file the port or the url is there and fails at the timeout |
+| `wait` | integration | `fetch-requests` | exit | aoex util fetch url against an echoing stand-in — the method, headers (typed and from a file), the body (typed, from a file, form fields), the encoded query, basic authentication, the headers file, what --print prints,… |
 | `wait` | integration | `wait-fetch` | asserted | aoex util wait and fetch url against a stand-in web server — wait ends when the file, the port or the URL is there and fails at its timeout saying what it waited for |
+| `wait` | integration | `disc:cloud-wire` (cloud-wire-k8s, cloud-wire-aws, cloud-wire-gcp, … (4 cases)) | exit | aoex disc discover cloud k8s (live, kind), aws (moto), gcp (fake-gcs-server) and azure (Azurite) discover on the wire — the stored assets are what the provider holds |
+| `wait` | integration | `disc:fileserver` (fileserver) | exit | file servers and network filesystems — the client and server extractors over fixtures, server-side metadata over a real sshd (posix), a recorded PowerShell answer (windows) and a OneFS API stand-in (powerscale). |
+| `wait` | integration | `disc:inventory-ssh` (inventory-ssh) | exit | host inventory (os-release, kernel, CPUs, memory, rpm / dpkg) locally and over a real ssh session to a private sshd on localhost. |
+| `wait` | integration | `fgui:daemon-surfaces` (daemon-surfaces) | exit | aoex-fgui surface contract — chains family-gating, must options (required), card product ownership |
+| `wait` | integration | `fgui:report` (report) | exit | aoex fgui report — a dashboard's panels as CSV and JSON from the serving GUI, the picked panels, the notifier hand-over, and the refusals (bad format, another family's dashboard, no GUI). |
+| `wait` | integration | `fgui:suite-products` (suite-products) | exit | a suite's Products — aoex fgui list products (every suite, the registry's members, not installed in a sandbox |
+| `wait` | integration | `hlth:serve-agent` (serve-agent) | exit | hlth serve — the agent answers /health/ready after its first pass, /health/live, /healthz, /health (health+json), /health/merged and /health/model |
+| `wait` | integration | `hlth:serve-concurrent` (serve-concurrent) | exit | hlth serve under load — 400 parallel GETs across the five answers while passes run every second all answer with a status word |
+| `wait` | integration | `migr:automic-health-contract` (automic-health-contract) | exit | aoex migr automic serve's health contract — live, ready (a ping through the runner's socket) and the full answer in application/health+json |
+| `wait` | integration | `moni:forwarding-standin` (forwarding-standin) | exit | Forwarding against a host: a container that stands in for a monitored Linux host (systemd, sshd, rsyslog with its TLS driver, systemd-journal-upload |
+| `wait` | integration | `obsv:cert-expiry-dashboard` (cert-expiry-dashboard) | exit | the shipped cert-expiry dashboard validates, applies and reads back |
+| `wait` | integration | `obsv:class-dashboards` (class-dashboards) | exit | the 32 shipped class dashboards (specs/run/dashboards/obsv-*.yaml: hosts, virtualization, SAP, databases and database clusters, network, Fibre Channel, storage arrays, Kubernetes, caches, brokers, cloud queues, object s… |
+| `wait` | integration | `obsv:ingest-stress` (ingest-stress) | exit | aoex obsv ingest serve under 32 parallel writers (16000 points), 8 readers and 8 malformed posts — every batch 204, every malformed body 400, no point lost or doubled, the listener healthy afterwards. |
+| `wait` | integration | `obsv:service-measures-dashboard` (service-measures-dashboard) | exit | the shipped icsv-service-measures dashboard validates, applies and reads back |
+| `wait` | integration | `obsv:telemetry-store` (telemetry-store-memory, telemetry-store-greptime) | exit | obsv's own time-series store — the ingest listener (line protocol, moni archive JSON), the historical query, and over a live GreptimeDB the store reads, PromQL and per-metric retention. |
+| `wait` | integration | `vvft:microvm` (microvm) | exit | kinds: integration needs: python3 and curl (the stand-in VMM: fixtures/vmm-stand-in.py speaks Firecracker's and Cloud Hypervisor's API over its unix socket |
+| `wait` | integration | `vvft:microvm-install` (microvm-install) | exit | kinds: integration needs: python3, curl, sha256sum, tar (a stand-in artifact repository: python's http.server on the loopback) THE INSTALL STEP `microvm` (specs/deploy/host/install-microvm.sh) against a stand-in arti: t… |
+| `wait` | integration | `wfen:api-listener` (api-listener) | exit | the workflow daemon's API listener — a bearer key, a refused unauthenticated request, a card submitted over HTTP, run by the daemon from its queue, its status from the journal over HTTP. |
+| `wait` | integration | `wfen:api-process` (api-process) | exit | aoex wfen api prints its OpenAPI document, serves /health, refuses an unauthenticated request and answers a bearer key |
+| `wait` | integration | `wfen:health-contract` (health-contract) | exit | the workflow daemon's health contract — live, ready and the full answer in application/health+json, and readiness failing with 503 and the reason when a queue cannot be read |
+| `wait` | integration | `wfen:history-over-api` (history-over-api) | exit | list history, get history and list triggers with --server read the runs and triggers over the engine's REST API — the run made inline read back over HTTP |
+| `wait` | integration | `wfen:report-history-over-api` (report-history-over-api) | exit | report history --server reports a run read over the engine's REST API — the markdown report with the run's steps, also written to --out. |
+| `wait` | integration | `wfen:scheduling-broker` (scheduling-broker) | exit | the broker — an HTTP CloudEvent through the ingress onto a bus, filtered (exact, suffix, CESQL) into a queued activity |
+| `wait` | integration | `wffd:inbound-stress` (inbound-stress) | exit | aoex wffd serve under 48 parallel starts, 48 parallel reads and 16 unauthorised calls — 48 distinct run ids, every run ok with its own parameter in its log, every unauthorised call 401, the server healthy afterwards and… |
+| `wait` | integration | `wffd:inbound-wfen` (inbound-wfen) | exit | aoex wffd serve with the real wfen engine — a workflow started over POST /v1/runs runs on wfen, its state polled to ok, the step's output with the caller's parameter in the log |
+| `wait` | integration | `wffd:inbound` (inbound) | exit | aoex wffd serve — health, token required, a workflow of the inbound directory started on wfen (stand-in) with a parameter, its state polled to ok, its log read |
+| `wait` | integration | `wlen:health-contract` (health-contract) | exit | the worklist coordinator's health contract — live, ready (the items read over the coordinator's own protocol) and the full answer in application/health+json |
+| `wait` | stress | `hlth:serve-concurrent` (serve-concurrent) | exit | hlth serve under load — 400 parallel GETs across the five answers while passes run every second all answer with a status word |
+| `wait` | stress | `obsv:ingest-stress` (ingest-stress) | exit | aoex obsv ingest serve under 32 parallel writers (16000 points), 8 readers and 8 malformed posts — every batch 204, every malformed body 400, no point lost or doubled, the listener healthy afterwards. |
+| `wait` | stress | `wffd:inbound-stress` (inbound-stress) | exit | aoex wffd serve under 48 parallel starts, 48 parallel reads and 16 unauthorised calls — 48 distinct run ids, every run ok with its own parameter in its log, every unauthorised call 401, the server healthy afterwards and… |
+| `wait` | failure | `moni:forwarding-standin` (forwarding-standin) | exit | Forwarding against a host: a container that stands in for a monitored Linux host (systemd, sshd, rsyslog with its TLS driver, systemd-journal-upload |
+| `wait` | integration | `disc:live-registry` | live-unverified | registry discoverers against live products in podman — Prefect, Kestra, Temporal, Grafana, Perses, RabbitMQ, NATS, Airflow 2 and 3, Redis, memcached, HTCondor, Operaton, CIB seven, Camunda 7. |
+| `wait` | integration | `extr:extract-live-rgw` | live-unverified | live RGW bucket → walker stream → pack (full, then cursor delta) → verify → unpack, content compared. |
+| `wait` | integration | `obsv:grafana-showcase-live` | live-unverified | the optional Grafana live — the install step's files and quadlet run the pinned Grafana 13 over a private GreptimeDB |
+| `wait` | integration | `obsv:perses-live` | live-unverified | Perses live — the install step's files and quadlet run the pinned Perses 0.55 over a private GreptimeDB |
+| `wait` | integration | `obsv:store-journey` | live-unverified | collect writes the real engine's runs into a real GreptimeDB |
+| `wait` | integration | `prvd:connect-vault-live` | live-unverified | Scenario (live): aoex prvd connect an external provider with --credentials vault:<connection>/<path>#<field> against a real OpenBao (a dev server in a rootless podman container) — only the reference is written, the secr… |
 | `write file` | cli | `check-verbs` | exit | aoex util check text, check file and check command — every check holds on a matching fixture (exit 0), fails naming what was expected and what was found (exit 1), and is refused when the call names no check or no aoex c… |
+| `write file` | cli | `fetch-requests` | exit | aoex util fetch url against an echoing stand-in — the method, headers (typed and from a file), the body (typed, from a file, form fields), the encoded query, basic authentication, the headers file, what --print prints,… |
 | `write file` | cli | `file-verbs` | asserted | aoex util write file, copy file, create directory, show file and remove file — each effect read back (content, size, mode, presence), the one-line result and the JSON form, and each refusal with its exit code (2 the cal… |
+| `write file` | cli | `tree-value-token` | exit | aoex util check value, copy directory, remove directory and create token — each effect read back (content, mode, presence, length), the one-line result and the JSON form, and each refusal with its exit code (2 the call… |
 | `write file` | cli | `wait-fetch` | exit | aoex util wait and fetch url against a stand-in web server — wait ends when the file, the port or the URL is there and fails at its timeout saying what it waited for |
 | `write file` | unit | `ao-util-cli` `write_file_writes_text_with_a_newline_appends_copies_and_sets_the_mode` | test | write file writes text with a newline appends copies and sets the mode |
+| `write file` | integration | `fetch-requests` | exit | aoex util fetch url against an echoing stand-in — the method, headers (typed and from a file), the body (typed, from a file, form fields), the encoded query, basic authentication, the headers file, what --print prints,… |
 | `write file` | integration | `wait-fetch` | exit | aoex util wait and fetch url against a stand-in web server — wait ends when the file, the port or the URL is there and fails at its timeout saying what it waited for |
+| `write file` | integration | `wfen:api-listener` (api-listener) | exit | the workflow daemon's API listener — a bearer key, a refused unauthenticated request, a card submitted over HTTP, run by the daemon from its queue, its status from the journal over HTTP. |
+| `write file` | integration | `wfen:api-process` (api-process) | exit | aoex wfen api prints its OpenAPI document, serves /health, refuses an unauthenticated request and answers a bearer key |
+| `write file` | integration | `wfen:scheduling-broker` (scheduling-broker) | exit | the broker — an HTTP CloudEvent through the ingress onto a bus, filtered (exact, suffix, CESQL) into a queued activity |
+| `write file` | integration | `wffd:inbound-stress` (inbound-stress) | exit | aoex wffd serve under 48 parallel starts, 48 parallel reads and 16 unauthorised calls — 48 distinct run ids, every run ok with its own parameter in its log, every unauthorised call 401, the server healthy afterwards and… |
+| `write file` | integration | `wffd:inbound-wfen` (inbound-wfen) | exit | aoex wffd serve with the real wfen engine — a workflow started over POST /v1/runs runs on wfen, its state polled to ok, the step's output with the caller's parameter in the log |
+| `write file` | integration | `wffd:inbound` (inbound) | exit | aoex wffd serve — health, token required, a workflow of the inbound directory started on wfen (stand-in) with a parameter, its state polled to ok, its log read |
 | `write file` | integration | `wlen:show-output` (show-output) | exit | aoex wlen show output prints a detached job's log — whole, its last lines (--tail), its first lines (--lines) |
+| `write file` | stress | `wffd:inbound-stress` (inbound-stress) | exit | aoex wffd serve under 48 parallel starts, 48 parallel reads and 16 unauthorised calls — 48 distinct run ids, every run ok with its own parameter in its log, every unauthorised call 401, the server healthy afterwards and… |
 
 ## 3. The test plan and its policies
 
@@ -590,7 +786,11 @@ The plan `specs/test/plan.yaml` (the estate's `$AO_HOME/config/util/test/plan.ya
 
 ## 4. Not tested yet
 
-Every command has every required kind.
+A required kind without a test, and the rule that requires it.
+
+| command | missing | required because |
+|---|---|---|
+| `copy directory` | integration | the endpoint parameter --source, --target |
 
 ## 5. Called, the result not checked
 

@@ -113,7 +113,7 @@ enum Cmd {
     /// Report the changes a crawl diff must find in a test data tree — `report testdata`.
     #[command(subcommand)]
     Report(ReportCmd),
-    /// Check a text, a file, how a command ends, or a test data tree's package — `check text | file | command | testdata`.
+    /// Check a text, a file, a value, how a command ends, or a test data tree's package — `check text | file | value | command | testdata`.
     #[command(subcommand)]
     Check(CheckCmd),
     /// Apply one edit step to a scale test data tree — `edit testdata`.
@@ -122,13 +122,13 @@ enum Cmd {
     /// Write a file from a text or from another file — `write file`.
     #[command(subcommand)]
     Write(WriteCmd),
-    /// Copy a file — `copy file`.
+    /// Copy a file or a directory tree — `copy file | directory`.
     #[command(subcommand)]
     Copy(CopyCmd),
-    /// Remove a file — `remove file`.
+    /// Remove a file or a directory tree — `remove file | directory`.
     #[command(subcommand)]
     Remove(RemoveCmd),
-    /// Make a directory — `create directory`.
+    /// Make a directory or a random token — `create directory | token`.
     #[command(subcommand)]
     Create(CreateCmd),
     /// Print a file, or its first or last lines — `show file`.
@@ -476,6 +476,20 @@ enum CopyCmd {
     /// the call is wrong (the source is a directory: a tree is packed and
     /// unpacked, `aoex pkmg`).
     File(verbs::CopyFile),
+    /// Copy a directory tree: to a new name, or into a directory.
+    ///
+    /// What `cp -r` and `cp -a` did. The tree is copied with every file's
+    /// content, mode and times, every directory's mode and times, and
+    /// links as links (a link's own times are not kept; an owner is the
+    /// account's). `--target` not there = it becomes the copy (the
+    /// directories above it are made); a directory that is there = the
+    /// copy goes into it under the source's name, as `cp -r` does (one
+    /// there already is copied over, file by file). Prints `copied <source>
+    /// to <target> (<n> file(s), <n> directory(ies), <n> link(s), <n>
+    /// byte(s))`. Exit 0 copied, 1 the source cannot be read, the target
+    /// is a file or cannot be written, 2 the call is wrong (the source is
+    /// a file: `copy file`; the target is inside the source).
+    Directory(verbs::CopyDirectory),
 }
 
 #[derive(Subcommand)]
@@ -490,6 +504,17 @@ enum RemoveCmd {
     /// not there, 1 it could not be removed, 2 the call is wrong (a
     /// directory).
     File(verbs::RemoveFile),
+    /// Remove a directory tree with everything in it.
+    ///
+    /// What `rm -rf` did. A directory that is not there is no error
+    /// (`<directory>: not there, nothing removed`, exit 0); a file or a
+    /// link given is removed too (a link, never what it points to). `/`,
+    /// an empty value and the account's home directory are refused.
+    /// `--dry-run` removes nothing and says what would be removed. Prints
+    /// `removed <directory> (<n> file(s), <n> directory(ies), <n> link(s),
+    /// <n> byte(s))`. Exit 0 removed or not there, 1 it could not be
+    /// removed, 2 the call is wrong (a refused directory).
+    Directory(verbs::RemoveDirectory),
 }
 
 #[derive(Subcommand)]
@@ -501,6 +526,19 @@ enum CreateCmd {
     /// Prints `created <directory>`. Exit 0 it is there now, 1 it could
     /// not be made (a file stands in its place), 2 the call is wrong.
     Directory(verbs::CreateDirectory),
+    /// Make a random token: N bytes from the system's random source.
+    ///
+    /// What `openssl rand -hex N` and `openssl rand -base64 N` did: N
+    /// random bytes (1 to 4096) from the operating system's source,
+    /// written as hex (two digits a byte, the default), base64 (padded) or
+    /// base64url (the URL-safe alphabet, unpadded).
+    /// Without `--output-file` the token is the output — one line, as
+    /// `openssl rand` printed it (`--output json`: `{"token": …}`); with
+    /// it the token goes into the file (mode 0600, a newline at its end,
+    /// the directories above it made; a file there is replaced) and one
+    /// line says where, never the token. Exit 0 made, 1 the file could not
+    /// be written, 2 the call is wrong (0 bytes, more than 4096).
+    Token(verbs::CreateToken),
 }
 
 #[derive(Subcommand)]
@@ -516,18 +554,30 @@ enum ShowCmd {
 
 #[derive(Subcommand)]
 enum FetchCmd {
-    /// GET a URL and print the answer's body, or write it to a file.
+    /// Send one HTTP request and print the answer's body, its status or its headers.
     ///
-    /// What `curl -sf` did in a scenario. One GET, no redirect followed;
-    /// http:// is this command's own client, https:// goes through `curl`
-    /// where it is installed. The body goes to stdout, or into
-    /// `--output-file` (then one line: `fetched <url>: status <n>, <n>
-    /// byte(s) written to <file>`). Exit 0 when the status is the one
-    /// `--expect-status` names (any from 200 to 299 unless named), 1 when
-    /// it is another — the message names both and begins the body — or
-    /// nothing answered within `--timeout` (30s unless named), 2 when the
-    /// call is wrong. A product's API has its own verb in its family;
-    /// this one reads a stand-in or a health endpoint.
+    /// What `curl` did in a scenario. One request — GET unless `--method`
+    /// names another (POST where `--data`, `--data-file` or `--form` gives
+    /// a body, as `curl -d`) —; a redirect is followed only with
+    /// `--follow` (at most 10, `curl -L`); http:// is this command's
+    /// own client (HTTP/1.1), https:// goes through `curl` where it is
+    /// installed (`--tls-ca`, `--tls-cert`, `--tls-key`, `--http-version 2`
+    /// are its flags). `--header` and `--header-file` add headers (the
+    /// file's stay off the command line and are never printed, through
+    /// curl too), `--query` adds URL-encoded parameters, `--user` basic
+    /// authentication. `--print` says what goes to stdout: body (the
+    /// default; with `--output-file` the body goes there and one line says
+    /// `fetched <url>: status <n>, <n> byte(s) written to <file>`), status
+    /// (the code alone, what `curl -s -o /dev/null -w '%{http_code}'`
+    /// printed), headers, none; `--headers-file` keeps the status line and
+    /// headers (`curl -D`). Exit 0 when the status is the one
+    /// `--expect-status` names (any from 200 to 299 unless named; with
+    /// `--print status` and no `--expect-status`, ANY status: a probe that
+    /// reports the code does not fail on it), 1 when it is another — the
+    /// message names both and begins the body — or nothing answered within
+    /// `--timeout` (30s unless named), 2 when the call is wrong. A
+    /// product's API has its own verb in its family; this one reads a
+    /// stand-in, a health endpoint or a service under test.
     Url(verbs::FetchUrl),
 }
 
@@ -584,6 +634,20 @@ enum CheckCmd {
     /// is wrong (no command, no aoex command) or the command could not be
     /// started.
     Command(verbs::CheckCommand),
+    /// Check a value: equal to, other than, above or below, empty or not.
+    ///
+    /// What `test "$a" = b`, `[ "$rc" -ne 0 ]`, `[ -n "$x" ]` and `[ -z
+    /// "$x" ]` checked. Every check named must hold, and one must be
+    /// named: `--eq` and `--ne` compare as numbers where both sides are
+    /// integers (`007` = `7`), else as text; `--gt`, `--ge`, `--lt` and
+    /// `--le` compare numbers (the value and the bound must be numbers);
+    /// `--empty true | false`. An empty `--eq` … is no check (a card
+    /// passes every flag): an empty value is checked with `--empty`.
+    /// Prints `value "<v>": = "b", greater than 0, as expected`. Exit 0
+    /// every check holds, 1 one does not — `check value failed: value
+    /// "<v>": expected …, found "<v>"` —, 2 the call is wrong (no check
+    /// named, a bound or a value compared as a number that is none).
+    Value(verbs::CheckValue),
 }
 
 #[derive(Subcommand)]
@@ -1543,6 +1607,10 @@ fn main() {
         Cmd::Show(ShowCmd::File(a)) => std::process::exit(verbs::show_file(a)),
         Cmd::Check(CheckCmd::Text(a)) => std::process::exit(verbs::finish("check text", a.output, verbs::check_text(a))),
         Cmd::Check(CheckCmd::File(a)) => std::process::exit(verbs::finish("check file", a.output, verbs::check_file(a))),
+        Cmd::Check(CheckCmd::Value(a)) => std::process::exit(verbs::finish("check value", a.output, verbs::check_value(a))),
+        Cmd::Copy(CopyCmd::Directory(a)) => std::process::exit(verbs::finish("copy directory", a.output, verbs::copy_directory(a))),
+        Cmd::Remove(RemoveCmd::Directory(a)) => std::process::exit(verbs::finish("remove directory", a.output, verbs::remove_directory(a))),
+        Cmd::Create(CreateCmd::Token(a)) => std::process::exit(verbs::finish("create token", a.output, verbs::create_token(a))),
         Cmd::Check(CheckCmd::Command(a)) => std::process::exit(verbs::finish("check command", a.output, verbs::check_command(a, &aoex_command()))),
         Cmd::Wait(a) => std::process::exit(verbs::finish("wait", a.output, verbs::wait(a))),
         Cmd::Fetch(FetchCmd::Url(a)) => std::process::exit(verbs::fetch_url(a)),

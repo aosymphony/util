@@ -180,8 +180,9 @@ commands:
             default: ''
   check:
     about: |-
-      Check a text, a file, how a command ends, or a test data tree's
-      package — `check text | file | command | testdata`
+      Check a text, a file, a value, how a command ends, or a test
+      data tree's package — `check text | file | value | command |
+      testdata`
     compiled: true
     commands:
       command:
@@ -410,10 +411,141 @@ commands:
             possible_values:
             - text
             - json
+      value:
+        about: |-
+          Check a value: equal to, other than, above or below, empty or
+          not
+        about_long: |-
+          Check a value: equal to, other than, above or below, empty or
+          not.
+
+          What `test "$a" = b`, `[ "$rc" -ne 0 ]`, `[ -n "$x" ]` and `[ -z
+          "$x" ]` checked. Every check named must hold, and one must be
+          named: `--eq` and `--ne` compare as numbers where both sides are
+          integers (`007` = `7`), else as text; `--gt`, `--ge`, `--lt` and
+          `--le` compare numbers (the value and the bound must be
+          numbers); `--empty true | false`. An empty `--eq` … is no
+          check (a card passes every flag): an empty value is checked with
+          `--empty`. Prints `value "<v>": = "b", greater than 0, as
+          expected`. Exit 0 every check holds, 1 one does not — `check
+          value failed: value "<v>": expected …, found "<v>"` —, 2 the
+          call is wrong (no check named, a bound or a value compared as a
+          number that is none).
+        parameters:
+          value:
+            help: |-
+              The value to check, as the shell expanded it (`"$rc"`,
+              `"$id"`); empty is a value (an unset variable) —
+              `--empty` checks it
+            type: string
+            value: VALUE
+            required: true
+          eq:
+            help: |-
+              It must equal this — as numbers where both are
+              integers (`007` = `7`), else as text. Empty = not
+              checked (an empty value: `--empty true`)
+            type: string
+            value: EQ
+            default: ''
+          ne:
+            help: |-
+              It must not equal this — as numbers where both are
+              integers, else as text. Empty = not checked (`--empty
+              false`)
+            type: string
+            value: NE
+            default: ''
+          gt:
+            help: |-
+              It must be a number greater than this. Empty = not
+              checked
+            type: string
+            value: GT
+            default: ''
+          ge:
+            help: |-
+              It must be a number greater than or equal to this. Empty
+              = not checked
+            type: string
+            value: GE
+            default: ''
+          lt:
+            help: |-
+              It must be a number less than this. Empty = not checked
+            type: string
+            value: LT
+            default: ''
+          le:
+            help: |-
+              It must be a number less than or equal to this. Empty =
+              not checked
+            type: string
+            value: LE
+            default: ''
+          empty:
+            help: |-
+              `true` = the value must be empty (`test -z`), `false` =
+              it must not be (`test -n`). Empty = not checked
+            type: string
+            value: EMPTY
+            default: ''
+          output:
+            help: |-
+              text for a person, json for a program
+            type: enum
+            value: OUTPUT
+            default: text
+            possible_values:
+            - text
+            - json
   copy:
-    about: Copy a file — `copy file`
+    about: Copy a file or a directory tree — `copy file | directory`
     compiled: true
     commands:
+      directory:
+        about: 'Copy a directory tree: to a new name, or into a directory'
+        about_long: |-
+          Copy a directory tree: to a new name, or into a directory.
+
+          What `cp -r` and `cp -a` did. The tree is copied with every
+          file's content, mode and times, every directory's mode and
+          times, and links as links (a link's own times are not kept; an
+          owner is the account's). `--target` not there = it becomes the
+          copy (the directories above it are made); a directory that is
+          there = the copy goes into it under the source's name, as `cp
+          -r` does (one there already is copied over, file by file).
+          Prints `copied <source> to <target> (<n> file(s), <n>
+          directory(ies), <n> link(s), <n> byte(s))`. Exit 0 copied, 1 the
+          source cannot be read, the target is a file or cannot be
+          written, 2 the call is wrong (the source is a file: `copy file`;
+          the target is inside the source).
+        parameters:
+          source:
+            help: |-
+              The directory to copy, with everything in it (a link to
+              a directory given here is followed)
+            type: path
+            value: SOURCE
+            required: true
+          target:
+            help: |-
+              Where the copy goes: a name that is not there becomes
+              the copy; a directory that is there gets the copy in it,
+              under the source's name (as `cp -r` does). The
+              directories above it are made
+            type: path
+            value: TARGET
+            required: true
+          output:
+            help: |-
+              text for a person, json for a program
+            type: enum
+            value: OUTPUT
+            default: text
+            possible_values:
+            - text
+            - json
       file:
         about: Copy a file to a name or into a directory
         about_long: |-
@@ -453,7 +585,9 @@ commands:
             - text
             - json
   create:
-    about: Make a directory — `create directory`
+    about: |-
+      Make a directory or a random token — `create directory |
+      token`
     compiled: true
     commands:
       directory:
@@ -479,6 +613,57 @@ commands:
               account's umask gives it, one that is there as it is
             type: string
             value: FILE_MODE
+            default: ''
+          output:
+            help: |-
+              text for a person, json for a program
+            type: enum
+            value: OUTPUT
+            default: text
+            possible_values:
+            - text
+            - json
+      token:
+        about: 'Make a random token: N bytes from the system''s random source'
+        about_long: |-
+          Make a random token: N bytes from the system's random source.
+
+          What `openssl rand -hex N` and `openssl rand -base64 N` did: N
+          random bytes (1 to 4096) from the operating system's source,
+          written as hex (two digits a byte, the default), base64 (padded)
+          or base64url (the URL-safe alphabet, unpadded). Without
+          `--output-file` the token is the output — one line, as
+          `openssl rand` printed it (`--output json`: `{"token": …}`);
+          with it the token goes into the file (mode 0600, a newline at
+          its end, the directories above it made; a file there is
+          replaced) and one line says where, never the token. Exit 0 made,
+          1 the file could not be written, 2 the call is wrong (0 bytes,
+          more than 4096).
+        parameters:
+          bytes:
+            help: |-
+              How many random bytes (1 to 4096): 32 = a 256-bit secret
+            type: uint
+            value: TOKEN_BYTES
+            required: true
+          format:
+            help: |-
+              hex (two digits a byte), base64 (the standard alphabet,
+              padded) or base64url (the URL-safe alphabet, unpadded)
+            type: enum
+            value: TOKEN_FORMAT
+            default: hex
+            possible_values:
+            - hex
+            - base64
+            - base64url
+          output-file:
+            help: |-
+              Write the token into this file (mode 0600, the
+              directories above it made) instead of printing it; empty
+              = print it
+            type: path
+            value: OUTPUT_FILE
             default: ''
           output:
             help: |-
@@ -533,39 +718,178 @@ commands:
     compiled: true
     commands:
       url:
-        about: GET a URL and print the answer's body, or write it to a file
+        about: |-
+          Send one HTTP request and print the answer's body, its status or
+          its headers
         about_long: |-
-          GET a URL and print the answer's body, or write it to a file.
+          Send one HTTP request and print the answer's body, its status or
+          its headers.
 
-          What `curl -sf` did in a scenario. One GET, no redirect
-          followed; http:// is this command's own client, https:// goes
-          through `curl` where it is installed. The body goes to stdout,
-          or into `--output-file` (then one line: `fetched <url>: status
-          <n>, <n> byte(s) written to <file>`). Exit 0 when the status is
-          the one `--expect-status` names (any from 200 to 299 unless
-          named), 1 when it is another — the message names both and
-          begins the body — or nothing answered within `--timeout` (30s
-          unless named), 2 when the call is wrong. A product's API has its
-          own verb in its family; this one reads a stand-in or a health
-          endpoint.
+          What `curl` did in a scenario. One request — GET unless
+          `--method` names another (POST where `--data`, `--data-file` or
+          `--form` gives a body, as `curl -d`) —; a redirect is followed
+          only with `--follow` (at most 10, `curl -L`); http:// is this
+          command's own client (HTTP/1.1), https:// goes through `curl`
+          where it is installed (`--tls-ca`, `--tls-cert`, `--tls-key`,
+          `--http-version 2` are its flags). `--header` and
+          `--header-file` add headers (the file's stay off the command
+          line and are never printed, through curl too), `--query` adds
+          URL-encoded parameters, `--user` basic authentication. `--print`
+          says what goes to stdout: body (the default; with
+          `--output-file` the body goes there and one line says `fetched
+          <url>: status <n>, <n> byte(s) written to <file>`), status (the
+          code alone, what `curl -s -o /dev/null -w '%{http_code}'`
+          printed), headers, none; `--headers-file` keeps the status line
+          and headers (`curl -D`). Exit 0 when the status is the one
+          `--expect-status` names (any from 200 to 299 unless named; with
+          `--print status` and no `--expect-status`, ANY status: a probe
+          that reports the code does not fail on it), 1 when it is another
+          — the message names both and begins the body — or nothing
+          answered within `--timeout` (30s unless named), 2 when the call
+          is wrong. A product's API has its own verb in its family; this
+          one reads a stand-in, a health endpoint or a service under test.
         parameters:
           url:
             help: |-
-              The URL to GET: http://HOST[:PORT]/PATH (https://
-              through curl, where it is installed)
+              The URL: http://HOST[:PORT]/PATH (https:// through curl,
+              where it is installed)
             type: string
             value: URL
             required: true
+          method:
+            help: |-
+              The request's method: GET, POST, PUT, DELETE, HEAD or
+              PATCH; empty = GET, or POST where --data or --data-file
+              is given (as `curl -d`)
+            type: string
+            value: HTTP_METHOD
+            default: ''
+          header:
+            help: |-
+              A request header, `Name: value`; the flag again for
+              another
+            type: string
+            value: HTTP_HEADER
+            repeatable: true
+          header-file:
+            help: |-
+              A file of request headers, one `Name: value` a line
+              (`curl -H @F`): a secret header (a token) stays off the
+              command line and is never printed; the flag again for
+              another file
+            type: path
+            value: HEADER_FILE
+            repeatable: true
+          http-version:
+            help: |-
+              The HTTP version: 1.1 or 2 (`curl --http2`: over
+              https:// it is negotiated by ALPN; http:// speaks 1.1
+              only, 2 is refused); empty = as the client chooses
+            type: string
+            value: HTTP_VERSION
+            default: ''
+          form:
+            help: |-
+              A form field `NAME=VALUE`, or `NAME@FILE` (the value
+              read from the file): the body becomes
+              `application/x-www-form-urlencoded`, every value
+              URL-encoded (`curl --data-urlencode`); the flag again
+              for another field
+            type: string
+            value: HTTP_FORM
+            repeatable: true
+          follow:
+            help: |-
+              true = follow a redirect (301, 302, 303, 307, 308) to
+              where its Location points, at most 10 (`curl -L`); false
+              = the answer is the redirect itself
+            type: enum
+            value: FOLLOW
+            default: 'false'
+            possible_values:
+            - 'true'
+            - 'false'
+          data:
+            help: |-
+              The request's body, as it is typed (no `@file`:
+              --data-file)
+            type: string
+            value: HTTP_DATA
+            default: ''
+          data-file:
+            help: |-
+              The request's body from this file, byte for byte; `-` =
+              what is piped in
+            type: path
+            value: DATA_FILE
+            default: ''
+          query:
+            help: |-
+              A query parameter `NAME=VALUE`, its value URL-encoded
+              and added to the URL (`curl -G --data-urlencode`); the
+              flag again for another
+            type: string
+            value: HTTP_QUERY
+            repeatable: true
+          user:
+            help: |-
+              Basic authentication, `USER:PASSWORD`; empty = none
+            type: string
+            value: HTTP_USER
+            default: ''
+          tls-ca:
+            help: |-
+              The CA certificate (PEM) an https:// server is checked
+              against; empty = the system's
+            type: path
+            value: TLS_CA
+            default: ''
+          tls-cert:
+            help: |-
+              The client certificate (PEM) shown to an https://
+              server; empty = none
+            type: path
+            value: TLS_CERT
+            default: ''
+          tls-key:
+            help: |-
+              The client certificate's key (PEM); empty = none (or in
+              --tls-cert)
+            type: path
+            value: TLS_KEY
+            default: ''
+          headers-file:
+            help: |-
+              Write the answer's status line and headers into this
+              file (`curl -D`), whatever the status; empty = not
+              written
+            type: path
+            value: HEADERS_FILE
+            default: ''
+          print:
+            help: |-
+              What is printed: body (the default), status (the code
+              alone), headers, none
+            type: enum
+            value: HTTP_PRINT
+            default: body
+            possible_values:
+            - body
+            - status
+            - headers
+            - none
           output-file:
             help: |-
-              Write the answer's body into this file; empty = print it
+              Write the answer's body into this file; empty = as
+              --print says
             type: path
             value: OUTPUT_FILE
             default: ''
           expect-status:
             help: |-
               The status the answer must have (200, 404, 503); empty =
-              any status from 200 to 299
+              any status from 200 to 299 — with `--print status`,
+              any status
             type: uint
             value: EXPECT_STATUS
           timeout:
@@ -705,9 +1029,51 @@ commands:
       type: string
       repeatable: true
   remove:
-    about: Remove a file — `remove file`
+    about: Remove a file or a directory tree — `remove file | directory`
     compiled: true
     commands:
+      directory:
+        about: Remove a directory tree with everything in it
+        about_long: |-
+          Remove a directory tree with everything in it.
+
+          What `rm -rf` did. A directory that is not there is no error
+          (`<directory>: not there, nothing removed`, exit 0); a file or a
+          link given is removed too (a link, never what it points to).
+          `/`, an empty value and the account's home directory are
+          refused. `--dry-run` removes nothing and says what would be
+          removed. Prints `removed <directory> (<n> file(s), <n>
+          directory(ies), <n> link(s), <n> byte(s))`. Exit 0 removed or
+          not there, 1 it could not be removed, 2 the call is wrong (a
+          refused directory).
+        parameters:
+          directory:
+            help: |-
+              The directory to remove with everything in it. Not there
+              = no error; a file or a link given is removed (a link,
+              not what it points to). `/`, an empty value and the
+              account's home directory are refused
+            type: path
+            value: DIRECTORY
+            required: true
+          dry-run:
+            help: |-
+              true = remove nothing: say what would be removed
+            type: enum
+            value: DRY_RUN
+            default: 'false'
+            possible_values:
+            - 'true'
+            - 'false'
+          output:
+            help: |-
+              text for a person, json for a program
+            type: enum
+            value: OUTPUT
+            default: text
+            possible_values:
+            - text
+            - json
       file:
         about: Remove a file
         about_long: |-
@@ -832,11 +1198,15 @@ commands:
             - check text
             - check file
             - check command
+            - check value
             - edit testdata
             - write file
             - copy file
+            - copy directory
             - remove file
+            - remove directory
             - create directory
+            - create token
             - show file
             - wait
             - fetch url
@@ -936,6 +1306,24 @@ commands:
             - matches
             - count
             - output
+          check value:
+            about: |-
+              Check a value: equal to, other than, above or below, empty or
+              not
+            parameters:
+            - value
+            - eq
+            - ne
+            - gt
+            - ge
+            - lt
+            - le
+            - empty
+            - output
+          copy directory:
+            about: 'Copy a directory tree: to a new name, or into a directory'
+            parameters:
+            - output
           copy file:
             about: Copy a file to a name or into a directory
             parameters:
@@ -946,15 +1334,40 @@ commands:
             - directory
             - file-mode
             - output
+          create token:
+            about: |-
+              Make a random token: N bytes from the system's random source
+            parameters:
+            - bytes
+            - format
+            - output-file
+            - output
           edit testdata:
             about: Apply one edit step (1–10) to a scale tree
             parameters:
             - edit-step
             - seed
           fetch url:
-            about: GET a URL and print the answer's body, or write it to a file
+            about: |-
+              Send one HTTP request and print the answer's body, its status or
+              its headers
             parameters:
             - url
+            - method
+            - header
+            - header-file
+            - http-version
+            - form
+            - follow
+            - data
+            - data-file
+            - query
+            - user
+            - tls-ca
+            - tls-cert
+            - tls-key
+            - headers-file
+            - print
             - output-file
             - expect-status
             - timeout
@@ -968,6 +1381,11 @@ commands:
             about: |-
               A snapshot-provider stand-in: snapshots by copying, snapdiff by
               comparing
+          remove directory:
+            about: Remove a directory tree with everything in it
+            parameters:
+            - directory
+            - output
           remove file:
             about: Remove a file
             parameters:

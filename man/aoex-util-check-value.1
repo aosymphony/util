@@ -1,0 +1,52 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH value 1  "value " 
+.SH NAME
+value \- Check a value: equal to, other than, above or below, empty or not
+.SH SYNOPSIS
+\fBvalue\fR <\fB\-\-value\fR> [\fB\-\-eq\fR] [\fB\-\-ne\fR] [\fB\-\-gt\fR] [\fB\-\-ge\fR] [\fB\-\-lt\fR] [\fB\-\-le\fR] [\fB\-\-empty\fR] [\fB\-\-output\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+Check a value: equal to, other than, above or below, empty or not.
+.PP
+What `test "$a" = b`, `[ "$rc" \-ne 0 ]`, `[ \-n "$x" ]` and `[ \-z "$x" ]` checked. Every check named must hold, and one must be named: `\-\-eq` and `\-\-ne` compare as numbers where both sides are integers (`007` = `7`), else as text; `\-\-gt`, `\-\-ge`, `\-\-lt` and `\-\-le` compare numbers (the value and the bound must be numbers); `\-\-empty true | false`. An empty `\-\-eq` … is no check (a card passes every flag): an empty value is checked with `\-\-empty`. Prints `value "<v>": = "b", greater than 0, as expected`. Exit 0 every check holds, 1 one does not — `check value failed: value "<v>": expected …, found "<v>"` —, 2 the call is wrong (no check named, a bound or a value compared as a number that is none).
+.SH OPTIONS
+.TP
+\fB\-\-value\fR \fI<VALUE>\fR
+The value to check, as the shell expanded it (`"$rc"`, `"$id"`); empty is a value (an unset variable) — `\-\-empty` checks it
+.TP
+\fB\-\-eq\fR \fI<EQ>\fR [default: ]
+It must equal this — as numbers where both are integers (`007` = `7`), else as text. Empty = not checked (an empty value: `\-\-empty true`)
+.TP
+\fB\-\-ne\fR \fI<NE>\fR [default: ]
+It must not equal this — as numbers where both are integers, else as text. Empty = not checked (`\-\-empty false`)
+.TP
+\fB\-\-gt\fR \fI<GT>\fR [default: ]
+It must be a number greater than this. Empty = not checked
+.TP
+\fB\-\-ge\fR \fI<GE>\fR [default: ]
+It must be a number greater than or equal to this. Empty = not checked
+.TP
+\fB\-\-lt\fR \fI<LT>\fR [default: ]
+It must be a number less than this. Empty = not checked
+.TP
+\fB\-\-le\fR \fI<LE>\fR [default: ]
+It must be a number less than or equal to this. Empty = not checked
+.TP
+\fB\-\-empty\fR [\fI<EMPTY>\fR] [default: ]
+`true` = the value must be empty (`test \-z`), `false` = it must not be (`test \-n`). Empty = not checked
+.TP
+\fB\-\-output\fR \fI<OUTPUT>\fR [default: text]
+text for a person, json for a program
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+text
+.IP \(bu 2
+json
+.RE
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
