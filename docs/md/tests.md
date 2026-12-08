@@ -13,21 +13,22 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 
 | suite | where | tests |
 |---|---|---|
-| CLI scenarios | `specs/test/cli/scenarios.tab` | 8 cases in 8 scenario files |
+| CLI scenarios | `specs/test/cli/scenarios.tab` | 11 cases in 11 scenario files |
 | CLI scenarios, tier journey | `specs/test/cli/scenarios.tab` | 1 |
-| CLI scenarios, tier single | `specs/test/cli/scenarios.tab` | 7 |
-| unit tests | `#[test]` in the crates' `src/` | 25 |
+| CLI scenarios, tier single | `specs/test/cli/scenarios.tab` | 10 |
+| unit tests | `#[test]` in the crates' `src/` | 37 |
 | integration tests | `#[test]` in the crates' `tests/` | 1 |
+| test plan | `specs/test/plan.yaml` | 1 plans, 0 test policies |
 
 ### Rust tests per crate
 
 | crate | unit | integration | ignored |
 |---|---|---|---|
-| `ao-util-cli` | 25 | 1 | 0 |
+| `ao-util-cli` | 37 | 1 | 0 |
 
 ## 2. The commands and their tests
 
-17 commands; 15 have every test kind their class requires.
+27 commands; 25 have every test kind their class requires.
 One row per command and test: the kind, the test, what it proves.
 A scenario with cases names them; `exit` in the check column means only the exit code is checked, `asserted` that the outcome is.
 `<family>:<scenario>` is a scenario of another family that calls the command.
@@ -36,6 +37,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | command | kind | test | check | what it proves |
 |---|---|---|---|---|
 | `acquire port` | cli | `acquire-port` | asserted | aoex util acquire port — distinct free ports below the kernel's ephemeral range, claimed (a second call gets others), bindable by the program meant to listen |
+| `acquire port` | cli | `wait-fetch` | asserted | aoex util wait and fetch url against a stand-in web server — wait ends when the file, the port or the URL is there and fails at its timeout saying what it waited for |
 | `acquire port` | cli | `disc:export-moni-watch` (export-moni-watch) | asserted | aoex disc export moni feeds moni — check derive turns the register's tcp-labelled services into checks of their own address and port, check run probes them: the listening one ok, the closed one a problem. |
 | `acquire port` | cli | `disc:fileserver` (fileserver) | asserted | file servers and network filesystems — the client and server extractors over fixtures, server-side metadata over a real sshd (posix), a recorded PowerShell answer (windows) and a OneFS API stand-in (powerscale). |
 | `acquire port` | cli | `disc:inventory-ssh` (inventory-ssh) | asserted | host inventory (os-release, kernel, CPUs, memory, rpm / dpkg) locally and over a real ssh session to a private sshd on localhost. |
@@ -57,6 +59,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `acquire port` | unit | `ao-util-cli` `the_ports_lie_below_the_ephemeral_range_are_distinct_and_claimed` | test | the ports lie below the ephemeral range are distinct and claimed |
 | `acquire port` | unit | `ao-util-cli` `a_claimed_or_bound_port_is_skipped_and_an_expired_claim_is_taken_over` | test | a claimed or bound port is skipped and an expired claim is taken over |
 | `acquire port` | unit | `ao-util-cli` `udp_ports_are_probed_as_udp` | test | udp ports are probed as udp |
+| `acquire port` | integration | `wait-fetch` | asserted | aoex util wait and fetch url against a stand-in web server — wait ends when the file, the port or the URL is there and fails at its timeout saying what it waited for |
 | `acquire port` | integration | `disc:export-moni-watch` (export-moni-watch) | asserted | aoex disc export moni feeds moni — check derive turns the register's tcp-labelled services into checks of their own address and port, check run probes them: the listening one ok, the closed one a problem. |
 | `acquire port` | integration | `disc:fileserver` (fileserver) | asserted | file servers and network filesystems — the client and server extractors over fixtures, server-side metadata over a real sshd (posix), a recorded PowerShell answer (windows) and a OneFS API stand-in (powerscale). |
 | `acquire port` | integration | `disc:inventory-ssh` (inventory-ssh) | asserted | host inventory (os-release, kernel, CPUs, memory, rpm / dpkg) locally and over a real ssh session to a private sshd on localhost. |
@@ -88,15 +91,19 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `acquire port` | cli, integration | `idpr:live-zitadel` | live-unverified | diff and apply manifest against a live ZITADEL v4.20.6 (project, roles, two apps |
 | `assert` | cli | `assert` | asserted | the fleet's JSON assertion tool pins its own contract — paths, comparisons, stdin, and the failure shape. |
 | `assert` | cli | `chain-check` | exit | testdata chain packs the fixture tree as a chain (pkmg reports its full package) |
+| `assert` | cli | `check-verbs` | exit | aoex util check text, check file and check command — every check holds on a matching fixture (exit 0), fails naming what was expected and what was found (exit 1), and is refused when the call names no check or no aoex c… |
+| `assert` | cli | `file-verbs` | exit | aoex util write file, copy file, create directory, show file and remove file — each effect read back (content, size, mode, presence), the one-line result and the JSON form, and each refusal with its exit code (2 the cal… |
 | `assert` | cli | `standins` | exit | the stand-ins prvd-snap (create two snapshots, snapdiff names the added, changed and deleted file, release removes one) and prvd-sbatch (array tasks 0..2 and a single job run, a failing script exits 1). |
 | `assert` | cli | `testdata-parallel-stress` | exit | six test data trees generated concurrently with --jobs 8 from one seed are identical to a --jobs 1 tree |
 | `assert` | cli | `testdata` | exit | the test data command — generate, the five change steps in parallel, report, mark, a second round, reset |
+| `assert` | cli | `wait-fetch` | exit | aoex util wait and fetch url against a stand-in web server — wait ends when the file, the port or the URL is there and fails at its timeout saying what it waited for |
 | `assert` | unit | `ao-util-cli` `dotted_path_falls_back_to_a_literal_dotted_key` | test | dotted path falls back to a literal dotted key |
 | `assert` | unit | `ao-util-cli` `nested_path_wins_over_a_literal_dotted_key` | test | nested path wins over a literal dotted key |
 | `assert` | unit | `ao-util-cli` `dotted_path_walks_objects_and_array_indices` | test | dotted path walks objects and array indices |
 | `assert` | unit | `ao-util-cli` `scalars_render_as_a_caller_would_type_them` | test | scalars render as a caller would type them |
 | `assert` | unit | `ao-util-cli` `exists_distinguishes_absent_from_present_and_null` | test | exists distinguishes absent from present and null |
 | `assert` | integration | `chain-check` | exit | testdata chain packs the fixture tree as a chain (pkmg reports its full package) |
+| `assert` | integration | `wait-fetch` | exit | aoex util wait and fetch url against a stand-in web server — wait ends when the file, the port or the URL is there and fails at its timeout saying what it waited for |
 | `assert` | integration | `crwl:bounded-crawl` (bounded-crawl) | exit | pack's crawl spilling 1 000-row runs writes the same files-meta and rows as one held run |
 | `assert` | integration | `disc:asset-lifecycle` (asset-lifecycle) | exit | asset register CRUD — idempotent apply, sorted/filtered list, path-separator identifiers, structured 404/422. |
 | `assert` | integration | `disc:asset-prune` (asset-prune) | exit | discovered-asset lifecycle — a complete run that loses an asset makes it gone (out of moni's export), then retired (hidden from list), then pruned |
@@ -183,6 +190,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | integration | `obsv:grafana-roundtrip` (grafana-roundtrip) | exit | Grafana import/export over real JSON fixtures — schema tolerance, warnings, label/tag mapping, full roundtrip, structured 404. |
 | `assert` | integration | `obsv:ingest-scrape` (ingest-scrape) | exit | ingest serve --scrape pulls a Prometheus exposition into the store on its interval (job, instance, up 1) |
 | `assert` | integration | `obsv:ingest-stress` (ingest-stress) | exit | aoex obsv ingest serve under 32 parallel writers (16000 points), 8 readers and 8 malformed posts — every batch 204, every malformed body 400, no point lost or doubled, the listener healthy afterwards. |
+| `assert` | integration | `obsv:ingest-tls` (ingest-tls) | exit | ingest serve --tls-listen takes a sender with a certificate of the client CA (collect --to https://… --tls-cert) and no other, has no read route |
 | `assert` | integration | `obsv:manifest-guards` (manifest-guards) | exit | rule/view roundtrips, umbrella list + kind filter, dry-run, namespace isolation, label selector. |
 | `assert` | integration | `obsv:mode-contracts` (mode-contracts) | exit | agent/human switching, stream separation, structured vs prose errors, promql validation depth, elapsed. |
 | `assert` | integration | `obsv:poll-ao-platform` (poll-ao-platform) | exit | poll system --spec ao/hlth and --spec ao/daemon — recorded answers both ways (a 503 health answer read, not refused), live when AO_TEST_HLTH_URL / AO_TEST_DAEMON_URL name an agent and a daemon (not run otherwise) |
@@ -284,18 +292,18 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | integration | `uasm:migrate-pasm` (migrate-pasm) | exit | the pasm register migrated — dry run, real run, a second run that writes nothing, the source untouched. |
 | `assert` | integration | `uasm:pasm-and-discovery` (pasm-and-discovery) | exit | pasm and discovery write into one register — acquired, discovered, merged by serial, shown whole, still valued by pasm. |
 | `assert` | integration | `uasm:register-ingest` (register-ingest) | exit | discovery output ingested all or nothing, then read back by id prefix, by facet and as statistics. |
-| `assert` | integration | `user:account-check-bind` (account-check-bind) | exit | check accounts warns about a record without password and provider link (a hand copy), the login says why, bind local-account repairs it (dry run first |
-| `assert` | integration | `user:accounts-export-import` (accounts-export-import) | exit | export accounts carries provider links and roles (secrets only sealed), import accounts repairs a hand-copied record, creates a sealed local account with its passphrase, and refuses a conflict whole. |
-| `assert` | integration | `user:approvals-and-grants` (approvals-and-grants) | exit | request, list, show, grant and reject an approval under four eyes |
-| `assert` | integration | `user:approve-lab` (approve-lab) | exit | approve global-account --lab against a stand-in Keycloak — dry run, approval into both groups, idempotence, unknown person refused, no lab group refused before anything changes, the main account's lab per kind (vm given… |
-| `assert` | integration | `user:break-glass` (break-glass) | exit | a break-glass account sealed by another administrator, used (seal broken, audited, check fails, short session, no renewal), its password replaced and sealed again |
-| `assert` | integration | `user:identity-keycloak` (identity-keycloak) | exit | a keycloak provider by connection, listed |
-| `assert` | integration | `user:rights-check` (rights-check) | exit | an installation with one product, an account with grants on one family only — the compiled table, access check with its reasons, authorize from the table, the version |
-| `assert` | integration | `user:roles-define-list` (roles-define-list) | exit | the default roles, a site role defined and listed, an unknown permission refused, a hand edit seen at once |
-| `assert` | integration | `user:service-account` (service-account) | exit | a runner role, a service account created with it, listed, a session minted from its key, the refusals, rotate ends the old key, drop. |
-| `assert` | integration | `user:session-assurance` (session-assurance) | exit | the session's assurance level shown, a rule's refusal naming what is missing, a dry run admitted, the step-up by authenticator code, four eyes by the rule's role, rules by factors, a break-glass session as its own level… |
-| `assert` | integration | `user:session-id-hyphen` (session-id-hyphen) | exit | a session whose id begins with `-` (and one with `--`) is listed and ended by `end session --session-id`, typed and in step mode |
-| `assert` | integration | `user:sessions-and-certs` (sessions-and-certs) | exit | whoami, list sessions, end session (dry run, by account, by id), logout |
+| `assert` | integration | `usrm:account-check-bind` (account-check-bind) | exit | check accounts warns about a record without password and provider link (a hand copy), the login says why, bind local-account repairs it (dry run first |
+| `assert` | integration | `usrm:accounts-export-import` (accounts-export-import) | exit | export accounts carries provider links and roles (secrets only sealed), import accounts repairs a hand-copied record, creates a sealed local account with its passphrase, and refuses a conflict whole. |
+| `assert` | integration | `usrm:approvals-and-grants` (approvals-and-grants) | exit | request, list, show, grant and reject an approval under four eyes |
+| `assert` | integration | `usrm:approve-lab` (approve-lab) | exit | approve global-account --lab against a stand-in Keycloak — dry run, approval into both groups, idempotence, unknown person refused, no lab group refused before anything changes, the main account's lab per kind (vm given… |
+| `assert` | integration | `usrm:break-glass` (break-glass) | exit | a break-glass account sealed by another administrator, used (seal broken, audited, check fails, short session, no renewal), its password replaced and sealed again |
+| `assert` | integration | `usrm:identity-keycloak` (identity-keycloak) | exit | a keycloak provider by connection, listed |
+| `assert` | integration | `usrm:rights-check` (rights-check) | exit | an installation with one product, an account with grants on one family only — the compiled table, access check with its reasons, authorize from the table, the version |
+| `assert` | integration | `usrm:roles-define-list` (roles-define-list) | exit | the default roles, a site role defined and listed, an unknown permission refused, a hand edit seen at once |
+| `assert` | integration | `usrm:service-account` (service-account) | exit | a runner role, a service account created with it, listed, a session minted from its key, the refusals, rotate ends the old key, drop. |
+| `assert` | integration | `usrm:session-assurance` (session-assurance) | exit | the session's assurance level shown, a rule's refusal naming what is missing, a dry run admitted, the step-up by authenticator code, four eyes by the rule's role, rules by factors, a break-glass session as its own level… |
+| `assert` | integration | `usrm:session-id-hyphen` (session-id-hyphen) | exit | a session whose id begins with `-` (and one with `--`) is listed and ended by `end session --session-id`, typed and in step mode |
+| `assert` | integration | `usrm:sessions-and-certs` (sessions-and-certs) | exit | whoami, list sessions, end session (dry run, by account, by id), logout |
 | `assert` | integration | `wfen:calendar-years` (calendar-years) | exit | a year array and a layered calendar defined, every day typed in the grid and the year list, a reference cycle refused, retire. |
 | `assert` | integration | `wfen:dry-runs` (dry-runs) | exit | send broker, send message, run --file and migrate timeframe under --dry-run — reported, nothing published, posted, run or written. |
 | `assert` | integration | `wfen:kept-parameters-by-reference` (kept-parameters-by-reference) | exit | a parameter kept until its run carries no secret — submit queue, store workflow, run --schedule, schedule map assign and define trigger refuse a password inside an address, a secret key of its query and a secret by its… |
@@ -330,6 +338,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | stress | `prot:backup-dispatch` (backup-db-cassandra, backup-db-db2, backup-db-edb-epas, … (29 cases)) | exit | per-asset backup dispatch — direct dry-run triple, engine delegation artefacts, guards. |
 | `assert` | failure | `migr:cutover-metric-gate` (cutover-metric-gate) | exit | aoex migr check metric against a stand-in Prometheus — proceed after the hold, a hold that breaks and starts over, refused with the measured value, timed out, no series, two series, an unreachable backend refused with t… |
 | `assert` | failure | `migr:cutover-metric-refused` (cutover-metric-refused) | exit | aoex migr run --kind wf --phase cutover with the metric gate — refused before the switch when the PromQL condition never holds, unchanged without CHECK_QUERY, proceeds when it holds, a bad gate setting refused before th… |
+| `assert` | failure | `obsv:ingest-tls` (ingest-tls) | exit | ingest serve --tls-listen takes a sender with a certificate of the client CA (collect --to https://… --tls-cert) and no other, has no read route |
 | `assert` | failure | `obsv:poll-system-guards` (poll-system-guards) | exit | poll system refuses no selector and two selectors, v3 without --snmp-user, names a silent device (timeout), and refuses generic over gnmi — each exits non-zero with a structured error. |
 | `assert` | failure | `prot:recovery-steps` (recovery-steps) | exit | verify recovery (ok, --full, a changed container fails), restore drill start and report (pass, rto-missed), remove vault (record only, twice refused) — over a real chain of two packages. |
 | `assert` | failure | `prot:restore-drill-report-check-failed` (restore-drill-report-check-failed) | exit | `restore drill report` on a drill whose recorded isolated check failed says verdict check-failed and exits 1 (it said pass, exit 0) |
@@ -374,17 +383,44 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `change testdata` | cli | `testdata` | exit | the test data command — generate, the five change steps in parallel, report, mark, a second round, reset |
 | `change testdata` | unit | `ao-util-cli` `testdata_subcommands_parse_without_the_layout` | test | testdata subcommands parse without the layout |
 | `change testdata` | integration | `chain-check` | exit | testdata chain packs the fixture tree as a chain (pkmg reports its full package) |
+| `check command` | cli | `check-verbs` | asserted | aoex util check text, check file and check command — every check holds on a matching fixture (exit 0), fails naming what was expected and what was found (exit 1), and is refused when the call names no check or no aoex c… |
+| `check command` | cli | `file-verbs` | exit | aoex util write file, copy file, create directory, show file and remove file — each effect read back (content, size, mode, presence), the one-line result and the JSON form, and each refusal with its exit code (2 the cal… |
+| `check command` | cli | `wait-fetch` | asserted | aoex util wait and fetch url against a stand-in web server — wait ends when the file, the port or the URL is there and fails at its timeout saying what it waited for |
+| `check command` | unit | `ao-util-cli` `check_command_compares_the_exit_code_and_the_output_of_an_aoex_command` | test | check command compares the exit code and the output of an aoex command |
+| `check command` | integration | `wait-fetch` | asserted | aoex util wait and fetch url against a stand-in web server — wait ends when the file, the port or the URL is there and fails at its timeout saying what it waited for |
+| `check command` | integration | `wlen:show-output` (show-output) | exit | aoex wlen show output prints a detached job's log — whole, its last lines (--tail), its first lines (--lines) |
+| `check file` | cli | `check-verbs` | asserted | aoex util check text, check file and check command — every check holds on a matching fixture (exit 0), fails naming what was expected and what was found (exit 1), and is refused when the call names no check or no aoex c… |
+| `check file` | cli | `file-verbs` | exit | aoex util write file, copy file, create directory, show file and remove file — each effect read back (content, size, mode, presence), the one-line result and the JSON form, and each refusal with its exit code (2 the cal… |
+| `check file` | cli | `wait-fetch` | exit | aoex util wait and fetch url against a stand-in web server — wait ends when the file, the port or the URL is there and fails at its timeout saying what it waited for |
+| `check file` | unit | `ao-util-cli` `check_file_checks_presence_size_mode_content_and_digest` | test | check file checks presence size mode content and digest |
+| `check file` | integration | `wait-fetch` | exit | aoex util wait and fetch url against a stand-in web server — wait ends when the file, the port or the URL is there and fails at its timeout saying what it waited for |
+| `check file` | integration | `wlen:show-output` (show-output) | exit | aoex wlen show output prints a detached job's log — whole, its last lines (--tail), its first lines (--lines) |
 | `check testdata` | cli | `chain-check` | asserted | testdata chain packs the fixture tree as a chain (pkmg reports its full package) |
 | `check testdata` | unit | `ao-util-cli` `check_reads_the_recorded_diff_from_the_package_report` | test | check reads the recorded diff from the package report |
 | `check testdata` | unit | `ao-util-cli` `check_says_why_when_the_report_cannot_run` | test | check says why when the report cannot run |
 | `check testdata` | integration | `chain-check` | asserted | testdata chain packs the fixture tree as a chain (pkmg reports its full package) |
 | `check testdata` | integration | `ao-util-cli` `under_the_latch_a_change_is_reported_and_a_read_runs` | test | under the latch a change is reported and a read runs |
+| `check text` | cli | `check-verbs` | asserted | aoex util check text, check file and check command — every check holds on a matching fixture (exit 0), fails naming what was expected and what was found (exit 1), and is refused when the call names no check or no aoex c… |
+| `check text` | cli | `file-verbs` | exit | aoex util write file, copy file, create directory, show file and remove file — each effect read back (content, size, mode, presence), the one-line result and the JSON form, and each refusal with its exit code (2 the cal… |
+| `check text` | cli | `wait-fetch` | exit | aoex util wait and fetch url against a stand-in web server — wait ends when the file, the port or the URL is there and fails at its timeout saying what it waited for |
+| `check text` | cli | `wlen:show-output` (show-output) | asserted | aoex wlen show output prints a detached job's log — whole, its last lines (--tail), its first lines (--lines) |
+| `check text` | unit | `ao-util-cli` `check_text_finds_counts_and_says_what_differed` | test | check text finds counts and says what differed |
+| `check text` | integration | `wait-fetch` | exit | aoex util wait and fetch url against a stand-in web server — wait ends when the file, the port or the URL is there and fails at its timeout saying what it waited for |
+| `check text` | integration | `wlen:show-output` (show-output) | asserted | aoex wlen show output prints a detached job's log — whole, its last lines (--tail), its first lines (--lines) |
+| `copy file` | cli | `check-verbs` | exit | aoex util check text, check file and check command — every check holds on a matching fixture (exit 0), fails naming what was expected and what was found (exit 1), and is refused when the call names no check or no aoex c… |
+| `copy file` | cli | `file-verbs` | asserted | aoex util write file, copy file, create directory, show file and remove file — each effect read back (content, size, mode, presence), the one-line result and the JSON form, and each refusal with its exit code (2 the cal… |
+| `copy file` | unit | `ao-util-cli` `copy_file_copies_to_a_name_or_into_a_directory_and_refuses_a_tree` | test | copy file copies to a name or into a directory and refuses a tree |
+| `create directory` | cli | `file-verbs` | asserted | aoex util write file, copy file, create directory, show file and remove file — each effect read back (content, size, mode, presence), the one-line result and the JSON form, and each refusal with its exit code (2 the cal… |
+| `create directory` | unit | `ao-util-cli` `create_directory_makes_the_path_once_and_refuses_a_file_in_its_place` | test | create directory makes the path once and refuses a file in its place |
 | `edit testdata` | cli | `testdata` | asserted | the test data command — generate, the five change steps in parallel, report, mark, a second round, reset |
 | `edit testdata` | unit | `ao-util-cli` `testdata_edit_and_steps_reach_the_generator` | test | testdata edit and steps reach the generator |
 | `edit testdata` | integration | `migr:fs-migration` (fs-migration) | exit | initial, delta and cutover of one fs migration (pack → unpack → verify through its chain), deletions and renames reaching the target |
 | `edit testdata` | integration | `pkmg:chain-on-tape` (chain-on-tape) | exit | a chain on tape — pack full + delta into an LTFS-like path (a plain directory) and into an emulated tape://library/pool, unpack and verify each (0 mismatches) |
 | `edit testdata` | integration | `pkmg:encryption` (encryption) | exit | encrypted packages — every length 1..10 and every file type round-trip |
 | `edit testdata` | integration | `prot:backup-chain-length` (backup-chain-1, backup-chain-2, backup-chain-3, … (10 cases)) | exit | a chain of N packages (N = 1…10) from the every-type tree, one generator step per delta backup |
+| `fetch url` | cli | `wait-fetch` | asserted | aoex util wait and fetch url against a stand-in web server — wait ends when the file, the port or the URL is there and fails at its timeout saying what it waited for |
+| `fetch url` | unit | `ao-util-cli` `fetch_url_reads_the_status_and_the_body_by_length_and_chunked` | test | fetch url reads the status and the body by length and chunked |
+| `fetch url` | integration | `wait-fetch` | asserted | aoex util wait and fetch url against a stand-in web server — wait ends when the file, the port or the URL is there and fails at its timeout saying what it waited for |
 | `get policy` | — | — | — | excluded by the test plan |
 | `mark testdata` | cli | `chain-check` | exit | testdata chain packs the fixture tree as a chain (pkmg reports its full package) |
 | `mark testdata` | cli | `testdata` | exit | the test data command — generate, the five change steps in parallel, report, mark, a second round, reset |
@@ -395,6 +431,8 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `prvd-sbatch` | unit | `ao-util-cli` `prvd_passes_the_external_programs_arguments_as_they_are` | test | prvd passes the external programs arguments as they are |
 | `prvd-snap` | cli | `standins` | asserted | the stand-ins prvd-snap (create two snapshots, snapdiff names the added, changed and deleted file, release removes one) and prvd-sbatch (array tasks 0..2 and a single job run, a failing script exits 1). |
 | `prvd-snap` | unit | `ao-util-cli` `prvd_passes_the_external_programs_arguments_as_they_are` | test | prvd passes the external programs arguments as they are |
+| `remove file` | cli | `file-verbs` | asserted | aoex util write file, copy file, create directory, show file and remove file — each effect read back (content, size, mode, presence), the one-line result and the JSON form, and each refusal with its exit code (2 the cal… |
+| `remove file` | unit | `ao-util-cli` `remove_file_removes_once_keeps_under_dry_run_and_refuses_a_directory` | test | remove file removes once keeps under dry run and refuses a directory |
 | `report testdata` | cli | `chain-check` | asserted | testdata chain packs the fixture tree as a chain (pkmg reports its full package) |
 | `report testdata` | cli | `testdata-parallel-stress` | asserted | six test data trees generated concurrently with --jobs 8 from one seed are identical to a --jobs 1 tree |
 | `report testdata` | cli | `testdata` | asserted | the test data command — generate, the five change steps in parallel, report, mark, a second round, reset |
@@ -406,6 +444,9 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `reset testdata` | unit | `ao-util-cli` `testdata_subcommands_parse_without_the_layout` | test | testdata subcommands parse without the layout |
 | `reset testdata` | integration | `chain-check` | asserted | testdata chain packs the fixture tree as a chain (pkmg reports its full package) |
 | `set policy` | — | — | — | excluded by the test plan |
+| `show file` | cli | `check-verbs` | asserted | aoex util check text, check file and check command — every check holds on a matching fixture (exit 0), fails naming what was expected and what was found (exit 1), and is refused when the call names no check or no aoex c… |
+| `show file` | cli | `file-verbs` | asserted | aoex util write file, copy file, create directory, show file and remove file — each effect read back (content, size, mode, presence), the one-line result and the JSON form, and each refusal with its exit code (2 the cal… |
+| `show file` | unit | `ao-util-cli` `show_file_cuts_the_first_or_the_last_lines` | test | show file cuts the first or the last lines |
 | `testdata` | cli | `chain-check` | exit | testdata chain packs the fixture tree as a chain (pkmg reports its full package) |
 | `testdata` | cli | `testdata-parallel-stress` | exit | six test data trees generated concurrently with --jobs 8 from one seed are identical to a --jobs 1 tree |
 | `testdata` | cli | `testdata` | exit | the test data command — generate, the five change steps in parallel, report, mark, a second round, reset |
@@ -526,16 +567,36 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `testdata steps` | cli | `testdata` | asserted | the test data command — generate, the five change steps in parallel, report, mark, a second round, reset |
 | `testdata steps` | unit | `ao-util-cli` `the_other_order_is_the_command` | test | the other order is the command |
 | `testdata steps` | unit | `ao-util-cli` `testdata_edit_and_steps_reach_the_generator` | test | testdata edit and steps reach the generator |
+| `wait` | cli | `wait-fetch` | asserted | aoex util wait and fetch url against a stand-in web server — wait ends when the file, the port or the URL is there and fails at its timeout saying what it waited for |
+| `wait` | unit | `ao-util-cli` `wait_ends_when_the_file_the_port_or_the_url_is_there_and_fails_at_the_timeout` | test | wait ends when the file the port or the url is there and fails at the timeout |
+| `wait` | integration | `wait-fetch` | asserted | aoex util wait and fetch url against a stand-in web server — wait ends when the file, the port or the URL is there and fails at its timeout saying what it waited for |
+| `write file` | cli | `check-verbs` | exit | aoex util check text, check file and check command — every check holds on a matching fixture (exit 0), fails naming what was expected and what was found (exit 1), and is refused when the call names no check or no aoex c… |
+| `write file` | cli | `file-verbs` | asserted | aoex util write file, copy file, create directory, show file and remove file — each effect read back (content, size, mode, presence), the one-line result and the JSON form, and each refusal with its exit code (2 the cal… |
+| `write file` | cli | `wait-fetch` | exit | aoex util wait and fetch url against a stand-in web server — wait ends when the file, the port or the URL is there and fails at its timeout saying what it waited for |
+| `write file` | unit | `ao-util-cli` `write_file_writes_text_with_a_newline_appends_copies_and_sets_the_mode` | test | write file writes text with a newline appends copies and sets the mode |
+| `write file` | integration | `wait-fetch` | exit | aoex util wait and fetch url against a stand-in web server — wait ends when the file, the port or the URL is there and fails at its timeout saying what it waited for |
+| `write file` | integration | `wlen:show-output` (show-output) | exit | aoex wlen show output prints a detached job's log — whole, its last lines (--tail), its first lines (--lines) |
 
-## 3. Not tested yet
+## 3. The test plan and its policies
+
+The plan `specs/test/plan.yaml` (the estate's `$AO_HOME/config/util/test/plan.yaml` over it) says what `aoex util test run` tests, with which policies; [`test-plans.md`](../../../ao/docs/md/test-plans.md).
+
+| plan | tiers · classes | commands |
+|---|---|---|
+| `gate` | fast | all |
+
+| command | class | policy | parameters | expects | what it proves |
+|---|---|---|---|---|---|
+
+## 4. Not tested yet
 
 Every command has every required kind.
 
-## 4. Called, the result not checked
+## 5. Called, the result not checked
 
 None.
 
-## 5. Excluded by the test plan
+## 6. Excluded by the test plan
 
 | command | reason |
 |---|---|
