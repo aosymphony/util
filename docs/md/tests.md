@@ -28,7 +28,7 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 
 ## 2. The commands and their tests
 
-31 commands; 28 have every test kind their class requires.
+31 commands; 29 have every test kind their class requires.
 One row per command and test: the kind, the test, what it proves.
 A scenario with cases names them; `exit` in the check column means only the exit code is checked, `asserted` that the outcome is.
 `<family>:<scenario>` is a scenario of another family that calls the command.
@@ -111,6 +111,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | integration | `wait-fetch` | exit | aoex util wait and fetch url against a stand-in web server — wait ends when the file, the port or the URL is there and fails at its timeout saying what it waited for |
 | `assert` | integration | `cert:make-pki` (make-pki) | exit | aoex cert create key, certificate and csr make a CA, a server and a client certificate and an ssh key |
 | `assert` | integration | `crwl:bounded-crawl` (bounded-crawl) | exit | pack's crawl spilling 1 000-row runs writes the same files-meta and rows as one held run |
+| `assert` | integration | `ctpl:health-contract` (health-contract) | exit | the control plane's health contract — live and ready in application/health+json running the server's own readiness checks, /health by content negotiation, readiness failing with 503 and the reason when the dispatcher is… |
 | `assert` | integration | `disc:asset-lifecycle` (asset-lifecycle) | exit | asset register CRUD — idempotent apply, sorted/filtered list, path-separator identifiers, structured 404/422. |
 | `assert` | integration | `disc:asset-prune` (asset-prune) | exit | discovered-asset lifecycle — a complete run that loses an asset makes it gone (out of moni's export), then retired (hidden from list), then pruned |
 | `assert` | integration | `disc:bmc-redfish` (bmc-redfish) | exit | aoex disc discover bmc redfish against DMTF's public-rackmount1 mockup on the loopback — one server asset with its rack, unit and power, every fact with its source |
@@ -290,6 +291,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | integration | `prot:vault-airgap` (vault-airgap) | exit | air-gapped vault — sync windows (attach, copy, offline verify, detach), the vault closed between them, a failed window still closed. |
 | `assert` | integration | `prot:verify-recovery-one-package` (verify-recovery-one-package) | exit | `verify recovery --package-id 2` verifies package 2 alone — it passes with package 1 damaged, where `--package-id 1` and the whole chain fail |
 | `assert` | integration | `prot:vm-coverage-standin` (vm-coverage-standin) | exit | Scenario (a stand-in for vvft): aoex prot check vms names every service VM without protection and fails CI |
+| `assert` | integration | `sdlc:run-example-test` (run-example-test) | exit | aoex sdlc run example / run test — list, dry run, pass 0, skip 0, fail 1, unknown name or family 2, json. |
 | `assert` | integration | `snap:snapshot-holds` (snapshot-holds) | exit | zfs hold / rbd protect on a snapshot a package references — hold, holds, release refused, unhold, unhold --release. |
 | `assert` | integration | `trfm:lift-lower-roundtrip` (lift-lower-roundtrip) | exit | grafana → IR → perses and grafana → IR → grafana — the PromQL query and the title survive both lowers. |
 | `assert` | integration | `trfm:scheduler-conversion` (scheduler-conversion) | exit | Control-M classic XML + DEFCAL + Automic CALE → IR + wfen calendar/resource define files → defined in wfen |
@@ -405,6 +407,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `check command` | integration | `cert:make-pki` (make-pki) | exit | aoex cert create key, certificate and csr make a CA, a server and a client certificate and an ssh key |
 | `check command` | integration | `disc:sweep-cards` (sweep-cards) | exit | the discover-cloud-aws and discover-datacenter cards run by the engine — refused without their musts |
 | `check command` | integration | `obsv:ingest-tls` (ingest-tls) | exit | ingest serve --tls-listen takes a sender with a certificate of the client CA (collect --to https://… --tls-cert) and no other, has no read route |
+| `check command` | integration | `sdlc:run-example-test` (run-example-test) | exit | aoex sdlc run example / run test — list, dry run, pass 0, skip 0, fail 1, unknown name or family 2, json. |
 | `check command` | integration | `snap:snapshot-holds` (snapshot-holds) | exit | zfs hold / rbd protect on a snapshot a package references — hold, holds, release refused, unhold, unhold --release. |
 | `check command` | integration | `wlen:health-contract` (health-contract) | asserted | the worklist coordinator's health contract — live, ready (the items read over the coordinator's own protocol) and the full answer in application/health+json |
 | `check command` | integration | `wlen:show-output` (show-output) | exit | aoex wlen show output prints a detached job's log — whole, its last lines (--tail), its first lines (--lines) |
@@ -437,11 +440,13 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `check text` | integration | `wait-fetch` | exit | aoex util wait and fetch url against a stand-in web server — wait ends when the file, the port or the URL is there and fails at its timeout saying what it waited for |
 | `check text` | integration | `bnch:bench-rest` (bench-rest) | exit | aoex bnch serve on a free port — the benchmarks' routes: the listing, a spec, the history by release, a dry run by default and a small local run (202 + Location, followed to succeeded), a record of the body's values, th… |
 | `check text` | integration | `cert:make-pki` (make-pki) | exit | aoex cert create key, certificate and csr make a CA, a server and a client certificate and an ssh key |
+| `check text` | integration | `ctpl:health-contract` (health-contract) | exit | the control plane's health contract — live and ready in application/health+json running the server's own readiness checks, /health by content negotiation, readiness failing with 503 and the reason when the dispatcher is… |
 | `check text` | integration | `fgui:daemon-surfaces` (daemon-surfaces) | exit | aoex-fgui surface contract — chains family-gating, must options (required), card product ownership |
 | `check text` | integration | `hlth:serve-agent` (serve-agent) | exit | hlth serve — the agent answers /health/ready after its first pass, /health/live, /healthz, /health (health+json), /health/merged and /health/model |
 | `check text` | integration | `hlth:serve-concurrent` (serve-concurrent) | exit | hlth serve under load — 400 parallel GETs across the five answers while passes run every second all answer with a status word |
 | `check text` | integration | `migr:automic-health-contract` (automic-health-contract) | exit | aoex migr automic serve's health contract — live, ready (a ping through the runner's socket) and the full answer in application/health+json |
 | `check text` | integration | `obsv:forecasts` (forecasts) | exit | Scenario (a stand-in for GreptimeDB): report forecasts says when a growing disk is full and says unknown for a new one |
+| `check text` | integration | `sdlc:run-example-test` (run-example-test) | exit | aoex sdlc run example / run test — list, dry run, pass 0, skip 0, fail 1, unknown name or family 2, json. |
 | `check text` | integration | `wfen:health-contract` (health-contract) | exit | the workflow daemon's health contract — live, ready and the full answer in application/health+json, and readiness failing with 503 and the reason when a queue cannot be read |
 | `check text` | integration | `wlen:health-contract` (health-contract) | exit | the worklist coordinator's health contract — live, ready (the items read over the coordinator's own protocol) and the full answer in application/health+json |
 | `check text` | integration | `wlen:show-output` (show-output) | asserted | aoex wlen show output prints a detached job's log — whole, its last lines (--tail), its first lines (--lines) |
@@ -454,6 +459,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `check value` | unit | `ao-util-cli` `fetch_url_reads_the_status_and_the_body_by_length_and_chunked` | test | fetch url reads the status and the body by length and chunked |
 | `check value` | unit | `ao-util-cli` `check_value_compares_as_text_or_as_numbers_and_says_what_differed` | test | check value compares as text or as numbers and says what differed |
 | `check value` | integration | `fetch-requests` | exit | aoex util fetch url against an echoing stand-in — the method, headers (typed and from a file), the body (typed, from a file, form fields), the encoded query, basic authentication, the headers file, what --print prints,… |
+| `check value` | integration | `ctpl:health-contract` (health-contract) | exit | the control plane's health contract — live and ready in application/health+json running the server's own readiness checks, /health by content negotiation, readiness failing with 503 and the reason when the dispatcher is… |
 | `check value` | integration | `work:serve-api` (serve-api) | exit | serve refuses a wrong --listen |
 | `copy directory` | cli | `tree-value-token` | asserted | aoex util check value, copy directory, remove directory and create token — each effect read back (content, mode, presence, length), the one-line result and the JSON form, and each refusal with its exit code (2 the call… |
 | `copy directory` | unit | `ao-util-cli` `copy_directory_copies_the_tree_with_modes_times_and_links_as_cp_r_does` | test | copy directory copies the tree with modes times and links as cp r does |
@@ -473,6 +479,10 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `create token` | cli | `tree-value-token` | asserted | aoex util check value, copy directory, remove directory and create token — each effect read back (content, mode, presence, length), the one-line result and the JSON form, and each refusal with its exit code (2 the call… |
 | `create token` | unit | `ao-util-cli` `create_token_prints_or_writes_n_random_bytes_as_hex_or_base64` | test | create token prints or writes n random bytes as hex or base64 |
 | `create token` | integration | `safe:secrets-inventory` (secrets-inventory) | exit | list secrets (the inventory) — every kind, ok · too open · missing · dangling reference · not checked · root-held, a 0000 key listed unopened, the filters, no value in an answer, nothing written. |
+| `create token` | cli, integration | `cert:acme-cloudns` | live-unverified | the ClouDNS dns-01 driver live against Pebble with its own DNS — secrets by safe:// reference, rate limit waited out, an add without an id, is-updated asked |
+| `create token` | cli, integration | `cert:acme-dns01-bind` | live-unverified | dns-01 through an RFC 2136 update against a real BIND 9 name server in podman, with Pebble asking that server — a name and a wildcard issued, the records removed, BIND's BADSIG and BADKEY refusals passed on. |
+| `create token` | cli, integration | `cert:acme-dns01` | live-unverified | dns-01 and external account binding live against Pebble with its own DNS (pebble-challtestsrv) in podman — a wildcard through the ClouDNS API, a name through an RFC 2136 update with TSIG (cross-checked with BIND's nsupd… |
+| `create token` | cli, integration | `cert:acme-fallback` | live-unverified | the ACME driver with a second authority — Pebble as the primary and a second Pebble with external account binding as the fallback |
 | `edit testdata` | cli | `testdata` | asserted | the test data command — generate, the five change steps in parallel, report, mark, a second round, reset |
 | `edit testdata` | unit | `ao-util-cli` `testdata_edit_and_steps_reach_the_generator` | test | testdata edit and steps reach the generator |
 | `edit testdata` | integration | `migr:fs-migration` (fs-migration) | exit | initial, delta and cutover of one fs migration (pack → unpack → verify through its chain), deletions and renames reaching the target |
@@ -487,6 +497,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `fetch url` | cli | `arti:serve-three-nodes` (serve-three-nodes) | asserted | kinds: integration, failure One store, a daemon on every node: three `serve` daemons (AO_NODE n1, n2, n3), each by its own path to ONE store directory, take uploads at once |
 | `fetch url` | cli | `arti:standard-media` (standard-media) | asserted | kinds: integration The standard repositories every estate holds (`define standard`: a dry run, then created, then all present) and the media repository end to end: a directory of installables imported (`import dir`: its… |
 | `fetch url` | cli | `bnch:bench-rest` (bench-rest) | asserted | aoex bnch serve on a free port — the benchmarks' routes: the listing, a spec, the history by release, a dry run by default and a small local run (202 + Location, followed to succeeded), a record of the body's values, th… |
+| `fetch url` | cli | `ctpl:health-contract` (health-contract) | asserted | the control plane's health contract — live and ready in application/health+json running the server's own readiness checks, /health by content negotiation, readiness failing with 503 and the reason when the dispatcher is… |
 | `fetch url` | cli | `fgui:daemon-surfaces` (daemon-surfaces) | asserted | aoex-fgui surface contract — chains family-gating, must options (required), card product ownership |
 | `fetch url` | cli | `hlth:serve-agent` (serve-agent) | asserted | hlth serve — the agent answers /health/ready after its first pass, /health/live, /healthz, /health (health+json), /health/merged and /health/model |
 | `fetch url` | cli | `hlth:serve-concurrent` (serve-concurrent) | asserted | hlth serve under load — 400 parallel GETs across the five answers while passes run every second all answer with a status word |
@@ -507,11 +518,14 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `fetch url` | integration | `arti:serve-three-nodes` (serve-three-nodes) | asserted | kinds: integration, failure One store, a daemon on every node: three `serve` daemons (AO_NODE n1, n2, n3), each by its own path to ONE store directory, take uploads at once |
 | `fetch url` | integration | `arti:standard-media` (standard-media) | asserted | kinds: integration The standard repositories every estate holds (`define standard`: a dry run, then created, then all present) and the media repository end to end: a directory of installables imported (`import dir`: its… |
 | `fetch url` | integration | `bnch:bench-rest` (bench-rest) | asserted | aoex bnch serve on a free port — the benchmarks' routes: the listing, a spec, the history by release, a dry run by default and a small local run (202 + Location, followed to succeeded), a record of the body's values, th… |
+| `fetch url` | integration | `ctpl:health-contract` (health-contract) | asserted | the control plane's health contract — live and ready in application/health+json running the server's own readiness checks, /health by content negotiation, readiness failing with 503 and the reason when the dispatcher is… |
 | `fetch url` | integration | `disc:cloud-wire` (cloud-wire-k8s, cloud-wire-aws, cloud-wire-gcp, … (4 cases)) | exit | aoex disc discover cloud k8s (live, kind), aws (moto), gcp (fake-gcs-server) and azure (Azurite) discover on the wire — the stored assets are what the provider holds |
 | `fetch url` | integration | `fgui:daemon-surfaces` (daemon-surfaces) | asserted | aoex-fgui surface contract — chains family-gating, must options (required), card product ownership |
 | `fetch url` | integration | `fgui:suite-products` (suite-products) | exit | a suite's Products — aoex fgui list products (every suite, the registry's members, not installed in a sandbox |
 | `fetch url` | integration | `hlth:serve-agent` (serve-agent) | asserted | hlth serve — the agent answers /health/ready after its first pass, /health/live, /healthz, /health (health+json), /health/merged and /health/model |
 | `fetch url` | integration | `hlth:serve-concurrent` (serve-concurrent) | asserted | hlth serve under load — 400 parallel GETs across the five answers while passes run every second all answer with a status word |
+| `fetch url` | integration | `idpr:logins-stand-in` (logins-stand-in) | exit | login device (refused, then approved), the kept token for show principal and check assurance --cached, logout, login code to a loopback redirect, a step-up the provider does not meet refused. |
+| `fetch url` | integration | `idpr:saml-stand-in` (saml-stand-in) | exit | login saml (an AuthnRequest with the level's classes, the response posted to the loopback consumer — the principal) |
 | `fetch url` | integration | `migr:automic-health-contract` (automic-health-contract) | exit | aoex migr automic serve's health contract — live, ready (a ping through the runner's socket) and the full answer in application/health+json |
 | `fetch url` | integration | `moni:forwarding-standin` (forwarding-standin) | asserted | Forwarding against a host: a container that stands in for a monitored Linux host (systemd, sshd, rsyslog with its TLS driver, systemd-journal-upload |
 | `fetch url` | integration | `ntfr:notify` (notify) | exit | aoex ntfr — mail, webhook and chat channels against local sinks (or mailpit), routes by event and severity, secrets by reference. |
@@ -526,6 +540,8 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `fetch url` | integration | `obsv:snmp-traps` (snmp-traps) | exit | aoex obsv ingest serve --snmp-traps receives net-snmp's v2c and v3 (authPriv) traps and informs into the store, mapped to the sender's asset and counted by the historical query |
 | `fetch url` | integration | `obsv:store-standin` (store-standin) | exit | Scenario (a stand-in for GreptimeDB): collect writes the real engine's runs into the store |
 | `fetch url` | integration | `obsv:telemetry-store` (telemetry-store-memory, telemetry-store-greptime) | exit | obsv's own time-series store — the ingest listener (line protocol, moni archive JSON), the historical query, and over a live GreptimeDB the store reads, PromQL and per-metric retention. |
+| `fetch url` | integration | `pkcm:tsa-seal` (tsa-seal) | exit | a local RFC 3161 TSA in podman |
+| `fetch url` | integration | `usrm:login-device-code` (login-device-code) | exit | login --provider kc --device-code against a stand-in Keycloak — address and code printed, the login at the address gives an aal2 session audited device-code-login |
 | `fetch url` | integration | `wfen:api-listener` (api-listener) | asserted | the workflow daemon's API listener — a bearer key, a refused unauthenticated request, a card submitted over HTTP, run by the daemon from its queue, its status from the journal over HTTP. |
 | `fetch url` | integration | `wfen:api-process` (api-process) | exit | aoex wfen api prints its OpenAPI document, serves /health, refuses an unauthenticated request and answers a bearer key |
 | `fetch url` | integration | `wfen:health-contract` (health-contract) | exit | the workflow daemon's health contract — live, ready and the full answer in application/health+json, and readiness failing with 503 and the reason when a queue cannot be read |
@@ -719,6 +735,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `wait` | unit | `ao-util-cli` `wait_ends_when_the_file_the_port_or_the_url_is_there_and_fails_at_the_timeout` | test | wait ends when the file the port or the url is there and fails at the timeout |
 | `wait` | integration | `fetch-requests` | exit | aoex util fetch url against an echoing stand-in — the method, headers (typed and from a file), the body (typed, from a file, form fields), the encoded query, basic authentication, the headers file, what --print prints,… |
 | `wait` | integration | `wait-fetch` | asserted | aoex util wait and fetch url against a stand-in web server — wait ends when the file, the port or the URL is there and fails at its timeout saying what it waited for |
+| `wait` | integration | `ctpl:health-contract` (health-contract) | exit | the control plane's health contract — live and ready in application/health+json running the server's own readiness checks, /health by content negotiation, readiness failing with 503 and the reason when the dispatcher is… |
 | `wait` | integration | `disc:cloud-wire` (cloud-wire-k8s, cloud-wire-aws, cloud-wire-gcp, … (4 cases)) | exit | aoex disc discover cloud k8s (live, kind), aws (moto), gcp (fake-gcs-server) and azure (Azurite) discover on the wire — the stored assets are what the provider holds |
 | `wait` | integration | `disc:fileserver` (fileserver) | exit | file servers and network filesystems — the client and server extractors over fixtures, server-side metadata over a real sshd (posix), a recorded PowerShell answer (windows) and a OneFS API stand-in (powerscale). |
 | `wait` | integration | `disc:inventory-ssh` (inventory-ssh) | exit | host inventory (os-release, kernel, CPUs, memory, rpm / dpkg) locally and over a real ssh session to a private sshd on localhost. |
@@ -786,11 +803,7 @@ The plan `specs/test/plan.yaml` (the estate's `$AO_HOME/config/util/test/plan.ya
 
 ## 4. Not tested yet
 
-A required kind without a test, and the rule that requires it.
-
-| command | missing | required because |
-|---|---|---|
-| `copy directory` | integration | the endpoint parameter --source, --target |
+Every command has every required kind.
 
 ## 5. Called, the result not checked
 
