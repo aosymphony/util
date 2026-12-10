@@ -10,10 +10,12 @@ acquire-port              single   wf/acquire-port.yaml
 assert                    single   wf/assert.yaml
 chain-check               journey  wf/chain-check.yaml
 check-verbs               single   wf/check-verbs.yaml
+fetch-requests            single   wf/fetch-requests.yaml
 file-verbs                single   wf/file-verbs.yaml
 fixtures                  single   wf/fixtures.yaml
 sandbox-guard             single   wf/sandbox-guard.yaml
 standins                  single   wf/standins.yaml
 testdata-parallel-stress  single   wf/testdata-parallel-stress.yaml
 testdata                  single   wf/testdata.yaml
+tree-value-token          single   wf/tree-value-token.yaml
 wait-fetch                single   wf/wait-fetch.yaml

@@ -2,23 +2,92 @@
 .el .ds Aq '
 .TH url 1  "url " 
 .SH NAME
-url \- GET a URL and print the answer\*(Aqs body, or write it to a file
+url \- Send one HTTP request and print the answer\*(Aqs body, its status or its headers
 .SH SYNOPSIS
-\fBurl\fR <\fB\-\-url\fR> [\fB\-\-output\-file\fR] [\fB\-\-expect\-status\fR] [\fB\-\-timeout\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+\fBurl\fR <\fB\-\-url\fR> [\fB\-\-method\fR] [\fB\-\-header\fR] [\fB\-\-header\-file\fR] [\fB\-\-http\-version\fR] [\fB\-\-form\fR] [\fB\-\-follow\fR] [\fB\-\-data\fR] [\fB\-\-data\-file\fR] [\fB\-\-query\fR] [\fB\-\-user\fR] [\fB\-\-tls\-ca\fR] [\fB\-\-tls\-cert\fR] [\fB\-\-tls\-key\fR] [\fB\-\-headers\-file\fR] [\fB\-\-print\fR] [\fB\-\-output\-file\fR] [\fB\-\-expect\-status\fR] [\fB\-\-timeout\fR] [\fB\-h\fR|\fB\-\-help\fR] 
 .SH DESCRIPTION
-GET a URL and print the answer\*(Aqs body, or write it to a file.
+Send one HTTP request and print the answer\*(Aqs body, its status or its headers.
 .PP
-What `curl \-sf` did in a scenario. One GET, no redirect followed; http:// is this command\*(Aqs own client, https:// goes through `curl` where it is installed. The body goes to stdout, or into `\-\-output\-file` (then one line: `fetched <url>: status <n>, <n> byte(s) written to <file>`). Exit 0 when the status is the one `\-\-expect\-status` names (any from 200 to 299 unless named), 1 when it is another — the message names both and begins the body — or nothing answered within `\-\-timeout` (30s unless named), 2 when the call is wrong. A product\*(Aqs API has its own verb in its family; this one reads a stand\-in or a health endpoint.
+What `curl` did in a scenario. One request — GET unless `\-\-method` names another (POST where `\-\-data`, `\-\-data\-file` or `\-\-form` gives a body, as `curl \-d`) —; a redirect is followed only with `\-\-follow` (at most 10, `curl \-L`); http:// is this command\*(Aqs own client (HTTP/1.1), https:// goes through `curl` where it is installed (`\-\-tls\-ca`, `\-\-tls\-cert`, `\-\-tls\-key`, `\-\-http\-version 2` are its flags). `\-\-header` and `\-\-header\-file` add headers (the file\*(Aqs stay off the command line and are never printed, through curl too), `\-\-query` adds URL\-encoded parameters, `\-\-user` basic authentication. `\-\-print` says what goes to stdout: body (the default; with `\-\-output\-file` the body goes there and one line says `fetched <url>: status <n>, <n> byte(s) written to <file>`), status (the code alone, what `curl \-s \-o /dev/null \-w \*(Aq%{http_code}\*(Aq` printed), headers, none; `\-\-headers\-file` keeps the status line and headers (`curl \-D`). Exit 0 when the status is the one `\-\-expect\-status` names (any from 200 to 299 unless named; with `\-\-print status` and no `\-\-expect\-status`, ANY status: a probe that reports the code does not fail on it), 1 when it is another — the message names both and begins the body — or nothing answered within `\-\-timeout` (30s unless named), 2 when the call is wrong. A product\*(Aqs API has its own verb in its family; this one reads a stand\-in, a health endpoint or a service under test.
 .SH OPTIONS
 .TP
 \fB\-\-url\fR \fI<URL>\fR
-The URL to GET: http://HOST[:PORT]/PATH (https:// through curl, where it is installed)
+The URL: http://HOST[:PORT]/PATH (https:// through curl, where it is installed)
+.TP
+\fB\-\-method\fR \fI<HTTP_METHOD>\fR [default: ]
+The request\*(Aqs method: GET, POST, PUT, DELETE, HEAD or PATCH; empty = GET, or POST where \-\-data or \-\-data\-file is given (as `curl \-d`)
+.TP
+\fB\-\-header\fR \fI<HTTP_HEADER>\fR
+A request header, `Name: value`; the flag again for another
+.TP
+\fB\-\-header\-file\fR \fI<HEADER_FILE>\fR
+A file of request headers, one `Name: value` a line (`curl \-H @F`): a secret header (a token) stays off the command line and is never printed; the flag again for another file
+.TP
+\fB\-\-http\-version\fR \fI<HTTP_VERSION>\fR [default: ]
+The HTTP version: 1.1 or 2 (`curl \-\-http2`: over https:// it is negotiated by ALPN; http:// speaks 1.1 only, 2 is refused); empty = as the client chooses
+.TP
+\fB\-\-form\fR \fI<HTTP_FORM>\fR
+A form field `NAME=VALUE`, or `NAME@FILE` (the value read from the file): the body becomes `application/x\-www\-form\-urlencoded`, every value URL\-encoded (`curl \-\-data\-urlencode`); the flag again for another field
+.TP
+\fB\-\-follow\fR [\fI<FOLLOW>\fR] [default: false]
+true = follow a redirect (301, 302, 303, 307, 308) to where its Location points, at most 10 (`curl \-L`); false = the answer is the redirect itself
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+true
+.IP \(bu 2
+false
+.RE
+.TP
+\fB\-\-data\fR \fI<HTTP_DATA>\fR [default: ]
+The request\*(Aqs body, as it is typed (no `@file`: \-\-data\-file)
+.TP
+\fB\-\-data\-file\fR \fI<DATA_FILE>\fR [default: ]
+The request\*(Aqs body from this file, byte for byte; `\-` = what is piped in
+.TP
+\fB\-\-query\fR \fI<HTTP_QUERY>\fR
+A query parameter `NAME=VALUE`, its value URL\-encoded and added to the URL (`curl \-G \-\-data\-urlencode`); the flag again for another
+.TP
+\fB\-\-user\fR \fI<HTTP_USER>\fR [default: ]
+Basic authentication, `USER:PASSWORD`; empty = none
+.TP
+\fB\-\-tls\-ca\fR \fI<TLS_CA>\fR [default: ]
+The CA certificate (PEM) an https:// server is checked against; empty = the system\*(Aqs
+.TP
+\fB\-\-tls\-cert\fR \fI<TLS_CERT>\fR [default: ]
+The client certificate (PEM) shown to an https:// server; empty = none
+.TP
+\fB\-\-tls\-key\fR \fI<TLS_KEY>\fR [default: ]
+The client certificate\*(Aqs key (PEM); empty = none (or in \-\-tls\-cert)
+.TP
+\fB\-\-headers\-file\fR \fI<HEADERS_FILE>\fR [default: ]
+Write the answer\*(Aqs status line and headers into this file (`curl \-D`), whatever the status; empty = not written
+.TP
+\fB\-\-print\fR \fI<HTTP_PRINT>\fR [default: body]
+What is printed: body (the default), status (the code alone), headers, none
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+body: the answer\*(Aqs body (with \-\-output\-file: one line saying where it went)
+.IP \(bu 2
+status: the status code alone (200, 404) — what `curl \-s \-o /dev/null \-w \*(Aq%{http_code}\*(Aq` printed
+.IP \(bu 2
+headers: the status line and the headers
+.IP \(bu 2
+none: nothing
+.RE
 .TP
 \fB\-\-output\-file\fR \fI<OUTPUT_FILE>\fR [default: ]
-Write the answer\*(Aqs body into this file; empty = print it
+Write the answer\*(Aqs body into this file; empty = as \-\-print says
 .TP
 \fB\-\-expect\-status\fR \fI<EXPECT_STATUS>\fR
-The status the answer must have (200, 404, 503); empty = any status from 200 to 299
+The status the answer must have (200, 404, 503); empty = any status from 200 to 299 — with `\-\-print status`, any status
 .TP
 \fB\-\-timeout\fR \fI<TIMEOUT>\fR [default: 30s]
 The longest the request may take — 30s, 2m; a bare number = seconds

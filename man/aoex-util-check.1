@@ -2,11 +2,11 @@
 .el .ds Aq '
 .TH check 1  "check " 
 .SH NAME
-check \- Check a text, a file, how a command ends, or a test data tree\*(Aqs package — `check text | file | command | testdata`
+check \- Check a text, a file, a value, how a command ends, or a test data tree\*(Aqs package — `check text | file | value | command | testdata`
 .SH SYNOPSIS
 \fBcheck\fR [\fB\-h\fR|\fB\-\-help\fR] <\fIsubcommands\fR>
 .SH DESCRIPTION
-Check a text, a file, how a command ends, or a test data tree\*(Aqs package — `check text | file | command | testdata`
+Check a text, a file, a value, how a command ends, or a test data tree\*(Aqs package — `check text | file | value | command | testdata`
 .SH OPTIONS
 .TP
 \fB\-h\fR, \fB\-\-help\fR
@@ -24,6 +24,9 @@ Check a file: it is there, its size, mode, content or SHA\-256
 .TP
 check\-command(1)
 Check how an aoex command ends: its exit code, and what it prints
+.TP
+check\-value(1)
+Check a value: equal to, other than, above or below, empty or not
 .TP
 check\-help(1)
 Print this message or the help of the given subcommand(s)

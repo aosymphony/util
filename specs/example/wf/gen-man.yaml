@@ -29,7 +29,7 @@ tier: single
 tasks:
 - name: a-scratch-estate
   command: >-
-    set -e; mkdir -p "${WORK}" "${AO_DATA}" "${HOME}" "${AO_HOME}"
+    set -e; aoex util create directory --directory "${WORK}" && aoex util create directory --directory "${AO_DATA}" && aoex util create directory --directory "${HOME}" && aoex util create directory --directory "${AO_HOME}"
 - name: gen-man
   depends_on: [a-scratch-estate]
   command: >-
@@ -37,4 +37,4 @@ tasks:
 - name: the-flags-are-there
   depends_on: [gen-man]
   command: >-
-    f=$(ls "${OUT}"/*assert*.1 | head -1) && test -n "$f" && grep -q 'contains' "$f" && echo "$f names --contains"
+    f=$(ls "${OUT}"/*assert*.1 | head -1) && aoex util check value --value "$f" --empty false && aoex util check text --file "$f" --contains 'contains' && echo "$f names --contains"

@@ -15,3 +15,10 @@ commands:
   # the copy back: content, mode, the directories made, the refusals.
   copy file:
     not_required: [integration]
+  # `copy directory` copies a tree of this node to a name on this node: its
+  # --source and --target are local paths, no endpoint is reached and no
+  # other family or component takes part. Its scenario (tree-value-token)
+  # reads the copy back: content, modes, the target's two forms, the
+  # refusals.
+  copy directory:
+    not_required: [integration]

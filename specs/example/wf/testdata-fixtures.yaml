@@ -30,7 +30,7 @@ tier: single
 tasks:
 - name: a-scratch-estate
   command: >-
-    set -e; mkdir -p "${WORK}" "${AO_DATA}" "${HOME}" "${AO_HOME}"
+    set -e; aoex util create directory --directory "${WORK}" && aoex util create directory --directory "${AO_DATA}" && aoex util create directory --directory "${HOME}" && aoex util create directory --directory "${AO_HOME}"
 - name: testdata-source
   depends_on: [a-scratch-estate]
   command: >-
@@ -40,7 +40,7 @@ tasks:
   depends_on: [a-scratch-estate]
   command: >-
     aoex util testdata policy --target "${WORK}/policy.yaml" --name "${POLICY_NAME}" --entry-source "${WORK}/src" --entry-target "${WORK}/chain" &&
-    cat "${WORK}/policy.yaml" && grep -q "fs-${POLICY_NAME}" "${WORK}/policy.yaml"
+    aoex util show file --file "${WORK}/policy.yaml" && aoex util check text --file "${WORK}/policy.yaml" --contains "fs-${POLICY_NAME}"
 - name: testdata-chain
   depends_on: [testdata-source]
   command: >-
