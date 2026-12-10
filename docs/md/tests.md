@@ -424,6 +424,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | integration | `prot:restore-s3-point-in-time-live` | live-unverified | a directory backed up in full and incrementally into a chain in an S3 bucket (rootless RustFS), then prot restore at the instant between the backups (as-of= resolved on the S3 chain: the full's tree), at the head (the c… |
 | `assert` | integration | `prot:restore-scan` | live-unverified | malware scan before restore — EICAR refused, quarantined, a clean selection placed |
 | `assert` | integration, failure | `prot:scan-malware` | live-unverified | aoex prot scan malware against the host's ClamAV with the EICAR test file — a clean tree is clean and placed |
+| `assert` | integration, failure | `snap:opennebula-snapshot-live` | live-unverified | an OpenNebula VM's snapshot taken through oned and released again |
 | `assert` | integration | `vcft:jail-live` | live-unverified | kinds: integration needs: a FreeBSD host reached by ssh with a configured jail — AO_VCFT_JAIL_LIVE=1, AO_VCFT_JAIL_TARGET (jail://<[user@]host>), AO_VCFT_JAIL_SSH_CONFIG, AO_VCFT_JAIL_NAME (fixtures/live/bsd-lab.sh up)… |
 | `change testdata` | cli | `chain-check` | exit | testdata chain packs the fixture tree as a chain (pkmg reports its full package) |
 | `change testdata` | cli | `testdata` | exit | the test data command — generate, the five change steps in parallel, report, mark, a second round, reset |
