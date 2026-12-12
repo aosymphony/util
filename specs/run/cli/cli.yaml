@@ -674,6 +674,55 @@ commands:
             possible_values:
             - text
             - json
+  delete:
+    about: Delete a directory tree — `delete directory`
+    compiled: true
+    commands:
+      directory:
+        about: |-
+          Delete a directory tree with everything in it — the pair of
+          `create directory`
+        about_long: |-
+          Delete a directory tree with everything in it — the pair of
+          `create directory`.
+
+          What `rm -rf` did. A directory that is not there is no error
+          (`<directory>: not there, nothing removed`, exit 0); a file or a
+          link given is removed too (a link, never what it points to).
+          `/`, an empty value and the account's home directory are
+          refused. `--dry-run` removes nothing and says what would be
+          removed. Prints `removed <directory> (<n> file(s), <n>
+          directory(ies), <n> link(s), <n> byte(s))`. Exit 0 removed or
+          not there, 1 it could not be removed, 2 the call is wrong (a
+          refused directory).
+        parameters:
+          directory:
+            help: |-
+              The directory to remove with everything in it. Not there
+              = no error; a file or a link given is removed (a link,
+              not what it points to). `/`, an empty value and the
+              account's home directory are refused
+            type: path
+            value: DIRECTORY
+            required: true
+          dry-run:
+            help: |-
+              true = remove nothing: say what would be removed
+            type: enum
+            value: DRY_RUN
+            default: 'false'
+            possible_values:
+            - 'true'
+            - 'false'
+          output:
+            help: |-
+              text for a person, json for a program
+            type: enum
+            value: OUTPUT
+            default: text
+            possible_values:
+            - text
+            - json
   edit:
     about: |-
       Apply one edit step to a scale test data tree — `edit
@@ -1029,51 +1078,9 @@ commands:
       type: string
       repeatable: true
   remove:
-    about: Remove a file or a directory tree — `remove file | directory`
+    about: Remove a file — `remove file`
     compiled: true
     commands:
-      directory:
-        about: Remove a directory tree with everything in it
-        about_long: |-
-          Remove a directory tree with everything in it.
-
-          What `rm -rf` did. A directory that is not there is no error
-          (`<directory>: not there, nothing removed`, exit 0); a file or a
-          link given is removed too (a link, never what it points to).
-          `/`, an empty value and the account's home directory are
-          refused. `--dry-run` removes nothing and says what would be
-          removed. Prints `removed <directory> (<n> file(s), <n>
-          directory(ies), <n> link(s), <n> byte(s))`. Exit 0 removed or
-          not there, 1 it could not be removed, 2 the call is wrong (a
-          refused directory).
-        parameters:
-          directory:
-            help: |-
-              The directory to remove with everything in it. Not there
-              = no error; a file or a link given is removed (a link,
-              not what it points to). `/`, an empty value and the
-              account's home directory are refused
-            type: path
-            value: DIRECTORY
-            required: true
-          dry-run:
-            help: |-
-              true = remove nothing: say what would be removed
-            type: enum
-            value: DRY_RUN
-            default: 'false'
-            possible_values:
-            - 'true'
-            - 'false'
-          output:
-            help: |-
-              text for a person, json for a program
-            type: enum
-            value: OUTPUT
-            default: text
-            possible_values:
-            - text
-            - json
       file:
         about: Remove a file
         about_long: |-
@@ -1204,7 +1211,7 @@ commands:
             - copy file
             - copy directory
             - remove file
-            - remove directory
+            - delete directory
             - create directory
             - create token
             - show file
@@ -1342,6 +1349,13 @@ commands:
             - format
             - output-file
             - output
+          delete directory:
+            about: |-
+              Delete a directory tree with everything in it — the pair of
+              `create directory`
+            parameters:
+            - directory
+            - output
           edit testdata:
             about: Apply one edit step (1–10) to a scale tree
             parameters:
@@ -1381,11 +1395,6 @@ commands:
             about: |-
               A snapshot-provider stand-in: snapshots by copying, snapdiff by
               comparing
-          remove directory:
-            about: Remove a directory tree with everything in it
-            parameters:
-            - directory
-            - output
           remove file:
             about: Remove a file
             parameters:

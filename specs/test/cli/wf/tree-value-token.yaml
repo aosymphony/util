@@ -3,20 +3,20 @@
 # THE WHOLE SCENARIO (doctrine: ao-pkmg wf/pack-verify-unpack.yaml).
 # `aoex util check value` is what a scenario checked with `test "$a" = b`,
 # `[ "$rc" -ne 0 ]`, `[ -n "$x" ]` and `[ -z "$x" ]`; `copy directory` and
-# `remove directory` are `cp -r` / `cp -a` and `rm -rf`; `create token` is
+# `delete directory` are `cp -r` / `cp -a` and `rm -rf`; `create token` is
 # `openssl rand -hex N`. Pinned here, each effect read back by the check
 # verbs: check value (= and != as text and as integers, the order checks,
 # empty or not, the message naming expected and found, the JSON form, the
 # wrong calls), copy directory (to a new name, into a directory under the
 # source's name, the content and modes kept, a link copied, a file as source
-# refused, a file as target not done, into itself refused), remove directory
+# refused, a file as target not done, into itself refused), delete directory
 # (--dry-run keeps the tree, the removal, not there the second time, a file
 # and a link removed as they are, / and an empty value refused), create token
 # (hex and base64 lengths, two tokens differ, into a file of mode 0600 with
 # the token not printed, 0 bytes refused).
 name: tree-value-token
 description: |-
-  Scenario: aoex util check value, copy directory, remove directory and create token — each effect read back (content, mode, presence, length), the one-line result and the JSON form, and each refusal with its exit code (2 the call is wrong, 1 not done)
+  Scenario: aoex util check value, copy directory, delete directory and create token — each effect read back (content, mode, presence, length), the one-line result and the JSON form, and each refusal with its exit code (2 the call is wrong, 1 not done)
 runner: shell
 variables:
   SCRATCH: ''     # the trees the verbs copy and remove. Required.
@@ -76,24 +76,27 @@ tasks:
     -- aoex util copy directory --source "${SCRATCH}"/shop --target "${SCRATCH}"/shop/orders
     && aoex util check command --exit 1 --contains 'copy directory failed'
     -- aoex util copy directory --source "${SCRATCH}"/not-there --target "${SCRATCH}"/y
-- name: remove-directory
+- name: delete-directory
   command: >-
-    aoex util remove directory --directory "${SCRATCH}"/backup --dry-run > "${SCRATCH}"/dry.out
+    aoex util delete directory --directory "${SCRATCH}"/backup --dry-run > "${SCRATCH}"/dry.out
     && aoex util check text --file "${SCRATCH}"/dry.out --matches '^would remove .*/backup \(3 file\(s\), 4 directory\(ies\)'
     && aoex util check file --file "${SCRATCH}"/backup/shop/latest.txt --exists
-    && aoex util remove directory --directory "${SCRATCH}"/backup > "${SCRATCH}"/rm.out
+    && aoex util delete directory --directory "${SCRATCH}"/backup > "${SCRATCH}"/rm.out
     && aoex util check text --file "${SCRATCH}"/rm.out --matches '^removed .*/backup '
     && aoex util check file --file "${SCRATCH}"/backup --exists false
-    && aoex util remove directory --directory "${SCRATCH}"/backup > "${SCRATCH}"/rm2.out
+    && aoex util delete directory --directory "${SCRATCH}"/backup > "${SCRATCH}"/rm2.out
     && aoex util check text --file "${SCRATCH}"/rm2.out --contains 'not there, nothing removed' --count 1
-    && aoex util remove directory --directory "${SCRATCH}"/archive/shop/latest.txt --output json > "${SCRATCH}"/rm.json
+    && aoex util remove directory --directory "${SCRATCH}"/backup > "${SCRATCH}"/old.out 2> "${SCRATCH}"/old.err
+    && aoex util check text --file "${SCRATCH}"/old.err --contains 'is `aoex util delete directory` now' --count 1
+    && aoex util check text --file "${SCRATCH}"/old.out --contains 'not there, nothing removed' --count 1
+    && aoex util delete directory --directory "${SCRATCH}"/archive/shop/latest.txt --output json > "${SCRATCH}"/rm.json
     && aoex util assert --file "${SCRATCH}"/rm.json --path kind --eq file
     && aoex util check file --file "${SCRATCH}"/archive/shop/latest.txt --exists false
     && aoex util check file --file "${SCRATCH}"/archive/shop/orders --exists
     && aoex util check command --exit 2 --contains 'is the root directory'
-    -- aoex util remove directory --directory / --dry-run
+    -- aoex util delete directory --directory / --dry-run
     && aoex util check command --exit 2 --contains 'required'
-    -- aoex util remove directory --directory "" --dry-run
+    -- aoex util delete directory --directory "" --dry-run
 - name: create-token
   command: >-
     aoex util create token --bytes 32 > "${SCRATCH}"/token.txt
@@ -115,6 +118,6 @@ edges:
 - from: check-value-fails-naming-expected-and-found
   to: copy-directory
 - from: copy-directory
-  to: remove-directory
-- from: remove-directory
+  to: delete-directory
+- from: delete-directory
   to: create-token

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# remove directory.sh — standalone shell form of ../../../specs/run/wf/atomic/remove.directory.yaml.
-# Remove a directory tree with everything in it
+# delete directory.sh — standalone shell form of ../../../specs/run/wf/atomic/delete.directory.yaml.
+# Delete a directory tree with everything in it — the pair of `create
+# directory`
 # 1 step(s).
 # Required (export as environment variables): DIRECTORY
 # Optional (--flag, or environment variable): --workflow, --workload,
@@ -34,6 +35,6 @@ done
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
 log "Step 1/1: directory"
-${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex util remove directory --directory "${DIRECTORY}" --dry-run "${DRY_RUN}" --output "${OUTPUT}"
+${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex util delete directory --directory "${DIRECTORY}" --dry-run "${DRY_RUN}" --output "${OUTPUT}"
 
-log "remove directory complete."
+log "delete directory complete."

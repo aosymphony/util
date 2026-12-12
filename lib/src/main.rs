@@ -125,9 +125,12 @@ enum Cmd {
     /// Copy a file or a directory tree — `copy file | directory`.
     #[command(subcommand)]
     Copy(CopyCmd),
-    /// Remove a file or a directory tree — `remove file | directory`.
+    /// Remove a file — `remove file`.
     #[command(subcommand)]
     Remove(RemoveCmd),
+    /// Delete a directory tree — `delete directory`.
+    #[command(subcommand)]
+    Delete(DeleteCmd),
     /// Make a directory or a random token — `create directory | token`.
     #[command(subcommand)]
     Create(CreateCmd),
@@ -504,7 +507,12 @@ enum RemoveCmd {
     /// not there, 1 it could not be removed, 2 the call is wrong (a
     /// directory).
     File(verbs::RemoveFile),
-    /// Remove a directory tree with everything in it.
+}
+
+#[derive(Subcommand)]
+enum DeleteCmd {
+    /// Delete a directory tree with everything in it — the pair of `create
+    /// directory`.
     ///
     /// What `rm -rf` did. A directory that is not there is no error
     /// (`<directory>: not there, nothing removed`, exit 0); a file or a
@@ -514,7 +522,7 @@ enum RemoveCmd {
     /// `removed <directory> (<n> file(s), <n> directory(ies), <n> link(s),
     /// <n> byte(s))`. Exit 0 removed or not there, 1 it could not be
     /// removed, 2 the call is wrong (a refused directory).
-    Directory(verbs::RemoveDirectory),
+    Directory(verbs::DeleteDirectory),
 }
 
 #[derive(Subcommand)]
@@ -1518,13 +1526,33 @@ const READS: &[&str] = &["assert", "acquire port", "wait"];
 /// numbers and switches are typed): the file, check, wait and fetch verbs.
 /// Not `assert` (an empty value IS its comparison: `--ne ""`) and not the
 /// test data verbs (they read an empty value themselves).
-const SWEPT: &[&str] = &["write", "copy", "remove", "create", "show", "wait", "fetch", "check text", "check file", "check command"];
+const SWEPT: &[&str] = &["write", "copy", "remove", "delete", "create", "show", "wait", "fetch", "check text", "check file", "check command"];
 
 /// Is the call (in the parser's order) one of [`SWEPT`]?
 fn swept(argv: &[std::ffi::OsString]) -> bool {
     let mut words = argv.iter().filter_map(|a| a.to_str()).take_while(|a| *a != "--").filter(|a| !a.starts_with('-'));
     let (first, second) = (words.next().unwrap_or(""), words.next().unwrap_or(""));
     SWEPT.iter().any(|c| *c == first || *c == format!("{first} {second}"))
+}
+
+/// THE COMMAND THAT WAS RENAMED to the word of its pair (`create directory`
+/// … `delete directory`: what AO makes, AO deletes — the fleet's rule, op/ao
+/// docs/md/commands.md). The old name runs as an alias for one release and
+/// says the new one; the call is rewritten before anything reads it.
+const RENAMED_COMMANDS: &[(&[&str; 2], &[&str; 2])] = &[(&["remove", "directory"], &["delete", "directory"])];
+
+/// The call with a renamed command's old words replaced by today's — the
+/// command first, or after `run` / `help`, in either syntax order; one line
+/// on stderr names the new command.
+fn renamed(mut argv: Vec<std::ffi::OsString>) -> Vec<std::ffi::OsString> {
+    let at = usize::from(matches!(argv.first().and_then(|a| a.to_str()), Some("run" | "help")));
+    let word = |i: usize| argv.get(i).and_then(|a| a.to_str()).unwrap_or("");
+    let (a, b) = (word(at), word(at + 1));
+    if let Some((old, new)) = RENAMED_COMMANDS.iter().find(|(old, _)| (old[0] == a && old[1] == b) || (old[0] == b && old[1] == a)) {
+        eprintln!("util: `{}` is `aoex util {}` now — the old name is an alias for this release only", old.join(" "), new.join(" "));
+        argv.splice(at..at + 2, new.iter().map(std::ffi::OsString::from));
+    }
+    argv
 }
 
 fn main() {
@@ -1537,7 +1565,7 @@ fn main() {
     let cmd = command_spec::clap_bridge::nested_help(<Cli as clap::CommandFactory>::command()).no_binary_name(true);
     // TWO SYNTAX ORDERS: a call in the other order (`testdata change`) in
     // the parser's (`change testdata`) — before anything reads it
-    let argv = command_spec::clap_bridge::syntax_ordered(&cmd, std::env::args_os().skip(1).collect());
+    let argv = command_spec::clap_bridge::syntax_ordered(&cmd, renamed(std::env::args_os().skip(1).collect()));
     // THE OLD SPELLINGS (the registry's aliases: --since → --mark): rewritten
     // with a warning; the renamed variables handed over (command_spec::params)
     let argv = command_spec::params::rewrite_for_parser(&cmd, argv);
@@ -1609,7 +1637,7 @@ fn main() {
         Cmd::Check(CheckCmd::File(a)) => std::process::exit(verbs::finish("check file", a.output, verbs::check_file(a))),
         Cmd::Check(CheckCmd::Value(a)) => std::process::exit(verbs::finish("check value", a.output, verbs::check_value(a))),
         Cmd::Copy(CopyCmd::Directory(a)) => std::process::exit(verbs::finish("copy directory", a.output, verbs::copy_directory(a))),
-        Cmd::Remove(RemoveCmd::Directory(a)) => std::process::exit(verbs::finish("remove directory", a.output, verbs::remove_directory(a))),
+        Cmd::Delete(DeleteCmd::Directory(a)) => std::process::exit(verbs::finish("delete directory", a.output, verbs::delete_directory(a))),
         Cmd::Create(CreateCmd::Token(a)) => std::process::exit(verbs::finish("create token", a.output, verbs::create_token(a))),
         Cmd::Check(CheckCmd::Command(a)) => std::process::exit(verbs::finish("check command", a.output, verbs::check_command(a, &aoex_command()))),
         Cmd::Wait(a) => std::process::exit(verbs::finish("wait", a.output, verbs::wait(a))),
@@ -1645,6 +1673,23 @@ fn main() {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    /// `remove directory` is `delete directory`: the old words are rewritten, in
+    /// both orders and after `help`; `remove file` and every other call stay.
+    #[test]
+    fn the_old_name_of_delete_directory_is_rewritten() {
+        let v = |a: &[&str]| a.iter().map(std::ffi::OsString::from).collect::<Vec<_>>();
+        assert_eq!(renamed(v(&["remove", "directory", "--directory", "/x"])), v(&["delete", "directory", "--directory", "/x"]));
+        assert_eq!(renamed(v(&["directory", "remove", "--directory", "/x"])), v(&["delete", "directory", "--directory", "/x"]));
+        assert_eq!(renamed(v(&["help", "remove", "directory"])), v(&["help", "delete", "directory"]));
+        for stays in [&["remove", "file", "--file", "f"][..], &["delete", "directory", "--directory", "d"], &["remove"], &[]] {
+            assert_eq!(renamed(v(stays)), v(stays), "{stays:?}");
+        }
+        let cmd = <Cli as clap::CommandFactory>::command().no_binary_name(true);
+        assert!(cmd.clone().try_get_matches_from(["delete", "directory", "--directory", "d"]).is_ok());
+        assert!(cmd.clone().try_get_matches_from(["remove", "directory", "--directory", "d"]).is_err(), "no command of the parser any more");
+        assert!(cmd.clone().try_get_matches_from(["remove", "file", "--file", "f"]).is_ok());
+    }
 
     /// MAKE A FILE THIS TEST WROTE RUNNABLE, without "Text file busy": a file
     /// written by this process is, for a moment, open for writing in every child

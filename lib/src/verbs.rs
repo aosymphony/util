@@ -18,7 +18,7 @@
 //!                            [--follow] [--headers-file F] [--print body|status|headers|none] [--output-file F] [--expect-status N]
 //! aoex util check value      --value V (--eq X | --ne X | --gt N | --ge N | --lt N | --le N | --empty true|false)
 //! aoex util copy directory   --source A --target B
-//! aoex util remove directory --directory D [--dry-run]
+//! aoex util delete directory --directory D [--dry-run]
 //! aoex util create token     --bytes N [--format hex|base64|base64url] [--output-file F]
 //! ```
 //!
@@ -1539,10 +1539,10 @@ pub fn check_value(a: &CheckValue) -> Res {
     Ok(Done { line: format!("value {shown}: {}, as expected", held.join(", ")), json: j })
 }
 
-// ─────────────────────────── remove directory ─────────────────────────
+// ─────────────────────────── delete directory ─────────────────────────
 
 #[derive(clap::Args)]
-pub struct RemoveDirectory {
+pub struct DeleteDirectory {
     /// The directory to remove with everything in it. Not there = no
     /// error; a file or a link given is removed (a link, not what it
     /// points to). `/`, an empty value and the account's home directory
@@ -1607,7 +1607,7 @@ fn home_dir() -> Option<PathBuf> {
     std::env::var_os("HOME").filter(|h| !h.is_empty()).map(|h| std::fs::canonicalize(&h).unwrap_or_else(|_| PathBuf::from(h)))
 }
 
-pub fn remove_directory(a: &RemoveDirectory) -> Res {
+pub fn delete_directory(a: &DeleteDirectory) -> Res {
     if a.directory.trim().is_empty() {
         return Err(usage("--directory is needed: the directory to remove (an empty value is refused)"));
     }
@@ -1654,9 +1654,9 @@ pub fn remove_directory(a: &RemoveDirectory) -> Res {
     if a.dry_run {
         command_spec::dry_run::say(
             "util",
-            "remove directory",
+            "delete directory",
             command_spec::dry_run::NOTHING_CHANGED,
-            &[("command", "aoex util remove directory"), ("summary", &format!("would remove {what}"))],
+            &[("command", "aoex util delete directory"), ("summary", &format!("would remove {what}"))],
         );
         return Ok(Done { line: format!("would remove {what}"), json: j });
     }
@@ -2431,42 +2431,42 @@ mod tests {
         assert_eq!(check_value(&CheckValue { empty: "yes".into(), ..value_args("") }).unwrap_err().code, 2);
     }
 
-    // tests: remove directory
+    // tests: delete directory
     #[test]
-    fn remove_directory_removes_the_tree_a_file_or_a_link_and_refuses_root_and_home() {
+    fn delete_directory_removes_the_tree_a_file_or_a_link_and_refuses_root_and_home() {
         let d = scratch("rmdir");
         let tree = d.join("tree");
         std::fs::create_dir_all(tree.join("a/b")).unwrap();
         std::fs::write(tree.join("a/b/f.txt"), "12345").unwrap();
         std::fs::write(tree.join("top.txt"), "x").unwrap();
         std::os::unix::fs::symlink(&d, tree.join("up")).unwrap();
-        let args = |p: &Path, dry: bool| RemoveDirectory { directory: s(p), dry_run: dry, output: Output::Text };
+        let args = |p: &Path, dry: bool| DeleteDirectory { directory: s(p), dry_run: dry, output: Output::Text };
         // the dry run removes nothing and counts what would go
-        let done = remove_directory(&args(&tree, true)).unwrap();
+        let done = delete_directory(&args(&tree, true)).unwrap();
         assert!(done.line.starts_with("would remove") && done.line.contains("2 file(s), 3 directory(ies), 1 link(s), 6 byte(s)"), "{}", done.line);
         assert!(tree.join("a/b/f.txt").exists());
         // the removal: the link inside is removed, never what it points to
-        let done = remove_directory(&args(&tree, false)).unwrap();
+        let done = delete_directory(&args(&tree, false)).unwrap();
         assert!(done.line.starts_with("removed "), "{}", done.line);
         assert!(!tree.exists() && d.exists());
         // not there: no error
-        assert!(remove_directory(&args(&tree, false)).unwrap().line.ends_with("not there, nothing removed"));
+        assert!(delete_directory(&args(&tree, false)).unwrap().line.ends_with("not there, nothing removed"));
         // a file and a link to a directory (with a slash) are removed as they are
         std::fs::write(d.join("f"), "x").unwrap();
-        remove_directory(&args(&d.join("f"), false)).unwrap();
+        delete_directory(&args(&d.join("f"), false)).unwrap();
         assert!(!d.join("f").exists());
         std::fs::create_dir(d.join("kept")).unwrap();
         std::fs::write(d.join("kept/k"), "k").unwrap();
         std::os::unix::fs::symlink(d.join("kept"), d.join("ln")).unwrap();
-        remove_directory(&RemoveDirectory { directory: format!("{}/", s(&d.join("ln"))), dry_run: false, output: Output::Text }).unwrap();
+        delete_directory(&DeleteDirectory { directory: format!("{}/", s(&d.join("ln"))), dry_run: false, output: Output::Text }).unwrap();
         assert!(std::fs::symlink_metadata(d.join("ln")).is_err() && d.join("kept/k").exists());
         // the refusals: /, empty, the home directory (any spelling)
         for bad in ["/", "//", "/..", "", " "] {
-            let e = remove_directory(&RemoveDirectory { directory: bad.into(), dry_run: true, output: Output::Text }).unwrap_err();
+            let e = delete_directory(&DeleteDirectory { directory: bad.into(), dry_run: true, output: Output::Text }).unwrap_err();
             assert_eq!(e.code, 2, "{bad}");
         }
         if let Some(h) = std::env::var_os("HOME") {
-            let e = remove_directory(&RemoveDirectory { directory: format!("{}/", h.to_string_lossy()), dry_run: true, output: Output::Text }).unwrap_err();
+            let e = delete_directory(&DeleteDirectory { directory: format!("{}/", h.to_string_lossy()), dry_run: true, output: Output::Text }).unwrap_err();
             assert_eq!(e.code, 2);
         }
         let _ = std::fs::remove_dir_all(&d);

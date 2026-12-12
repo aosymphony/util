@@ -16,7 +16,7 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 | CLI scenarios | `specs/test/cli/scenarios.tab` | 13 cases in 13 scenario files |
 | CLI scenarios, tier journey | `specs/test/cli/scenarios.tab` | 1 |
 | CLI scenarios, tier single | `specs/test/cli/scenarios.tab` | 12 |
-| unit tests | `#[test]` in the crates' `src/` | 44 |
+| unit tests | `#[test]` in the crates' `src/` | 45 |
 | integration tests | `#[test]` in the crates' `tests/` | 1 |
 | test plan | `specs/test/plan.yaml` | 1 plans, 0 test policies |
 
@@ -24,7 +24,7 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 
 | crate | unit | integration | ignored |
 |---|---|---|---|
-| `ao-util-cli` | 44 | 1 | 0 |
+| `ao-util-cli` | 45 | 1 | 0 |
 
 ## 2. The commands and their tests
 
@@ -112,7 +112,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | cli | `standins` | exit | the stand-ins prvd-snap (create two snapshots, snapdiff names the added, changed and deleted file, release removes one) and prvd-sbatch (array tasks 0..2 and a single job run, a failing script exits 1). |
 | `assert` | cli | `testdata-parallel-stress` | exit | six test data trees generated concurrently with --jobs 8 from one seed are identical to a --jobs 1 tree |
 | `assert` | cli | `testdata` | exit | the test data command — generate, the five change steps in parallel, report, mark, a second round, reset |
-| `assert` | cli | `tree-value-token` | exit | aoex util check value, copy directory, remove directory and create token — each effect read back (content, mode, presence, length), the one-line result and the JSON form, and each refusal with its exit code (2 the call… |
+| `assert` | cli | `tree-value-token` | exit | aoex util check value, copy directory, delete directory and create token — each effect read back (content, mode, presence, length), the one-line result and the JSON form, and each refusal with its exit code (2 the call… |
 | `assert` | cli | `wait-fetch` | exit | aoex util wait and fetch url against a stand-in web server — wait ends when the file, the port or the URL is there and fails at its timeout saying what it waited for |
 | `assert` | unit | `ao-util-cli` `dotted_path_falls_back_to_a_literal_dotted_key` | test | dotted path falls back to a literal dotted key |
 | `assert` | unit | `ao-util-cli` `nested_path_wins_over_a_literal_dotted_key` | test | nested path wins over a literal dotted key |
@@ -433,7 +433,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `check command` | cli | `check-verbs` | asserted | aoex util check text, check file and check command — every check holds on a matching fixture (exit 0), fails naming what was expected and what was found (exit 1), and is refused when the call names no check or no aoex c… |
 | `check command` | cli | `fetch-requests` | exit | aoex util fetch url against an echoing stand-in — the method, headers (typed and from a file), the body (typed, from a file, form fields), the encoded query, basic authentication, the headers file, what --print prints,… |
 | `check command` | cli | `file-verbs` | exit | aoex util write file, copy file, create directory, show file and remove file — each effect read back (content, size, mode, presence), the one-line result and the JSON form, and each refusal with its exit code (2 the cal… |
-| `check command` | cli | `tree-value-token` | exit | aoex util check value, copy directory, remove directory and create token — each effect read back (content, mode, presence, length), the one-line result and the JSON form, and each refusal with its exit code (2 the call… |
+| `check command` | cli | `tree-value-token` | exit | aoex util check value, copy directory, delete directory and create token — each effect read back (content, mode, presence, length), the one-line result and the JSON form, and each refusal with its exit code (2 the call… |
 | `check command` | cli | `wait-fetch` | asserted | aoex util wait and fetch url against a stand-in web server — wait ends when the file, the port or the URL is there and fails at its timeout saying what it waited for |
 | `check command` | cli | `wlen:health-contract` (health-contract) | asserted | the worklist coordinator's health contract — live, ready (the items read over the coordinator's own protocol) and the full answer in application/health+json |
 | `check command` | unit | `ao-util-cli` `check_command_compares_the_exit_code_and_the_output_of_an_aoex_command` | test | check command compares the exit code and the output of an aoex command |
@@ -454,7 +454,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `check file` | cli | `check-verbs` | asserted | aoex util check text, check file and check command — every check holds on a matching fixture (exit 0), fails naming what was expected and what was found (exit 1), and is refused when the call names no check or no aoex c… |
 | `check file` | cli | `fetch-requests` | exit | aoex util fetch url against an echoing stand-in — the method, headers (typed and from a file), the body (typed, from a file, form fields), the encoded query, basic authentication, the headers file, what --print prints,… |
 | `check file` | cli | `file-verbs` | exit | aoex util write file, copy file, create directory, show file and remove file — each effect read back (content, size, mode, presence), the one-line result and the JSON form, and each refusal with its exit code (2 the cal… |
-| `check file` | cli | `tree-value-token` | asserted | aoex util check value, copy directory, remove directory and create token — each effect read back (content, mode, presence, length), the one-line result and the JSON form, and each refusal with its exit code (2 the call… |
+| `check file` | cli | `tree-value-token` | asserted | aoex util check value, copy directory, delete directory and create token — each effect read back (content, mode, presence, length), the one-line result and the JSON form, and each refusal with its exit code (2 the call… |
 | `check file` | cli | `wait-fetch` | exit | aoex util wait and fetch url against a stand-in web server — wait ends when the file, the port or the URL is there and fails at its timeout saying what it waited for |
 | `check file` | unit | `ao-util-cli` `check_file_checks_presence_size_mode_content_and_digest` | test | check file checks presence size mode content and digest |
 | `check file` | integration | `fetch-requests` | exit | aoex util fetch url against an echoing stand-in — the method, headers (typed and from a file), the body (typed, from a file, form fields), the encoded query, basic authentication, the headers file, what --print prints,… |
@@ -478,7 +478,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `check text` | cli | `check-verbs` | asserted | aoex util check text, check file and check command — every check holds on a matching fixture (exit 0), fails naming what was expected and what was found (exit 1), and is refused when the call names no check or no aoex c… |
 | `check text` | cli | `fetch-requests` | exit | aoex util fetch url against an echoing stand-in — the method, headers (typed and from a file), the body (typed, from a file, form fields), the encoded query, basic authentication, the headers file, what --print prints,… |
 | `check text` | cli | `file-verbs` | exit | aoex util write file, copy file, create directory, show file and remove file — each effect read back (content, size, mode, presence), the one-line result and the JSON form, and each refusal with its exit code (2 the cal… |
-| `check text` | cli | `tree-value-token` | exit | aoex util check value, copy directory, remove directory and create token — each effect read back (content, mode, presence, length), the one-line result and the JSON form, and each refusal with its exit code (2 the call… |
+| `check text` | cli | `tree-value-token` | exit | aoex util check value, copy directory, delete directory and create token — each effect read back (content, mode, presence, length), the one-line result and the JSON form, and each refusal with its exit code (2 the call… |
 | `check text` | cli | `wait-fetch` | exit | aoex util wait and fetch url against a stand-in web server — wait ends when the file, the port or the URL is there and fails at its timeout saying what it waited for |
 | `check text` | cli | `wlen:show-output` (show-output) | asserted | aoex wlen show output prints a detached job's log — whole, its last lines (--tail), its first lines (--lines) |
 | `check text` | unit | `ao-util-cli` `check_text_finds_counts_and_says_what_differed` | test | check text finds counts and says what differed |
@@ -517,7 +517,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `check text` | integration | `prot:backup-restore-ec2-live` | live-unverified | an EC2 instance in a real AWS account backed up twice into its chain (a full, then --mode auto: the changed blocks), the chain verified, its head restored as a new, stopped instance from the chain's blocks |
 | `check text` | integration, failure | `prot:backup-restore-ec2-moto` | live-unverified | an EC2 instance in an emulated account (moto with prot's EBS data plane) backed up twice into its chain (a full, then a delta of the changed blocks), the chain verified |
 | `check value` | cli | `fetch-requests` | exit | aoex util fetch url against an echoing stand-in — the method, headers (typed and from a file), the body (typed, from a file, form fields), the encoded query, basic authentication, the headers file, what --print prints,… |
-| `check value` | cli | `tree-value-token` | asserted | aoex util check value, copy directory, remove directory and create token — each effect read back (content, mode, presence, length), the one-line result and the JSON form, and each refusal with its exit code (2 the call… |
+| `check value` | cli | `tree-value-token` | asserted | aoex util check value, copy directory, delete directory and create token — each effect read back (content, mode, presence, length), the one-line result and the JSON form, and each refusal with its exit code (2 the call… |
 | `check value` | unit | `ao-util-cli` `fetch_url_reads_the_status_and_the_body_by_length_and_chunked` | test | fetch url reads the status and the body by length and chunked |
 | `check value` | unit | `ao-util-cli` `check_value_compares_as_text_or_as_numbers_and_says_what_differed` | test | check value compares as text or as numbers and says what differed |
 | `check value` | integration | `fetch-requests` | exit | aoex util fetch url against an echoing stand-in — the method, headers (typed and from a file), the body (typed, from a file, form fields), the encoded query, basic authentication, the headers file, what --print prints,… |
@@ -525,15 +525,15 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `check value` | integration | `work:serve-api` (serve-api) | exit | serve refuses a wrong --listen |
 | `check value` | integration, failure | `prot:backup-restore-bucket-live` | live-unverified | an S3 bucket with object lock on RustFS and on Ceph RGW backed up by its versions (a full, then a delta of the versions added), the chain verified |
 | `check value` | integration, failure | `prot:backup-restore-ec2-moto` | live-unverified | an EC2 instance in an emulated account (moto with prot's EBS data plane) backed up twice into its chain (a full, then a delta of the changed blocks), the chain verified |
-| `copy directory` | cli | `tree-value-token` | asserted | aoex util check value, copy directory, remove directory and create token — each effect read back (content, mode, presence, length), the one-line result and the JSON form, and each refusal with its exit code (2 the call… |
+| `copy directory` | cli | `tree-value-token` | asserted | aoex util check value, copy directory, delete directory and create token — each effect read back (content, mode, presence, length), the one-line result and the JSON form, and each refusal with its exit code (2 the call… |
 | `copy directory` | unit | `ao-util-cli` `copy_directory_copies_the_tree_with_modes_times_and_links_as_cp_r_does` | test | copy directory copies the tree with modes times and links as cp r does |
 | `copy file` | cli | `check-verbs` | exit | aoex util check text, check file and check command — every check holds on a matching fixture (exit 0), fails naming what was expected and what was found (exit 1), and is refused when the call names no check or no aoex c… |
 | `copy file` | cli | `file-verbs` | asserted | aoex util write file, copy file, create directory, show file and remove file — each effect read back (content, size, mode, presence), the one-line result and the JSON form, and each refusal with its exit code (2 the cal… |
-| `copy file` | cli | `tree-value-token` | exit | aoex util check value, copy directory, remove directory and create token — each effect read back (content, mode, presence, length), the one-line result and the JSON form, and each refusal with its exit code (2 the call… |
+| `copy file` | cli | `tree-value-token` | exit | aoex util check value, copy directory, delete directory and create token — each effect read back (content, mode, presence, length), the one-line result and the JSON form, and each refusal with its exit code (2 the call… |
 | `copy file` | unit | `ao-util-cli` `copy_file_copies_to_a_name_or_into_a_directory_and_refuses_a_tree` | test | copy file copies to a name or into a directory and refuses a tree |
 | `copy file` | integration | `vift:built-commands` (built-commands) | exit | vift docs (the list, one document, an unknown one refused), config (defaults and a value from the environment), check (the self-test), members (installed or not, by the estate), search and capacity over a VM and a conta… |
 | `create directory` | cli | `file-verbs` | asserted | aoex util write file, copy file, create directory, show file and remove file — each effect read back (content, size, mode, presence), the one-line result and the JSON form, and each refusal with its exit code (2 the cal… |
-| `create directory` | cli | `tree-value-token` | exit | aoex util check value, copy directory, remove directory and create token — each effect read back (content, mode, presence, length), the one-line result and the JSON form, and each refusal with its exit code (2 the call… |
+| `create directory` | cli | `tree-value-token` | exit | aoex util check value, copy directory, delete directory and create token — each effect read back (content, mode, presence, length), the one-line result and the JSON form, and each refusal with its exit code (2 the call… |
 | `create directory` | unit | `ao-util-cli` `create_directory_makes_the_path_once_and_refuses_a_file_in_its_place` | test | create directory makes the path once and refuses a file in its place |
 | `create directory` | integration | `moni:forwarding-standin` (forwarding-standin) | exit | Forwarding against a host: a container that stands in for a monitored Linux host (systemd, sshd, rsyslog with its TLS driver, systemd-journal-upload |
 | `create directory` | integration | `obsv:ingest-tls` (ingest-tls) | exit | ingest serve --tls-listen takes a sender with a certificate of the client CA (collect --to https://… --tls-cert) and no other, has no read route |
@@ -541,13 +541,16 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `create directory` | failure | `moni:forwarding-standin` (forwarding-standin) | exit | Forwarding against a host: a container that stands in for a monitored Linux host (systemd, sshd, rsyslog with its TLS driver, systemd-journal-upload |
 | `create directory` | failure | `obsv:ingest-tls` (ingest-tls) | exit | ingest serve --tls-listen takes a sender with a certificate of the client CA (collect --to https://… --tls-cert) and no other, has no read route |
 | `create directory` | integration, failure | `prot:backup-restore-ec2-moto` | live-unverified | an EC2 instance in an emulated account (moto with prot's EBS data plane) backed up twice into its chain (a full, then a delta of the changed blocks), the chain verified |
-| `create token` | cli | `tree-value-token` | asserted | aoex util check value, copy directory, remove directory and create token — each effect read back (content, mode, presence, length), the one-line result and the JSON form, and each refusal with its exit code (2 the call… |
+| `create token` | cli | `tree-value-token` | asserted | aoex util check value, copy directory, delete directory and create token — each effect read back (content, mode, presence, length), the one-line result and the JSON form, and each refusal with its exit code (2 the call… |
 | `create token` | unit | `ao-util-cli` `create_token_prints_or_writes_n_random_bytes_as_hex_or_base64` | test | create token prints or writes n random bytes as hex or base64 |
 | `create token` | integration | `safe:secrets-inventory` (secrets-inventory) | exit | list secrets (the inventory) — every kind, ok · too open · missing · dangling reference · not checked · root-held, a 0000 key listed unopened, the filters, no value in an answer, nothing written. |
 | `create token` | cli, integration | `cert:acme-cloudns` | live-unverified | the ClouDNS dns-01 driver live against Pebble with its own DNS — secrets by safe:// reference, rate limit waited out, an add without an id, is-updated asked |
 | `create token` | cli, integration | `cert:acme-dns01-bind` | live-unverified | dns-01 through an RFC 2136 update against a real BIND 9 name server in podman, with Pebble asking that server — a name and a wildcard issued, the records removed, BIND's BADSIG and BADKEY refusals passed on. |
 | `create token` | cli, integration | `cert:acme-dns01` | live-unverified | dns-01 and external account binding live against Pebble with its own DNS (pebble-challtestsrv) in podman — a wildcard through the ClouDNS API, a name through an RFC 2136 update with TSIG (cross-checked with BIND's nsupd… |
 | `create token` | cli, integration | `cert:acme-fallback` | live-unverified | the ACME driver with a second authority — Pebble as the primary and a second Pebble with external account binding as the fallback |
+| `delete directory` | cli | `tree-value-token` | asserted | aoex util check value, copy directory, delete directory and create token — each effect read back (content, mode, presence, length), the one-line result and the JSON form, and each refusal with its exit code (2 the call… |
+| `delete directory` | unit | `ao-util-cli` `the_old_name_of_delete_directory_is_rewritten` | test | the old name of delete directory is rewritten |
+| `delete directory` | unit | `ao-util-cli` `delete_directory_removes_the_tree_a_file_or_a_link_and_refuses_root_and_home` | test | delete directory removes the tree a file or a link and refuses root and home |
 | `edit testdata` | cli | `testdata` | asserted | the test data command — generate, the five change steps in parallel, report, mark, a second round, reset |
 | `edit testdata` | unit | `ao-util-cli` `testdata_edit_and_steps_reach_the_generator` | test | testdata edit and steps reach the generator |
 | `edit testdata` | integration | `migr:fs-migration` (fs-migration) | exit | initial, delta and cutover of one fs migration (pack → unpack → verify through its chain), deletions and renames reaching the target |
@@ -649,9 +652,8 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `prvd-sbatch` | unit | `ao-util-cli` `prvd_passes_the_external_programs_arguments_as_they_are` | test | prvd passes the external programs arguments as they are |
 | `prvd-snap` | cli | `standins` | asserted | the stand-ins prvd-snap (create two snapshots, snapdiff names the added, changed and deleted file, release removes one) and prvd-sbatch (array tasks 0..2 and a single job run, a failing script exits 1). |
 | `prvd-snap` | unit | `ao-util-cli` `prvd_passes_the_external_programs_arguments_as_they_are` | test | prvd passes the external programs arguments as they are |
-| `remove directory` | cli | `tree-value-token` | asserted | aoex util check value, copy directory, remove directory and create token — each effect read back (content, mode, presence, length), the one-line result and the JSON form, and each refusal with its exit code (2 the call… |
-| `remove directory` | unit | `ao-util-cli` `remove_directory_removes_the_tree_a_file_or_a_link_and_refuses_root_and_home` | test | remove directory removes the tree a file or a link and refuses root and home |
 | `remove file` | cli | `file-verbs` | asserted | aoex util write file, copy file, create directory, show file and remove file — each effect read back (content, size, mode, presence), the one-line result and the JSON form, and each refusal with its exit code (2 the cal… |
+| `remove file` | unit | `ao-util-cli` `the_old_name_of_delete_directory_is_rewritten` | test | the old name of delete directory is rewritten |
 | `remove file` | unit | `ao-util-cli` `remove_file_removes_once_keeps_under_dry_run_and_refuses_a_directory` | test | remove file removes once keeps under dry run and refuses a directory |
 | `report testdata` | cli | `chain-check` | asserted | testdata chain packs the fixture tree as a chain (pkmg reports its full package) |
 | `report testdata` | cli | `testdata-parallel-stress` | asserted | six test data trees generated concurrently with --jobs 8 from one seed are identical to a --jobs 1 tree |
@@ -843,7 +845,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `write file` | cli | `check-verbs` | exit | aoex util check text, check file and check command — every check holds on a matching fixture (exit 0), fails naming what was expected and what was found (exit 1), and is refused when the call names no check or no aoex c… |
 | `write file` | cli | `fetch-requests` | exit | aoex util fetch url against an echoing stand-in — the method, headers (typed and from a file), the body (typed, from a file, form fields), the encoded query, basic authentication, the headers file, what --print prints,… |
 | `write file` | cli | `file-verbs` | asserted | aoex util write file, copy file, create directory, show file and remove file — each effect read back (content, size, mode, presence), the one-line result and the JSON form, and each refusal with its exit code (2 the cal… |
-| `write file` | cli | `tree-value-token` | exit | aoex util check value, copy directory, remove directory and create token — each effect read back (content, mode, presence, length), the one-line result and the JSON form, and each refusal with its exit code (2 the call… |
+| `write file` | cli | `tree-value-token` | exit | aoex util check value, copy directory, delete directory and create token — each effect read back (content, mode, presence, length), the one-line result and the JSON form, and each refusal with its exit code (2 the call… |
 | `write file` | cli | `wait-fetch` | exit | aoex util wait and fetch url against a stand-in web server — wait ends when the file, the port or the URL is there and fails at its timeout saying what it waited for |
 | `write file` | unit | `ao-util-cli` `write_file_writes_text_with_a_newline_appends_copies_and_sets_the_mode` | test | write file writes text with a newline appends copies and sets the mode |
 | `write file` | integration | `fetch-requests` | exit | aoex util fetch url against an echoing stand-in — the method, headers (typed and from a file), the body (typed, from a file, form fields), the encoded query, basic authentication, the headers file, what --print prints,… |

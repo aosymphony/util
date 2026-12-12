@@ -2,11 +2,11 @@
 .el .ds Aq '
 .TH directory 1  "directory " 
 .SH NAME
-directory \- Remove a directory tree with everything in it
+directory \- Delete a directory tree with everything in it — the pair of `create directory`
 .SH SYNOPSIS
 \fBdirectory\fR <\fB\-\-directory\fR> [\fB\-\-dry\-run\fR] [\fB\-\-output\fR] [\fB\-h\fR|\fB\-\-help\fR] 
 .SH DESCRIPTION
-Remove a directory tree with everything in it.
+Delete a directory tree with everything in it — the pair of `create directory`.
 .PP
 What `rm \-rf` did. A directory that is not there is no error (`<directory>: not there, nothing removed`, exit 0); a file or a link given is removed too (a link, never what it points to). `/`, an empty value and the account\*(Aqs home directory are refused. `\-\-dry\-run` removes nothing and says what would be removed. Prints `removed <directory> (<n> file(s), <n> directory(ies), <n> link(s), <n> byte(s))`. Exit 0 removed or not there, 1 it could not be removed, 2 the call is wrong (a refused directory).
 .SH OPTIONS
