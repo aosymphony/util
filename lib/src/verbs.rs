@@ -651,7 +651,7 @@ pub struct CheckCommand {
     #[arg(long = "command-line", value_name = "COMMAND_LINE", default_value = "")]
     pub command_line: String,
     /// The command's words after `--` (the typed form of --command-line).
-    #[arg(value_name = "COMMAND_WORDS", last = true, num_args = 0.., allow_hyphen_values = true, hide = true)]
+    #[arg(value_name = "COMMAND_WORDS", last = true, num_args = 0.., allow_hyphen_values = true)]
     pub words: Vec<String>,
 }
 
