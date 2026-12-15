@@ -237,6 +237,13 @@ commands:
             type: string
             value: COMMAND_LINE
             default: ''
+        positionals:
+        - name: words
+          help: |-
+            The command's words after `--` (the typed form of
+            --command-line)
+          type: string
+          repeatable: true
       file:
         about: 'Check a file: it is there, its size, mode, content or SHA-256'
         about_long: |-
