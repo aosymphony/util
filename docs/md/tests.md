@@ -28,7 +28,7 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 
 ## 2. The commands and their tests
 
-31 commands; 29 have every test kind their class requires.
+32 commands; 29 have every test kind their class requires.
 One row per command and test: the kind, the test, what it proves.
 A scenario with cases names them; `exit` in the check column means only the exit code is checked, `asserted` that the outcome is.
 `<family>:<scenario>` is a scenario of another family that calls the command.
@@ -602,6 +602,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `delete directory` | cli | `tree-value-token` | asserted | aoex util check value, copy directory, delete directory and create token — each effect read back (content, mode, presence, length), the one-line result and the JSON form, and each refusal with its exit code (2 the call… |
 | `delete directory` | unit | `ao-util-cli` `the_old_name_of_delete_directory_is_rewritten` | test | the old name of delete directory is rewritten |
 | `delete directory` | unit | `ao-util-cli` `delete_directory_removes_the_tree_a_file_or_a_link_and_refuses_root_and_home` | test | delete directory removes the tree a file or a link and refuses root and home |
+| `delete policy` | — | — | — | not tested yet |
 | `edit testdata` | cli | `testdata` | asserted | the test data command — generate, the five change steps in parallel, report, mark, a second round, reset |
 | `edit testdata` | unit | `ao-util-cli` `testdata_edit_and_steps_reach_the_generator` | test | testdata edit and steps reach the generator |
 | `edit testdata` | integration | `migr:fs-migration` (fs-migration) | exit | initial, delta and cutover of one fs migration (pack → unpack → verify through its chain), deletions and renames reaching the target |
@@ -947,7 +948,12 @@ The plan `specs/test/plan.yaml` (the estate's `$AO_HOME/config/util/test/plan.ya
 
 ## 4. Not tested yet
 
-Every command has every required kind.
+A required kind without a test, and the rule that requires it.
+
+| command | missing | required because |
+|---|---|---|
+| `delete policy` | cli | every command |
+| `delete policy` | unit | a spec command of a family with Rust crates |
 
 ## 5. Called, the result not checked
 

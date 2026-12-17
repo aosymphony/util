@@ -730,6 +730,45 @@ commands:
             possible_values:
             - text
             - json
+      policy:
+        about: |-
+          Delete a policy — where it is used first; restorable for 30
+          days
+        parameters:
+          name:
+            help: |-
+              The policy to delete (a command's default policy is
+              changed, never deleted)
+            type: string
+            value: NAME
+            required: true
+          command:
+            help: |-
+              The command of a parameter policy (a policy is keyed by
+              command and name); absent: the entry policy of that name
+            type: string
+            value: COMMAND
+          confirm:
+            help: |-
+              true = delete it although stored commands or schedules
+              name it (they are listed first); false (default) =
+              refuse and list them
+            type: enum
+            value: CONFIRM
+            default: 'false'
+            possible_values:
+            - 'true'
+            - 'false'
+          dry-run:
+            help: |-
+              true = a DRY RUN: what the delete would take away and
+              where the policy is used — nothing deleted
+            type: enum
+            value: DRY_RUN
+            default: 'false'
+            possible_values:
+            - 'true'
+            - 'false'
   edit:
     about: |-
       Apply one edit step to a scale test data tree — `edit
@@ -1363,6 +1402,12 @@ commands:
             parameters:
             - directory
             - output
+          delete policy:
+            about: |-
+              Delete a policy — where it is used first; restorable for 30
+              days
+            parameters:
+            - confirm
           edit testdata:
             about: Apply one edit step (1–10) to a scale tree
             parameters:
