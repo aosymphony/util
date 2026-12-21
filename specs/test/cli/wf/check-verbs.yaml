@@ -25,14 +25,14 @@ tasks:
 - name: fixture
   command: >-
     aoex util write file --file "${SCRATCH}"/log.txt --text start
-    && aoex util write file --file "${SCRATCH}"/log.txt --text 'row;1' --append
-    && aoex util write file --file "${SCRATCH}"/log.txt --text 'row;2' --append
-    && aoex util write file --file "${SCRATCH}"/log.txt --text 'done rc=0' --append
+    && aoex util write file --file "${SCRATCH}"/log.txt --text 'row;1' --append true
+    && aoex util write file --file "${SCRATCH}"/log.txt --text 'row;2' --append true
+    && aoex util write file --file "${SCRATCH}"/log.txt --text 'done rc=0' --append true
     && aoex util write file --file "${SCRATCH}"/new.txt --text new --file-mode 640
     && aoex util copy file --source "${SCRATCH}"/new.txt --target "${SCRATCH}"/same.txt
     && aoex util write file --file "${SCRATCH}"/other.txt --text neW
     && aoex util copy file --source "${SCRATCH}"/new.txt --target "${SCRATCH}"/longer.txt
-    && aoex util write file --file "${SCRATCH}"/longer.txt --text more --append
+    && aoex util write file --file "${SCRATCH}"/longer.txt --text more --append true
 - name: check-text-holds
   command: >-
     aoex util check text --file "${SCRATCH}"/log.txt --contains 'row;' > "${SCRATCH}"/text.out
@@ -62,7 +62,7 @@ tasks:
     -- aoex util check text --file "${SCRATCH}"/log.txt --matches '('
 - name: check-file-holds
   command: >-
-    aoex util check file --file "${SCRATCH}"/new.txt --exists --bytes 4 --min-bytes 1 --file-mode 640
+    aoex util check file --file "${SCRATCH}"/new.txt --exists true --bytes 4 --min-bytes 1 --file-mode 640
     --same-as "${SCRATCH}"/same.txt --sha256 7aa7a5359173d05b63cfd682e3c38487f3cb4f7f1d60659fe59fab1505977d4c > "${SCRATCH}"/file.out
     && aoex util check text --file "${SCRATCH}"/file.out --contains 'is there, 4 byte(s)' --matches 'mode 0640, the same as .*, sha256 7aa7a535' --count 1
     && aoex util check file --file "${SCRATCH}"/new.txt --sha256 sha256:7AA7A5359173D05B63CFD682E3C38487F3CB4F7F1D60659FE59FAB1505977D4C
@@ -102,20 +102,20 @@ tasks:
     && aoex util assert --file "${SCRATCH}"/failed.json --path stdout --contains 'expected 7 byte(s), found 4'
 - name: check-command
   command: >-
-    aoex util check command -- aoex util check file --file "${SCRATCH}"/new.txt --exists > "${SCRATCH}"/command.out
+    aoex util check command -- aoex util check file --file "${SCRATCH}"/new.txt --exists true > "${SCRATCH}"/command.out
     && aoex util check text --file "${SCRATCH}"/command.out --contains 'exit 0, as expected' --count 1
     && aoex util check command --exit 1 --contains 'expected exit 0, found 1'
-    -- aoex util check command -- aoex util check file --file "${SCRATCH}"/not-there.txt --exists
+    -- aoex util check command -- aoex util check file --file "${SCRATCH}"/not-there.txt --exists true
     && aoex util check command --exit 1 --contains 'does not contain `other text`'
-    -- aoex util check command --exit 1 --contains 'other text' -- aoex util check file --file "${SCRATCH}"/not-there.txt --exists
+    -- aoex util check command --exit 1 --contains 'other text' -- aoex util check file --file "${SCRATCH}"/not-there.txt --exists true
     && aoex util check command --exit 1 --contains 'it is not'
-    --command-line "aoex util check file --file '${SCRATCH}/not-there.txt' --exists"
+    --command-line "aoex util check file --file '${SCRATCH}/not-there.txt' --exists true"
     && aoex util check command --exit 2 --contains 'is no aoex command'
     -- aoex util check command -- ls /
     && aoex util check command --exit 2 --contains 'no command given'
     -- aoex util check command --exit 0
     && aoex util check command --exit 1 --output json
-    -- aoex util check file --file "${SCRATCH}"/not-there.txt --exists > "${SCRATCH}"/command.json
+    -- aoex util check file --file "${SCRATCH}"/not-there.txt --exists true > "${SCRATCH}"/command.json
     && aoex util assert --file "${SCRATCH}"/command.json --path ok --eq true
     && aoex util assert --file "${SCRATCH}"/command.json --path exit --eq 1
     && aoex util assert --file "${SCRATCH}"/command.json --path expected_exit --eq 1

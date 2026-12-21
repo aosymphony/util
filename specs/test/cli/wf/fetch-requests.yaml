@@ -87,7 +87,7 @@ tasks:
     if aoex util wait --port "$P" --timeout 30s
     && aoex util fetch url --url "http://127.0.0.1:$P/new" --print status > "${SCRATCH}"/redirect.out
     && aoex util check text --file "${SCRATCH}"/redirect.out --matches '^301$' --count 1
-    && aoex util fetch url --url "http://127.0.0.1:$P/new" --follow > "${SCRATCH}"/followed.out
+    && aoex util fetch url --url "http://127.0.0.1:$P/new" --follow true > "${SCRATCH}"/followed.out
     && aoex util check text --file "${SCRATCH}"/followed.out --contains 'moved here' --count 1;
     then rc=0; else rc=1; fi; kill "$pid"; aoex util check value --value "$rc" --eq 0
 edges:

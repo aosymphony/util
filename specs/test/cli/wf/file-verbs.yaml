@@ -26,7 +26,7 @@ tasks:
     aoex util write file --file "${SCRATCH}"/shop/new/order-2301.txt --text new > "${SCRATCH}"/write.out
     && aoex util check text --file "${SCRATCH}"/write.out --contains 'wrote 4 byte(s)' --count 1
     && aoex util check file --file "${SCRATCH}"/shop/new/order-2301.txt --bytes 4 --sha256 7aa7a5359173d05b63cfd682e3c38487f3cb4f7f1d60659fe59fab1505977d4c
-    && aoex util write file --file "${SCRATCH}"/shop/new/order-2301.txt --text second --append --output json > "${SCRATCH}"/append.json
+    && aoex util write file --file "${SCRATCH}"/shop/new/order-2301.txt --text second --append true --output json > "${SCRATCH}"/append.json
     && aoex util assert --file "${SCRATCH}"/append.json --path appended --eq true
     && aoex util assert --file "${SCRATCH}"/append.json --path bytes --eq 7
     && aoex util check text --file "${SCRATCH}"/shop/new/order-2301.txt --count 2
@@ -34,7 +34,7 @@ tasks:
     && aoex util write file --file "${SCRATCH}"/from.txt --from "${SCRATCH}"/shop/new/order-2301.txt --file-mode 600
     && aoex util check file --file "${SCRATCH}"/from.txt --same-as "${SCRATCH}"/shop/new/order-2301.txt --file-mode 0600
     && aoex util write file --file "${SCRATCH}"/empty.txt
-    && aoex util check file --file "${SCRATCH}"/empty.txt --exists --bytes 0
+    && aoex util check file --file "${SCRATCH}"/empty.txt --exists true --bytes 0
     && aoex util write file --file "${SCRATCH}"/from.txt --text replaced
     && aoex util check text --file "${SCRATCH}"/from.txt --contains replaced --count 1
     && aoex util check text --file "${SCRATCH}"/from.txt --count 1
@@ -69,7 +69,7 @@ tasks:
   command: >-
     aoex util create directory --directory "${SCRATCH}"/srv/shop/archive --file-mode 750 > "${SCRATCH}"/mkdir.out
     && aoex util check text --file "${SCRATCH}"/mkdir.out --matches '^created .*/srv/shop/archive$'
-    && aoex util check file --file "${SCRATCH}"/srv/shop/archive --exists --file-mode 0750
+    && aoex util check file --file "${SCRATCH}"/srv/shop/archive --exists true --file-mode 0750
     && aoex util create directory --directory "${SCRATCH}"/srv/shop/archive --output json > "${SCRATCH}"/mkdir.json
     && aoex util assert --file "${SCRATCH}"/mkdir.json --path created --eq false
     && aoex util create directory --directory "${SCRATCH}"/srv/shop/archive
@@ -92,9 +92,9 @@ tasks:
     -- aoex util show file --file "${SCRATCH}"/not-there.txt
 - name: remove-file
   command: >-
-    aoex util remove file --file "${SCRATCH}"/piped.txt --dry-run > "${SCRATCH}"/dry.out
+    aoex util remove file --file "${SCRATCH}"/piped.txt --dry-run true > "${SCRATCH}"/dry.out
     && aoex util check text --file "${SCRATCH}"/dry.out --contains 'would remove'
-    && aoex util check file --file "${SCRATCH}"/piped.txt --exists
+    && aoex util check file --file "${SCRATCH}"/piped.txt --exists true
     && aoex util remove file --file "${SCRATCH}"/piped.txt > "${SCRATCH}"/rm.out
     && aoex util check text --file "${SCRATCH}"/rm.out --matches '^removed .*/piped.txt \(11 byte\(s\)\)$'
     && aoex util check file --file "${SCRATCH}"/piped.txt --exists false
@@ -103,7 +103,7 @@ tasks:
     && aoex util assert --file "${SCRATCH}"/rm.json --path existed --eq false
     && aoex util check command --exit 2 --contains 'is a directory'
     -- aoex util remove file --file "${SCRATCH}"/shop/work
-    && aoex util check file --file "${SCRATCH}"/shop/work/from.txt --exists
+    && aoex util check file --file "${SCRATCH}"/shop/work/from.txt --exists true
 edges:
 - from: write-file
   to: write-file-from-the-pipe-and-its-refusals

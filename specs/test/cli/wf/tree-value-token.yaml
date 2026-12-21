@@ -78,9 +78,9 @@ tasks:
     -- aoex util copy directory --source "${SCRATCH}"/not-there --target "${SCRATCH}"/y
 - name: delete-directory
   command: >-
-    aoex util delete directory --directory "${SCRATCH}"/backup --dry-run > "${SCRATCH}"/dry.out
+    aoex util delete directory --directory "${SCRATCH}"/backup --dry-run true > "${SCRATCH}"/dry.out
     && aoex util check text --file "${SCRATCH}"/dry.out --matches '^would remove .*/backup \(3 file\(s\), 4 directory\(ies\)'
-    && aoex util check file --file "${SCRATCH}"/backup/shop/latest.txt --exists
+    && aoex util check file --file "${SCRATCH}"/backup/shop/latest.txt --exists true
     && aoex util delete directory --directory "${SCRATCH}"/backup > "${SCRATCH}"/rm.out
     && aoex util check text --file "${SCRATCH}"/rm.out --matches '^removed .*/backup '
     && aoex util check file --file "${SCRATCH}"/backup --exists false
@@ -92,11 +92,11 @@ tasks:
     && aoex util delete directory --directory "${SCRATCH}"/archive/shop/latest.txt --output json > "${SCRATCH}"/rm.json
     && aoex util assert --file "${SCRATCH}"/rm.json --path kind --eq file
     && aoex util check file --file "${SCRATCH}"/archive/shop/latest.txt --exists false
-    && aoex util check file --file "${SCRATCH}"/archive/shop/orders --exists
+    && aoex util check file --file "${SCRATCH}"/archive/shop/orders --exists true
     && aoex util check command --exit 2 --contains 'is the root directory'
-    -- aoex util delete directory --directory / --dry-run
+    -- aoex util delete directory --directory / --dry-run true
     && aoex util check command --exit 2 --contains 'required'
-    -- aoex util delete directory --directory "" --dry-run
+    -- aoex util delete directory --directory "" --dry-run true
 - name: create-token
   command: >-
     aoex util create token --bytes 32 > "${SCRATCH}"/token.txt
