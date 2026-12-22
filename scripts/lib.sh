@@ -24,7 +24,7 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 #   _fleet  — the directory this file's checkout stands in: op/ of the
 #             layout (ao/docs/md/open-closed-split-layout.md §2), so
 #             `$_fleet/<x>` is an open sibling; a flat fleet's root;
-#   _fleet_root — the fleet root above op/ cl/ in/ (`_fleet_checkout <x>`
+#   _fleet_root — the fleet root above op/ cl/ internal/ (`_fleet_checkout <x>`
 #             finds any family's checkout there);
 #   _repo   — the sourcing case lives at <repo>/tests/cli/<case>.sh;
 #   family  — the repo directory is <family> (an older ao-<family> alike);
@@ -65,13 +65,13 @@ else
   _installed=1; _ao_home="$(cd "$_lib_home/.." && pwd)"
 fi
 _fleet="${_fleet:-$(cd "$_lib_home/.." && pwd)}"
-# the fleet root: op/ (cl/, in/) stands for the directory above it
+# the fleet root: op/ (cl/, internal/) stands for the directory above it
 _fleet_root="$_fleet"
-case "$(basename "$_fleet")" in op|cl|in) [ -d "$(dirname "$_fleet")/op" ] && _fleet_root="$(dirname "$_fleet")" ;; esac
-# a family's checkout: op/<x>, cl/<x>, in/<x> (REPOS.toml `dir`), or <x> in a flat fleet
+case "$(basename "$_fleet")" in op|cl|internal|in) [ -d "$(dirname "$_fleet")/op" ] && _fleet_root="$(dirname "$_fleet")" ;; esac
+# a family's checkout: op/<x>, cl/<x>, internal/<x> (REPOS.toml `dir`), or <x> in a flat fleet
 _fleet_checkout() {
   local s
-  for s in op cl in; do [ -d "$_fleet_root/$s/$1" ] && { printf '%s' "$_fleet_root/$s/$1"; return; }; done
+  for s in op cl internal in; do [ -d "$_fleet_root/$s/$1" ] && { printf '%s' "$_fleet_root/$s/$1"; return; }; done
   printf '%s' "$_fleet_root/$1"
 }
 _repo="${_repo:-$(cd "$_script_dir/../.." && pwd)}"
@@ -239,7 +239,7 @@ fi
 if [ "$_installed" = 1 ]; then
   _plugin_globs=("$_ao_home"/bin/aoex-* "$_ao_home"/bin/ao-*)
 else
-  _plugin_globs=("$_fleet_root"/{op,cl,in}/*/target/debug/aoex-* "$_fleet_root"/{op,cl,in}/*/target/debug/ao-*
+  _plugin_globs=("$_fleet_root"/{op,cl,internal,in}/*/target/debug/aoex-* "$_fleet_root"/{op,cl,internal,in}/*/target/debug/ao-*
                  "$_fleet_root"/*/target/debug/aoex-* "$_fleet_root"/*/target/debug/ao-*
                  ${CARGO_TARGET_DIR:+"$CARGO_TARGET_DIR"/debug/aoex-* "$CARGO_TARGET_DIR"/debug/ao-*})
 fi
