@@ -58,8 +58,8 @@ tasks:
   # every stored policy (text), the current one by name and version 1 by name@version (JSON)
   command: >-
     set -e; unset AO_OUTPUT AO_MODE; aoex util get policy > "${WORK}/all.txt" && aoex util show file --file "${WORK}/all.txt"; aoex util check text --file "${WORK}/all.txt" --contains "${NAME}@2";
-    aoex util get policy --name "${NAME}" --json true > "${WORK}/v2.json";
-    aoex util get policy --name "${NAME}@1" --json true > "${WORK}/v1.json";
+    aoex util get policy --name "${NAME}" --output json > "${WORK}/v2.json";
+    aoex util get policy --name "${NAME}@1" --output json > "${WORK}/v1.json";
     python3 -c 'import json,sys; v2=json.load(open(sys.argv[1]))["policies"][0]; v1=json.load(open(sys.argv[2]))["policies"][0]; print(v2["pinned"], v1["pinned"], v1["parameters"]);
     assert v2["version"]==2 and v1["version"]==1 and v1["command"]=="testdata";
     assert v1["parameters"]=={"scale":"tiny","seed":"7"} and v2["parameters"]==v1["parameters"];
