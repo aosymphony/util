@@ -448,6 +448,8 @@ pub struct CheckText {
     /// text for a person, json for a program.
     #[arg(long, value_enum, value_name = "OUTPUT", default_value = "text")]
     pub output: Output,
+    #[command(flatten)]
+    pub retry: crate::harness::Retry,
 }
 
 pub fn check_text(a: &CheckText) -> Res {
@@ -463,16 +465,18 @@ pub fn check_text(a: &CheckText) -> Res {
     } else {
         Some(regex::Regex::new(&a.matches).map_err(|e| usage(format!("--matches {}: not a regular expression: {e}", a.matches)))?)
     };
-    let raw = if a.file == "-" {
+    if a.file == "-" {
+        if a.retry.given() {
+            return Err(usage("--retry-timeout needs a file: what is piped in is read once"));
+        }
         let mut b = Vec::new();
         std::io::stdin().read_to_end(&mut b).map_err(|e| failed(format!("read stdin: {e}")))?;
-        b
-    } else {
-        std::fs::read(&a.file).map_err(|e| failed(format!("read {}: {e}", a.file)))?
-    };
-    let text = String::from_utf8_lossy(&raw);
-    let name = if a.file == "-" { "<stdin>" } else { a.file.as_str() };
-    check_text_in(name, &text, &a.contains, re.as_ref(), count)
+        return check_text_in("<stdin>", &String::from_utf8_lossy(&b), &a.contains, re.as_ref(), count);
+    }
+    crate::harness::retry(&a.retry, || {
+        let raw = std::fs::read(&a.file).map_err(|e| failed(format!("read {}: {e}", a.file)))?;
+        check_text_in(a.file.as_str(), &String::from_utf8_lossy(&raw), &a.contains, re.as_ref(), count)
+    })
 }
 
 /// The check itself, on the text read.
@@ -540,6 +544,8 @@ pub struct CheckFile {
     /// text for a person, json for a program.
     #[arg(long, value_enum, value_name = "OUTPUT", default_value = "text")]
     pub output: Output,
+    #[command(flatten)]
+    pub retry: crate::harness::Retry,
 }
 
 pub fn sha256_hex(bytes: &[u8]) -> String {
@@ -548,6 +554,10 @@ pub fn sha256_hex(bytes: &[u8]) -> String {
 }
 
 pub fn check_file(a: &CheckFile) -> Res {
+    crate::harness::retry(&a.retry, || check_file_once(a))
+}
+
+fn check_file_once(a: &CheckFile) -> Res {
     use std::os::unix::fs::PermissionsExt;
     if a.file.is_empty() {
         return Err(usage("--file is needed: the file to check"));
@@ -653,11 +663,17 @@ pub struct CheckCommand {
     /// The command's words after `--` (the typed form of --command-line).
     #[arg(value_name = "COMMAND_WORDS", last = true, num_args = 0.., allow_hyphen_values = true)]
     pub words: Vec<String>,
+    #[command(flatten)]
+    pub retry: crate::harness::Retry,
 }
 
 /// `check command`: run the aoex command, compare how it ended. `aoex` is
 /// the program the caller names (`$AO_AOEX`, else `aoex` on PATH).
 pub fn check_command(a: &CheckCommand, aoex: &str) -> Res {
+    crate::harness::retry(&a.retry, || check_command_once(a, aoex))
+}
+
+fn check_command_once(a: &CheckCommand, aoex: &str) -> Res {
     let want = a.exit;
     if !a.command_line.trim().is_empty() && !a.words.is_empty() {
         return Err(usage("the command is given twice: --command-line and after `--`"));
@@ -895,6 +911,83 @@ pub struct FetchUrl {
     /// seconds.
     #[arg(long, value_name = "TIMEOUT", default_value = "30s")]
     pub timeout: String,
+    /// `JSON_PATH=VALUE`: the answer's body is JSON and the field (every
+    /// field a wildcard path selects) is this value, compared as `assert
+    /// --eq` compares; the flag again for another. Empty = not checked.
+    #[arg(long = "expect-json", value_name = "EXPECT_JSON")]
+    pub expect_json: Vec<String>,
+    /// `NAME=JSON_PATH`: the field of the answer's JSON body is written as
+    /// `NAME=value` into --capture-file, for the next step to read; the
+    /// flag again for another.
+    #[arg(long, value_name = "CAPTURE")]
+    pub capture: Vec<String>,
+    /// The file the captures are written into, one `NAME=value` a line
+    /// (written anew each call). Needed with --capture.
+    #[arg(long = "capture-file", value_name = "CAPTURE_FILE", default_value = "", value_hint = clap::ValueHint::AnyPath)]
+    pub capture_file: String,
+    #[command(flatten)]
+    pub retry: crate::harness::Retry,
+}
+
+/// `A=B` split at the first `=` outside brackets (a filter `[?(@.k=='v')]`
+/// keeps its own).
+pub fn split_pair(v: &str) -> Option<(&str, &str)> {
+    let mut depth = 0i32;
+    for (i, c) in v.char_indices() {
+        match c {
+            '[' => depth += 1,
+            ']' => depth -= 1,
+            '=' if depth == 0 => return Some((&v[..i], &v[i + 1..])),
+            _ => {}
+        }
+    }
+    None
+}
+
+/// The --expect-json checks on an answer's body: `None` = they hold.
+pub fn json_expectations(body: &[u8], expect: &[String]) -> Result<Option<String>, Fail> {
+    let expect: Vec<&String> = expect.iter().filter(|e| !e.is_empty()).collect();
+    if expect.is_empty() {
+        return Ok(None);
+    }
+    let doc: Value = match serde_json::from_slice(body) {
+        Ok(d) => d,
+        Err(e) => return Ok(Some(format!("the body is not JSON: {e}"))),
+    };
+    for e in expect {
+        let (path, want) = split_pair(e).ok_or_else(|| usage(format!("--expect-json {e}: JSON_PATH=VALUE")))?;
+        let found = crate::query(&doc, path).map_err(usage)?;
+        if found.is_empty() {
+            return Ok(Some(format!("{path}: no such field")));
+        }
+        if let Some(v) = found.iter().map(|v| crate::as_text(v)).find(|t| t != want) {
+            return Ok(Some(format!("{path}: expected `{want}`, found `{v}`")));
+        }
+    }
+    Ok(None)
+}
+
+/// The --capture pairs of an answer's body, as the lines of the capture file.
+pub fn captures(body: &[u8], capture: &[String]) -> Result<String, Fail> {
+    let doc: Value = serde_json::from_slice(body).map_err(|e| failed(format!("--capture: the body is not JSON: {e}")))?;
+    let mut out = String::new();
+    for c in capture.iter().filter(|c| !c.is_empty()) {
+        let (name, path) = c.split_once('=').ok_or_else(|| usage(format!("--capture {c}: NAME=JSON_PATH")))?;
+        if name.is_empty() || !name.chars().all(|ch| ch.is_ascii_alphanumeric() || ch == '_') || name.starts_with(|ch: char| ch.is_ascii_digit()) {
+            return Err(usage(format!("--capture {c}: NAME is a variable name (letters, digits, _)")));
+        }
+        let found = crate::query(&doc, path).map_err(usage)?;
+        let v = match found.as_slice() {
+            [one] => crate::as_text(one),
+            [] => return Err(failed(format!("--capture {c}: {path}: no such field"))),
+            many => return Err(failed(format!("--capture {c}: {path} selects {} fields, one is needed", many.len()))),
+        };
+        if v.contains('\n') {
+            return Err(failed(format!("--capture {c}: the value has a line break")));
+        }
+        out.push_str(&format!("{name}={v}\n"));
+    }
+    Ok(out)
 }
 
 /// An HTTP answer: its status, its head (the status line and the headers,
@@ -1338,8 +1431,46 @@ pub fn fetch_request(a: &FetchUrl) -> Result<Request, Fail> {
 /// --output-file the body goes there) — its exit code.
 pub fn fetch_url(a: &FetchUrl) -> i32 {
     let run = || -> Result<(), Fail> {
-        let mut r = fetch_request(a)?;
-        let ans = if a.follow { follow(&mut r)? } else { request(&r)? };
+        if a.retry.given() && a.data_file == "-" {
+            return Err(usage("--retry-timeout needs a body from a file: what is piped in is read once"));
+        }
+        if a.capture.iter().any(|c| !c.is_empty()) && a.capture_file.is_empty() {
+            return Err(usage("--capture needs --capture-file: where the values are written"));
+        }
+        // one try: the request, its status and the JSON expectations; with
+        // --retry-timeout tried again until they hold
+        let mut last: Option<(Request, Answer)> = None;
+        let tried = crate::harness::retry(&a.retry, || {
+            let mut r = fetch_request(a)?;
+            let ans = if a.follow { follow(&mut r)? } else { request(&r)? };
+            let status_ok = match a.expect_status {
+                Some(w) => ans.status == w,
+                None => a.print == Print::Status || (200..300).contains(&ans.status),
+            };
+            let json_wrong = if status_ok { json_expectations(&ans.body, &a.expect_json)? } else { None };
+            let url = r.url.clone();
+            last = Some((r, ans));
+            match (status_ok, json_wrong) {
+                (false, _) => Err(Fail { code: 1, message: format!("{url}: status"), json: Some(json!({"status": false})) }),
+                (true, Some(why)) => Err(Fail { code: 1, message: format!("{url}: {why}"), json: Some(json!({})) }),
+                (true, None) => Ok(Done { line: String::new(), json: json!({}) }),
+            }
+        });
+        // a wrong status is reported below, as without a retry, with how
+        // often it was tried
+        let mut tried_note = String::new();
+        let json_fail = match tried {
+            Ok(_) => None,
+            Err(f) if last.is_some() && f.code == 1 && f.json.as_ref().is_some_and(|j| j.get("status").is_some()) => {
+                if let Some(i) = f.message.find(" (still so after") {
+                    tried_note = f.message[i..].to_string();
+                }
+                None
+            }
+            Err(f) if last.is_some() && f.code == 1 && f.json.is_some() => Some(f.message),
+            Err(f) => return Err(f),
+        };
+        let (r, ans) = last.expect("a try that did not fail before the request has its answer");
         if !a.headers_file.is_empty() {
             let path = Path::new(&a.headers_file);
             make_parent(path)?;
@@ -1362,7 +1493,16 @@ pub fn fetch_url(a: &FetchUrl) -> i32 {
             let body = String::from_utf8_lossy(&ans.body);
             let body = body.trim();
             let shown = if body.is_empty() { String::new() } else { format!(" — {}", body.chars().take(300).collect::<String>()) };
-            return Err(failed(format!("{}: expected {expected}, found status {}{shown}", r.url, ans.status)));
+            return Err(failed(format!("{}: expected {expected}, found status {}{tried_note}{shown}", r.url, ans.status)));
+        }
+        if let Some(why) = json_fail {
+            return Err(failed(why));
+        }
+        if !a.capture_file.is_empty() {
+            let lines = captures(&ans.body, &a.capture)?;
+            let path = Path::new(&a.capture_file);
+            make_parent(path)?;
+            std::fs::write(path, lines).map_err(|e| failed(format!("write {}: {e}", a.capture_file)))?;
         }
         if a.print == Print::Headers {
             say(format!("{}\n", ans.head.replace("\r\n", "\n")).as_bytes());
@@ -2030,14 +2170,14 @@ mod tests {
         let e = check_text_in("f", t, "", None, Some(5)).unwrap_err();
         assert_eq!(e.message, "f: expected 5 line(s), found 4");
         // the call: no check, a bad expression → 2; no file → 1
-        let a = |contains: &str, matches: &str| CheckText { file: "/nonexistent/util-verbs".into(), contains: contains.into(), matches: matches.into(), count: None, output: Output::Text };
+        let a = |contains: &str, matches: &str| CheckText { file: "/nonexistent/util-verbs".into(), contains: contains.into(), matches: matches.into(), count: None, output: Output::Text, retry: Default::default() };
         assert_eq!(check_text(&a("", "")).unwrap_err().code, 2);
         assert_eq!(check_text(&a("", "(")).unwrap_err().code, 2);
         assert_eq!(check_text(&a("x", "")).unwrap_err().code, 1);
     }
 
     fn file_args(file: &Path) -> CheckFile {
-        CheckFile { file: s(file), exists: None, bytes: None, min_bytes: None, file_mode: String::new(), same_as: String::new(), sha256: String::new(), output: Output::Text }
+        CheckFile { file: s(file), exists: None, bytes: None, min_bytes: None, file_mode: String::new(), same_as: String::new(), sha256: String::new(), output: Output::Text, retry: Default::default() }
     }
 
     // tests: check file
@@ -2101,7 +2241,7 @@ mod tests {
     }
 
     fn command_args(exit: i32, contains: &str, line: &[&str]) -> CheckCommand {
-        CheckCommand { exit, contains: contains.into(), output: Output::Text, command_line: String::new(), words: line.iter().map(|w| w.to_string()).collect() }
+        CheckCommand { exit, contains: contains.into(), output: Output::Text, command_line: String::new(), words: line.iter().map(|w| w.to_string()).collect(), retry: Default::default() }
     }
 
     // tests: check command
@@ -2214,6 +2354,10 @@ mod tests {
             output_file: String::new(),
             expect_status: None,
             timeout: "5s".into(),
+            expect_json: Vec::new(),
+            capture: Vec::new(),
+            capture_file: String::new(),
+            retry: Default::default(),
         }
     }
 

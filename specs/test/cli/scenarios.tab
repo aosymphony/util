@@ -13,7 +13,10 @@ check-verbs               single   wf/check-verbs.yaml
 fetch-requests            single   wf/fetch-requests.yaml
 file-verbs                single   wf/file-verbs.yaml
 fixtures                  single   wf/fixtures.yaml
+golden                    single   wf/golden.yaml
+retry                     single   wf/retry.yaml
 sandbox-guard             single   wf/sandbox-guard.yaml
+stand-in                  single   wf/stand-in.yaml
 standins                  single   wf/standins.yaml
 testdata-parallel-stress  single   wf/testdata-parallel-stress.yaml
 testdata                  single   wf/testdata.yaml

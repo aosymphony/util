@@ -21,10 +21,12 @@ variables:
   SAME_AS: ''  # Its content must be this file's, byte for byte. Empty = not checked
   SHA256: ''  # Its SHA-256 must be this (64 hex digits; `sha256:` in front is taken). Empty = not checked
   OUTPUT: 'text'  # text for a person, json for a program — text | json
+  RETRY_TIMEOUT: ''  # Try the check again until it holds or this long has passed — 30s, 2m; a bare number = seconds. Past it the last finding is reported. Empty = checked once
+  RETRY_SLEEP: '1s'  # How long to wait between two tries — 500ms, 2s; used only with --retry-timeout
   TIME_LIMIT: ''  # the step's time limit (90s, 30m, 2h); empty = none — wlen ends the step at it
   MEMORY_LIMIT: ''  # the step's memory limit (512MiB, 8GiB); empty = none
 tasks:
 - name: file
   command: >-
-    aoex util check file --file "${FILE}" --exists "${EXISTS}" --bytes "${BYTES}" --min-bytes "${MIN_BYTES}" --file-mode "${FILE_MODE}" --same-as "${SAME_AS}" --sha256 "${SHA256}" --output "${OUTPUT}"
+    aoex util check file --file "${FILE}" --exists "${EXISTS}" --bytes "${BYTES}" --min-bytes "${MIN_BYTES}" --file-mode "${FILE_MODE}" --same-as "${SAME_AS}" --sha256 "${SHA256}" --output "${OUTPUT}" --retry-timeout "${RETRY_TIMEOUT}" --retry-sleep "${RETRY_SLEEP}"
   constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}

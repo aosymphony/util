@@ -22,10 +22,13 @@ variables:
   CONTAINS: ''  # The field's text must contain this substring. Empty = not checked
   LEN: ''  # The field must be an array or object of exactly this length. Empty = not checked
   EXISTS: ''  # The field must be present (`true`) or absent (`false`). Empty = not checked (the other comparisons need the field present)
+  MATCH_COUNT: ''  # Exactly this many fields must match the path — a path with `*`, `[*]` or a filter `[?(@.state=='ok')]` selects several; every other comparison must hold for each. Empty = not checked
+  RETRY_TIMEOUT: ''  # Try the check again until it holds or this long has passed — 30s, 2m; a bare number = seconds. Past it the last finding is reported. Empty = checked once
+  RETRY_SLEEP: '1s'  # How long to wait between two tries — 500ms, 2s; used only with --retry-timeout
   TIME_LIMIT: ''  # the step's time limit (90s, 30m, 2h); empty = none — wlen ends the step at it
   MEMORY_LIMIT: ''  # the step's memory limit (512MiB, 8GiB); empty = none
 tasks:
 - name: assert
   command: >-
-    aoex util assert --file "${FILE}" --path "${JSON_PATH}" --eq "${EQ}" --ne "${NE}" --ge "${GE}" --le "${LE}" --contains "${CONTAINS}" --len "${LEN}" --exists "${EXISTS}"
+    aoex util assert --file "${FILE}" --path "${JSON_PATH}" --eq "${EQ}" --ne "${NE}" --ge "${GE}" --le "${LE}" --contains "${CONTAINS}" --len "${LEN}" --exists "${EXISTS}" --count "${MATCH_COUNT}" --retry-timeout "${RETRY_TIMEOUT}" --retry-sleep "${RETRY_SLEEP}"
   constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}

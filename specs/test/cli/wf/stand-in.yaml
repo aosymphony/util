@@ -1,0 +1,73 @@
+# AO workflow — scenario: stand-in
+#
+# THE WHOLE SCENARIO (doctrine: ao-pkmg wf/pack-verify-unpack.yaml).
+# `aoex util create stand-in` and `check stand-in` are ShellSpec's mocks and
+# bats' stubs as aoex commands: a stand-in for an external program (here
+# `ipmitool`, a BMC's client) first on the case's PATH, answering from a
+# table by the call's words, every call recorded and counted. Pinned here:
+# the answers by argument pattern (stdout, stderr, exit code), the fallback
+# entry, a call no entry answers (exit 127), the counts with and without
+# --args-contain, a stand-in written again starts with no calls, and the
+# wrong calls (a path as the program, a table that is no list).
+name: stand-in
+description: |-
+  Scenario: aoex util create stand-in and check stand-in — a stand-in for ipmitool answers by argument pattern (stdout, stderr, exit code), a call no entry answers ends 127, the calls are counted with and without --args-contain, a stand-in written again starts with no calls, wrong calls are refused
+runner: shell
+variables:
+  SCRATCH: ''     # the answer tables and captured answers. Required.
+  WORK: ''        # the stand-in directory. Required.
+sandbox:
+  dirs: ['$WORK']
+tier: single
+tasks:
+- name: answers-by-argument-pattern
+  command: >-
+    aoex util write file --file "${SCRATCH}"/ipmi.json
+    --text '[{"args": "power status$", "stdout": "Chassis Power is on\n"}, {"args": "power off", "stderr": "BMC refused\n", "exit": 1}, {"args": "^-V$", "stdout": "ipmitool version 1.8.19\n"}]'
+    && aoex util create stand-in --program ipmitool --answers "${SCRATCH}"/ipmi.json --into "${WORK}"/bin > "${SCRATCH}"/create.out
+    && aoex util check text --file "${SCRATCH}"/create.out --contains 'stand-in for ipmitool written to' --count 1
+    && PATH="${WORK}/bin:$PATH" ipmitool -H bmc1 -U admin power status > "${SCRATCH}"/status.out
+    && aoex util check text --file "${SCRATCH}"/status.out --contains 'Chassis Power is on' --count 1
+    && PATH="${WORK}/bin:$PATH" ipmitool -V > "${SCRATCH}"/version.out
+    && aoex util check text --file "${SCRATCH}"/version.out --contains '1.8.19' --count 1
+    && { rc=0; PATH="${WORK}/bin:$PATH" ipmitool -H bmc1 power off 2> "${SCRATCH}"/off.err || rc=$?; aoex util check value --value "$rc" --eq 1; }
+    && aoex util check text --file "${SCRATCH}"/off.err --contains 'BMC refused' --count 1
+    && { rc=0; PATH="${WORK}/bin:$PATH" ipmitool chassis identify 2> "${SCRATCH}"/none.err || rc=$?; aoex util check value --value "$rc" --eq 127; }
+    && aoex util check text --file "${SCRATCH}"/none.err --contains 'no answer for `chassis identify`' --count 1
+- name: calls-are-counted
+  command: >-
+    aoex util check stand-in --program ipmitool --into "${WORK}"/bin --calls 4
+    && aoex util check stand-in --program ipmitool --into "${WORK}"/bin --args-contain power --calls 2
+    && aoex util check stand-in --program ipmitool --into "${WORK}"/bin --args-contain 'power status'
+    && aoex util check stand-in --program ipmitool --into "${WORK}"/bin --args-contain reset --calls 0
+    && aoex util check command --exit 1 --contains 'expected a call with `reset`, found none (of 4 call(s))'
+    -- aoex util check stand-in --program ipmitool --into "${WORK}"/bin --args-contain reset
+    && aoex util check command --exit 1 --contains 'expected 3 call(s), found 4'
+    -- aoex util check stand-in --program ipmitool --into "${WORK}"/bin --calls 3
+    && aoex util check stand-in --program ipmitool --into "${WORK}"/bin --output json > "${SCRATCH}"/calls.json
+    && aoex util assert --file "${SCRATCH}"/calls.json --path calls --eq 4
+    && aoex util assert --file "${SCRATCH}"/calls.json --path 'matching[*]' --count 4
+- name: a-fallback-entry-and-a-fresh-stand-in
+  command: >-
+    aoex util write file --file "${SCRATCH}"/any.json --text '[{"stdout": "ok\n"}]'
+    && aoex util create stand-in --program ipmitool --answers "${SCRATCH}"/any.json --into "${WORK}"/bin
+    && aoex util check stand-in --program ipmitool --into "${WORK}"/bin --calls 0
+    && PATH="${WORK}/bin:$PATH" ipmitool anything at all > "${SCRATCH}"/any.out
+    && aoex util check text --file "${SCRATCH}"/any.out --contains ok --count 1
+    && aoex util check stand-in --program ipmitool --into "${WORK}"/bin --calls 1 --args-contain 'anything at all'
+- name: wrong-calls-are-refused
+  command: >-
+    aoex util write file --file "${SCRATCH}"/bad.json --text '{"args": "x"}'
+    && aoex util check command --exit 2 --contains 'a list of answers is needed'
+    -- aoex util create stand-in --program ipmitool --answers "${SCRATCH}"/bad.json --into "${WORK}"/bin
+    && aoex util check command --exit 2 --contains 'no path'
+    -- aoex util create stand-in --program ../ipmitool --answers "${SCRATCH}"/any.json --into "${WORK}"/bin
+    && aoex util check command --exit 1 --contains 'no stand-in for ssh'
+    -- aoex util check stand-in --program ssh --into "${WORK}"/bin
+edges:
+- from: answers-by-argument-pattern
+  to: calls-are-counted
+- from: calls-are-counted
+  to: a-fallback-entry-and-a-fresh-stand-in
+- from: a-fallback-entry-and-a-fresh-stand-in
+  to: wrong-calls-are-refused

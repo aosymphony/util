@@ -32,10 +32,15 @@ variables:
   OUTPUT_FILE: ''  # Write the answer's body into this file; empty = as --print says
   EXPECT_STATUS: ''  # The status the answer must have (200, 404, 503); empty = any status from 200 to 299 — with `--print status`, any status
   TIMEOUT: '30s'  # The longest the request may take — 30s, 2m; a bare number = seconds
+  EXPECT_JSON: ''  # `JSON_PATH=VALUE`: the answer's body is JSON and the field (every field a wildcard path selects) is this value, compared as `assert --eq` compares; the flag again for another. Empty = not checked
+  CAPTURE: ''  # `NAME=JSON_PATH`: the field of the answer's JSON body is written as `NAME=value` into --capture-file, for the next step to read; the flag again for another
+  CAPTURE_FILE: ''  # The file the captures are written into, one `NAME=value` a line (written anew each call). Needed with --capture
+  RETRY_TIMEOUT: ''  # Try the check again until it holds or this long has passed — 30s, 2m; a bare number = seconds. Past it the last finding is reported. Empty = checked once
+  RETRY_SLEEP: '1s'  # How long to wait between two tries — 500ms, 2s; used only with --retry-timeout
   TIME_LIMIT: ''  # the step's time limit (90s, 30m, 2h); empty = none — wlen ends the step at it
   MEMORY_LIMIT: ''  # the step's memory limit (512MiB, 8GiB); empty = none
 tasks:
 - name: url
   command: >-
-    aoex util fetch url --url "${URL}" --method "${HTTP_METHOD}" --header "${HTTP_HEADER}" --header-file "${HEADER_FILE}" --http-version "${HTTP_VERSION}" --form "${HTTP_FORM}" --follow "${FOLLOW}" --data "${HTTP_DATA}" --data-file "${DATA_FILE}" --query "${HTTP_QUERY}" --user "${HTTP_USER}" --tls-ca "${TLS_CA}" --tls-cert "${TLS_CERT}" --tls-key "${TLS_KEY}" --headers-file "${HEADERS_FILE}" --print "${HTTP_PRINT}" --output-file "${OUTPUT_FILE}" --expect-status "${EXPECT_STATUS}" --timeout "${TIMEOUT}"
+    aoex util fetch url --url "${URL}" --method "${HTTP_METHOD}" --header "${HTTP_HEADER}" --header-file "${HEADER_FILE}" --http-version "${HTTP_VERSION}" --form "${HTTP_FORM}" --follow "${FOLLOW}" --data "${HTTP_DATA}" --data-file "${DATA_FILE}" --query "${HTTP_QUERY}" --user "${HTTP_USER}" --tls-ca "${TLS_CA}" --tls-cert "${TLS_CERT}" --tls-key "${TLS_KEY}" --headers-file "${HEADERS_FILE}" --print "${HTTP_PRINT}" --output-file "${OUTPUT_FILE}" --expect-status "${EXPECT_STATUS}" --timeout "${TIMEOUT}" --expect-json "${EXPECT_JSON}" --capture "${CAPTURE}" --capture-file "${CAPTURE_FILE}" --retry-timeout "${RETRY_TIMEOUT}" --retry-sleep "${RETRY_SLEEP}"
   constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}

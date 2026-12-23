@@ -13,10 +13,10 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 
 | suite | where | tests |
 |---|---|---|
-| CLI scenarios | `specs/test/cli/scenarios.tab` | 13 cases in 13 scenario files |
+| CLI scenarios | `specs/test/cli/scenarios.tab` | 16 cases in 16 scenario files |
 | CLI scenarios, tier journey | `specs/test/cli/scenarios.tab` | 1 |
-| CLI scenarios, tier single | `specs/test/cli/scenarios.tab` | 12 |
-| unit tests | `#[test]` in the crates' `src/` | 45 |
+| CLI scenarios, tier single | `specs/test/cli/scenarios.tab` | 15 |
+| unit tests | `#[test]` in the crates' `src/` | 51 |
 | integration tests | `#[test]` in the crates' `tests/` | 1 |
 | test plan | `specs/test/plan.yaml` | 1 plans, 0 test policies |
 
@@ -24,11 +24,11 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 
 | crate | unit | integration | ignored |
 |---|---|---|---|
-| `ao-util-cli` | 45 | 1 | 0 |
+| `ao-util-cli` | 51 | 1 | 0 |
 
 ## 2. The commands and their tests
 
-32 commands; 29 have every test kind their class requires.
+35 commands; 32 have every test kind their class requires.
 One row per command and test: the kind, the test, what it proves.
 A scenario with cases names them; `exit` in the check column means only the exit code is checked, `asserted` that the outcome is.
 `<family>:<scenario>` is a scenario of another family that calls the command.
@@ -126,6 +126,9 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | cli | `check-verbs` | exit | aoex util check text, check file and check command — every check holds on a matching fixture (exit 0), fails naming what was expected and what was found (exit 1), and is refused when the call names no check or no aoex c… |
 | `assert` | cli | `fetch-requests` | exit | aoex util fetch url against an echoing stand-in — the method, headers (typed and from a file), the body (typed, from a file, form fields), the encoded query, basic authentication, the headers file, what --print prints,… |
 | `assert` | cli | `file-verbs` | exit | aoex util write file, copy file, create directory, show file and remove file — each effect read back (content, size, mode, presence), the one-line result and the JSON form, and each refusal with its exit code (2 the cal… |
+| `assert` | cli | `golden` | exit | aoex util check output — a missing golden file fails naming the bless step, --update writes it (a dry run writes nothing), redactions make a changing time and id match, a changed line fails with a diff, [..] and ... |
+| `assert` | cli | `retry` | asserted | --retry-timeout on check file, check text, assert, check output and check command — a file written a second later passes, a check that never holds fails after the timeout naming the last finding and the tries, a retry o… |
+| `assert` | cli | `stand-in` | exit | aoex util create stand-in and check stand-in — a stand-in for ipmitool answers by argument pattern (stdout, stderr, exit code), a call no entry answers ends 127, the calls are counted with and without --args-contain, a… |
 | `assert` | cli | `standins` | exit | the stand-ins prvd-snap (create two snapshots, snapdiff names the added, changed and deleted file, release removes one) and prvd-sbatch (array tasks 0..2 and a single job run, a failing script exits 1). |
 | `assert` | cli | `testdata-parallel-stress` | exit | six test data trees generated concurrently with --jobs 8 from one seed are identical to a --jobs 1 tree |
 | `assert` | cli | `testdata` | exit | the test data command — generate, the five change steps in parallel, report, mark, a second round, reset |
@@ -530,9 +533,13 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `change testdata` | cli | `testdata` | exit | the test data command — generate, the five change steps in parallel, report, mark, a second round, reset |
 | `change testdata` | unit | `ao-util-cli` `testdata_subcommands_parse_without_the_layout` | test | testdata subcommands parse without the layout |
 | `change testdata` | integration | `chain-check` | exit | testdata chain packs the fixture tree as a chain (pkmg reports its full package) |
+| `check command` | cli | `assert` | exit | the fleet's JSON assertion tool pins its own contract — paths, comparisons, stdin, and the failure shape. |
 | `check command` | cli | `check-verbs` | asserted | aoex util check text, check file and check command — every check holds on a matching fixture (exit 0), fails naming what was expected and what was found (exit 1), and is refused when the call names no check or no aoex c… |
 | `check command` | cli | `fetch-requests` | exit | aoex util fetch url against an echoing stand-in — the method, headers (typed and from a file), the body (typed, from a file, form fields), the encoded query, basic authentication, the headers file, what --print prints,… |
 | `check command` | cli | `file-verbs` | exit | aoex util write file, copy file, create directory, show file and remove file — each effect read back (content, size, mode, presence), the one-line result and the JSON form, and each refusal with its exit code (2 the cal… |
+| `check command` | cli | `golden` | exit | aoex util check output — a missing golden file fails naming the bless step, --update writes it (a dry run writes nothing), redactions make a changing time and id match, a changed line fails with a diff, [..] and ... |
+| `check command` | cli | `retry` | exit | --retry-timeout on check file, check text, assert, check output and check command — a file written a second later passes, a check that never holds fails after the timeout naming the last finding and the tries, a retry o… |
+| `check command` | cli | `stand-in` | exit | aoex util create stand-in and check stand-in — a stand-in for ipmitool answers by argument pattern (stdout, stderr, exit code), a call no entry answers ends 127, the calls are counted with and without --args-contain, a… |
 | `check command` | cli | `tree-value-token` | exit | aoex util check value, copy directory, delete directory and create token — each effect read back (content, mode, presence, length), the one-line result and the JSON form, and each refusal with its exit code (2 the call… |
 | `check command` | cli | `wait-fetch` | asserted | aoex util wait and fetch url against a stand-in web server — wait ends when the file, the port or the URL is there and fails at its timeout saying what it waited for |
 | `check command` | cli | `wlen:health-contract` (health-contract) | asserted | the worklist coordinator's health contract — live, ready (the items read over the coordinator's own protocol) and the full answer in application/health+json |
@@ -558,6 +565,8 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `check file` | cli | `check-verbs` | asserted | aoex util check text, check file and check command — every check holds on a matching fixture (exit 0), fails naming what was expected and what was found (exit 1), and is refused when the call names no check or no aoex c… |
 | `check file` | cli | `fetch-requests` | exit | aoex util fetch url against an echoing stand-in — the method, headers (typed and from a file), the body (typed, from a file, form fields), the encoded query, basic authentication, the headers file, what --print prints,… |
 | `check file` | cli | `file-verbs` | exit | aoex util write file, copy file, create directory, show file and remove file — each effect read back (content, size, mode, presence), the one-line result and the JSON form, and each refusal with its exit code (2 the cal… |
+| `check file` | cli | `golden` | exit | aoex util check output — a missing golden file fails naming the bless step, --update writes it (a dry run writes nothing), redactions make a changing time and id match, a changed line fails with a diff, [..] and ... |
+| `check file` | cli | `retry` | asserted | --retry-timeout on check file, check text, assert, check output and check command — a file written a second later passes, a check that never holds fails after the timeout naming the last finding and the tries, a retry o… |
 | `check file` | cli | `tree-value-token` | asserted | aoex util check value, copy directory, delete directory and create token — each effect read back (content, mode, presence, length), the one-line result and the JSON form, and each refusal with its exit code (2 the call… |
 | `check file` | cli | `wait-fetch` | exit | aoex util wait and fetch url against a stand-in web server — wait ends when the file, the port or the URL is there and fails at its timeout saying what it waited for |
 | `check file` | unit | `ao-util-cli` `check_file_checks_presence_size_mode_content_and_digest` | test | check file checks presence size mode content and digest |
@@ -576,6 +585,14 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `check file` | integration, failure | `prot:backup-restore-bucket-live` | live-unverified | an S3 bucket with object lock on RustFS and on Ceph RGW backed up by its versions (a full, then a delta of the versions added), the chain verified |
 | `check file` | integration, failure | `prot:backup-restore-ec2-moto` | live-unverified | an EC2 instance in an emulated account (moto with prot's EBS data plane) backed up twice into its chain (a full, then a delta of the changed blocks), the chain verified |
 | `check file` | integration | `prot:restore-db-live-search` | live-unverified | Elasticsearch / OpenSearch — a snapshot repository packed, verified, the index deleted, then prot restore (a db target, _snapshot/_restore) into a fresh instance, the documents compared. |
+| `check output` | cli | `golden` | asserted | aoex util check output — a missing golden file fails naming the bless step, --update writes it (a dry run writes nothing), redactions make a changing time and id match, a changed line fails with a diff, [..] and ... |
+| `check output` | cli | `retry` | exit | --retry-timeout on check file, check text, assert, check output and check command — a file written a second later passes, a check that never holds fails after the timeout naming the last finding and the tries, a retry o… |
+| `check output` | unit | `ao-util-cli` `a_golden_line_wildcard_matches_any_text_within_the_line` | test | a golden line wildcard matches any text within the line |
+| `check output` | unit | `ao-util-cli` `a_golden_dots_line_takes_any_number_of_lines` | test | a golden dots line takes any number of lines |
+| `check output` | unit | `ao-util-cli` `redaction_replaces_what_changes_from_run_to_run` | test | redaction replaces what changes from run to run |
+| `check output` | unit | `ao-util-cli` `check_output_matches_fails_with_a_diff_and_updates` | test | check output matches fails with a diff and updates |
+| `check stand-in` | cli | `stand-in` | asserted | aoex util create stand-in and check stand-in — a stand-in for ipmitool answers by argument pattern (stdout, stderr, exit code), a call no entry answers ends 127, the calls are counted with and without --args-contain, a… |
+| `check stand-in` | unit | `ao-util-cli` `a_stand_in_answers_from_its_table_and_its_calls_are_counted` | test | a stand in answers from its table and its calls are counted |
 | `check testdata` | cli | `chain-check` | asserted | testdata chain packs the fixture tree as a chain (pkmg reports its full package) |
 | `check testdata` | unit | `ao-util-cli` `check_reads_the_recorded_diff_from_the_package_report` | test | check reads the recorded diff from the package report |
 | `check testdata` | unit | `ao-util-cli` `check_says_why_when_the_report_cannot_run` | test | check says why when the report cannot run |
@@ -584,6 +601,9 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `check text` | cli | `check-verbs` | asserted | aoex util check text, check file and check command — every check holds on a matching fixture (exit 0), fails naming what was expected and what was found (exit 1), and is refused when the call names no check or no aoex c… |
 | `check text` | cli | `fetch-requests` | exit | aoex util fetch url against an echoing stand-in — the method, headers (typed and from a file), the body (typed, from a file, form fields), the encoded query, basic authentication, the headers file, what --print prints,… |
 | `check text` | cli | `file-verbs` | exit | aoex util write file, copy file, create directory, show file and remove file — each effect read back (content, size, mode, presence), the one-line result and the JSON form, and each refusal with its exit code (2 the cal… |
+| `check text` | cli | `golden` | exit | aoex util check output — a missing golden file fails naming the bless step, --update writes it (a dry run writes nothing), redactions make a changing time and id match, a changed line fails with a diff, [..] and ... |
+| `check text` | cli | `retry` | asserted | --retry-timeout on check file, check text, assert, check output and check command — a file written a second later passes, a check that never holds fails after the timeout naming the last finding and the tries, a retry o… |
+| `check text` | cli | `stand-in` | exit | aoex util create stand-in and check stand-in — a stand-in for ipmitool answers by argument pattern (stdout, stderr, exit code), a call no entry answers ends 127, the calls are counted with and without --args-contain, a… |
 | `check text` | cli | `tree-value-token` | exit | aoex util check value, copy directory, delete directory and create token — each effect read back (content, mode, presence, length), the one-line result and the JSON form, and each refusal with its exit code (2 the call… |
 | `check text` | cli | `wait-fetch` | exit | aoex util wait and fetch url against a stand-in web server — wait ends when the file, the port or the URL is there and fails at its timeout saying what it waited for |
 | `check text` | cli | `wlen:show-output` (show-output) | asserted | aoex wlen show output prints a detached job's log — whole, its last lines (--tail), its first lines (--lines) |
@@ -659,6 +679,8 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `create directory` | failure | `moni:forwarding-standin` (forwarding-standin) | exit | Forwarding against a host: a container that stands in for a monitored Linux host (systemd, sshd, rsyslog with its TLS driver, systemd-journal-upload |
 | `create directory` | failure | `obsv:ingest-tls` (ingest-tls) | exit | ingest serve --tls-listen takes a sender with a certificate of the client CA (collect --to https://… --tls-cert) and no other, has no read route |
 | `create directory` | integration, failure | `prot:backup-restore-ec2-moto` | live-unverified | an EC2 instance in an emulated account (moto with prot's EBS data plane) backed up twice into its chain (a full, then a delta of the changed blocks), the chain verified |
+| `create stand-in` | cli | `stand-in` | asserted | aoex util create stand-in and check stand-in — a stand-in for ipmitool answers by argument pattern (stdout, stderr, exit code), a call no entry answers ends 127, the calls are counted with and without --args-contain, a… |
+| `create stand-in` | unit | `ao-util-cli` `a_stand_in_answers_from_its_table_and_its_calls_are_counted` | test | a stand in answers from its table and its calls are counted |
 | `create token` | cli | `tree-value-token` | asserted | aoex util check value, copy directory, delete directory and create token — each effect read back (content, mode, presence, length), the one-line result and the JSON form, and each refusal with its exit code (2 the call… |
 | `create token` | unit | `ao-util-cli` `create_token_prints_or_writes_n_random_bytes_as_hex_or_base64` | test | create token prints or writes n random bytes as hex or base64 |
 | `create token` | integration | `safe:secrets-inventory` (secrets-inventory) | exit | list secrets (the inventory) — every kind, ok · too open · missing · dangling reference · not checked · root-held, a 0000 key listed unopened, the filters, no value in an answer, nothing written. |
@@ -810,6 +832,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `show file` | cli | `check-verbs` | asserted | aoex util check text, check file and check command — every check holds on a matching fixture (exit 0), fails naming what was expected and what was found (exit 1), and is refused when the call names no check or no aoex c… |
 | `show file` | cli | `fetch-requests` | exit | aoex util fetch url against an echoing stand-in — the method, headers (typed and from a file), the body (typed, from a file, form fields), the encoded query, basic authentication, the headers file, what --print prints,… |
 | `show file` | cli | `file-verbs` | asserted | aoex util write file, copy file, create directory, show file and remove file — each effect read back (content, size, mode, presence), the one-line result and the JSON form, and each refusal with its exit code (2 the cal… |
+| `show file` | cli | `golden` | exit | aoex util check output — a missing golden file fails naming the bless step, --update writes it (a dry run writes nothing), redactions make a changing time and id match, a changed line fails with a diff, [..] and ... |
 | `show file` | cli | `wfen:api-process` (api-process) | asserted | aoex wfen api prints its OpenAPI document, serves /health, refuses an unauthenticated request and answers a bearer key |
 | `show file` | cli | `wfen:scheduling-broker` (scheduling-broker) | asserted | the broker — an HTTP CloudEvent through the ingress onto a bus, filtered (exact, suffix, CESQL) into a queued activity |
 | `show file` | cli | `wfen:scheduling-sources` (scheduling-sources) | asserted | the polled sources — a queue's messages taken, started once and acknowledged, through a killed daemon too |
@@ -989,9 +1012,13 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `wait` | integration | `obsv:perses-live` | live-unverified | Perses live — the install step's files and quadlet run the pinned Perses 0.55 over a private GreptimeDB |
 | `wait` | integration | `obsv:store-journey` | live-unverified | collect writes the real engine's runs into a real GreptimeDB |
 | `wait` | integration | `prvd:connect-vault-live` | live-unverified | Scenario (live): aoex prvd connect --provider an external provider with --credentials vault:<connection>/<path>#<field> against a real OpenBao (a dev server in a rootless podman container) — only the reference is writte… |
+| `write file` | cli | `assert` | exit | the fleet's JSON assertion tool pins its own contract — paths, comparisons, stdin, and the failure shape. |
 | `write file` | cli | `check-verbs` | exit | aoex util check text, check file and check command — every check holds on a matching fixture (exit 0), fails naming what was expected and what was found (exit 1), and is refused when the call names no check or no aoex c… |
 | `write file` | cli | `fetch-requests` | exit | aoex util fetch url against an echoing stand-in — the method, headers (typed and from a file), the body (typed, from a file, form fields), the encoded query, basic authentication, the headers file, what --print prints,… |
 | `write file` | cli | `file-verbs` | asserted | aoex util write file, copy file, create directory, show file and remove file — each effect read back (content, size, mode, presence), the one-line result and the JSON form, and each refusal with its exit code (2 the cal… |
+| `write file` | cli | `golden` | exit | aoex util check output — a missing golden file fails naming the bless step, --update writes it (a dry run writes nothing), redactions make a changing time and id match, a changed line fails with a diff, [..] and ... |
+| `write file` | cli | `retry` | exit | --retry-timeout on check file, check text, assert, check output and check command — a file written a second later passes, a check that never holds fails after the timeout naming the last finding and the tries, a retry o… |
+| `write file` | cli | `stand-in` | exit | aoex util create stand-in and check stand-in — a stand-in for ipmitool answers by argument pattern (stdout, stderr, exit code), a call no entry answers ends 127, the calls are counted with and without --args-contain, a… |
 | `write file` | cli | `tree-value-token` | exit | aoex util check value, copy directory, delete directory and create token — each effect read back (content, mode, presence, length), the one-line result and the JSON form, and each refusal with its exit code (2 the call… |
 | `write file` | cli | `wait-fetch` | exit | aoex util wait and fetch url against a stand-in web server — wait ends when the file, the port or the URL is there and fails at its timeout saying what it waited for |
 | `write file` | unit | `ao-util-cli` `write_file_writes_text_with_a_newline_appends_copies_and_sets_the_mode` | test | write file writes text with a newline appends copies and sets the mode |

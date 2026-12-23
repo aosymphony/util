@@ -75,7 +75,21 @@ tasks:
     && aoex util check command --exit 2 --contains 'USER:PASSWORD'
     -- aoex util fetch url --url "$U/" --user alice
     && aoex util check command --exit 2 --contains 'HTTP/1.1 only'
-    -- aoex util fetch url --url "$U/" --http-version 2;
+    -- aoex util fetch url --url "$U/" --http-version 2
+    && aoex util fetch url --url "$U/orders?id=2301" --method POST --data '{"id":2301}'
+    --expect-json method=POST --expect-json path='/orders?id=2301' --print none
+    && aoex util check command --exit 1 --contains 'method: expected `GET`, found `POST`'
+    -- aoex util fetch url --url "$U/orders" --method POST --data x --expect-json method=GET
+    && aoex util check command --exit 1 --contains 'missing: no such field'
+    -- aoex util fetch url --url "$U/orders" --expect-json missing=1
+    && aoex util fetch url --url "$U/orders" --header 'X-Order: 2301' --capture ORDER=headers.x-order --capture VERB=method
+    --capture-file "${SCRATCH}"/captured.env --print none
+    && aoex util check text --file "${SCRATCH}"/captured.env --matches '^ORDER=2301$' --count 1
+    && aoex util check text --file "${SCRATCH}"/captured.env --matches '^VERB=GET$' --count 1
+    && aoex util check command --exit 2 --contains 'needs --capture-file'
+    -- aoex util fetch url --url "$U/orders" --capture ORDER=method
+    && aoex util check command --exit 2 --contains 'NAME is a variable name'
+    -- aoex util fetch url --url "$U/orders" --capture 1X=method --capture-file "${SCRATCH}"/c.env;
     then rc=0; else rc=1; fi; kill "$pid"; aoex util check value --value "$rc" --eq 0
 - name: redirects-followed-when-asked
   command: >-
@@ -90,6 +104,18 @@ tasks:
     && aoex util fetch url --url "http://127.0.0.1:$P/new" --follow true > "${SCRATCH}"/followed.out
     && aoex util check text --file "${SCRATCH}"/followed.out --contains 'moved here' --count 1;
     then rc=0; else rc=1; fi; kill "$pid"; aoex util check value --value "$rc" --eq 0
+- name: a-server-that-starts-late-is-retried
+  command: >-
+    P=$(aoex util acquire port) || exit 1;
+    { aoex util wait --port "$P" --timeout 1s; exec python3 "${FIXTURES}"/fetch-requests/echo-http.py "$P"; } > "${SCRATCH}"/server3.log 2>&1 &
+    pid=$!;
+    if aoex util fetch url --url "http://127.0.0.1:$P/ready" --expect-json method=GET --retry-timeout 30s --retry-sleep 200ms > "${SCRATCH}"/late.json
+    && aoex util assert --file "${SCRATCH}"/late.json --path path --eq /ready
+    && aoex util check command --exit 1 --contains 'still so after'
+    -- aoex util fetch url --url "http://127.0.0.1:$P/x?status=503" --retry-timeout 1s --retry-sleep 200ms;
+    then rc=0; else rc=1; fi; kill "$pid"; aoex util check value --value "$rc" --eq 0
 edges:
+- from: redirects-followed-when-asked
+  to: a-server-that-starts-late-is-retried
 - from: requests-against-an-echoing-stand-in
   to: redirects-followed-when-asked

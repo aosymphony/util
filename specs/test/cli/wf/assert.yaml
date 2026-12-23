@@ -56,7 +56,31 @@ tasks:
     2> "${SCRATCH}"/err || rc=$?;
     test "$rc" -eq 1
     && grep -q 'assert failed: a.b.1.n: expected `8`, found `7`' "${SCRATCH}"/err
+- name: wildcards-filters-and-counts
+  # A JSONPath subset: `[*]` and `*` select every element, `[?(@.k=='v')]`
+  # the elements whose field is the value (`!=` the others, `[?(@.k)]` those
+  # that have it); every comparison holds for each selected field; --count N
+  # wants exactly N of them; a path that is no query is refused (exit 2).
+  command: >-
+    aoex util write file --file "${SCRATCH}"/q.json
+    --text '{"nodes":[{"name":"ao01","state":"ok","gb":96},{"name":"ao02","state":"ok","gb":64},{"name":"ao03","state":"down","gb":64,"note":"bmc"}]}'
+    && aoex util assert --file "${SCRATCH}"/q.json --path 'nodes[*].name' --count 3
+    && aoex util assert --file "${SCRATCH}"/q.json --path 'nodes.*.gb' --ge 64
+    && aoex util assert --file "${SCRATCH}"/q.json --path "nodes[?(@.state=='ok')].name" --count 2 --contains ao0
+    && aoex util assert --file "${SCRATCH}"/q.json --path "nodes[?(@.state!='ok')].name" --eq ao03
+    && aoex util assert --file "${SCRATCH}"/q.json --path 'nodes[?(@.note)].name' --count 1
+    && aoex util assert --file "${SCRATCH}"/q.json --path "nodes[?(@.state=='gone')]" --count 0
+    && aoex util assert --file "${SCRATCH}"/q.json --path "nodes[?(@.state=='gone')]" --exists false
+    && aoex util assert --file "${SCRATCH}"/q.json --path 'nodes[1].gb' --eq 64
+    && aoex util check command --exit 1 --contains 'expected `ok`, found `down`'
+    -- aoex util assert --file "${SCRATCH}"/q.json --path 'nodes[*].state' --eq ok
+    && aoex util check command --exit 1 --contains 'expected 2 field(s), found 3'
+    -- aoex util assert --file "${SCRATCH}"/q.json --path 'nodes[*]' --count 2
+    && aoex util check command --exit 2 --contains 'is not closed'
+    -- aoex util assert --file "${SCRATCH}"/q.json --path 'nodes[0' --count 1
 edges:
+- from: failure-names-path-and-values
+  to: wildcards-filters-and-counts
 - from: fixture-document
   to: paths-and-comparisons
 - from: paths-and-comparisons

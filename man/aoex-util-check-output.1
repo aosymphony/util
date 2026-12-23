@@ -1,0 +1,69 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH output 1  "output " 
+.SH NAME
+output \- Check an output against a golden file: the same, or the difference
+.SH SYNOPSIS
+\fBoutput\fR <\fB\-\-file\fR> <\fB\-\-golden\fR> [\fB\-\-update\fR] [\fB\-\-redact\fR] [\fB\-\-dry\-run\fR] [\fB\-\-output\fR] [\fB\-\-retry\-timeout\fR] [\fB\-\-retry\-sleep\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+Check an output against a golden file: the same, or the difference.
+.PP
+What trycmd\*(Aqs and snapbox\*(Aqs snapshots checked. The output (a file, or `\-` = what is piped in) must be the golden file\*(Aqs text, line for line, where `[..]` in a golden line matches any text and a golden line `...` any number of lines. `\-\-redact EXPRESSION=TOKEN` replaces what changes from run to run (a time, an id, a path) in the output first. `\-\-update true` — or `AO_GOLDEN_UPDATE=1` for every check of a run — writes the output into the golden file where it differs or is not there yet (the bless step; `\-\-dry\-run` says what it would write). Exit 0 it matches (or was written), 1 it differs — the message is a line diff, `\-` the golden file, `+` the output —, 2 the call is wrong.
+.SH OPTIONS
+.TP
+\fB\-\-file\fR \fI<FILE>\fR
+The output to check: a file, or `\-` = what is piped in
+.TP
+\fB\-\-golden\fR \fI<GOLDEN_FILE>\fR
+The golden file: the output as it must be. `[..]` in a line matches any text, a line `...` any number of lines
+.TP
+\fB\-\-update\fR [\fI<UPDATE_GOLDEN>\fR] [default: false]
+true = write the output into the golden file where it differs (or is not there yet) instead of failing — the bless step; `AO_GOLDEN_UPDATE=1` does the same for every check of a run
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+true
+.IP \(bu 2
+false
+.RE
+.TP
+\fB\-\-redact\fR \fI<REDACT>\fR
+`EXPRESSION=TOKEN`: what matches the regular expression in the output is replaced by the token before the comparison (a time, an id, a path: `[0\-9]{4}\-[0\-9]{2}\-[0\-9]{2}T[0\-9:.]+Z=[TIME]`); the last `=` separates the two; the flag again for another
+.TP
+\fB\-\-dry\-run\fR [\fI<DRY_RUN>\fR] [default: false]
+true = an update says what it would write and writes nothing
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+true
+.IP \(bu 2
+false
+.RE
+.TP
+\fB\-\-output\fR \fI<OUTPUT>\fR [default: text]
+text for a person, json for a program
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+text
+.IP \(bu 2
+json
+.RE
+.TP
+\fB\-\-retry\-timeout\fR \fI<RETRY_TIMEOUT>\fR [default: ]
+Try the check again until it holds or this long has passed — 30s, 2m; a bare number = seconds. Past it the last finding is reported. Empty = checked once
+.TP
+\fB\-\-retry\-sleep\fR \fI<RETRY_SLEEP>\fR [default: 1s]
+How long to wait between two tries — 500ms, 2s; used only with \-\-retry\-timeout
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)

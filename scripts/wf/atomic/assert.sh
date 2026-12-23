@@ -5,7 +5,8 @@
 # Required (export as environment variables): FILE
 # Optional (--flag, or environment variable): --workflow, --workload,
 # --json-path, --eq, --ne, --ge, --le, --contains, --len, --exists,
-# --time-limit, --memory-limit
+# --match-count, --retry-timeout, --retry-sleep, --time-limit,
+# --memory-limit
 # Generated from the wfen workflow by ao/gen-wf-scripts.py — edit the yaml.
 
 set -euo pipefail
@@ -22,6 +23,9 @@ LE="${LE:-}"
 CONTAINS="${CONTAINS:-}"
 LEN="${LEN:-}"
 EXISTS="${EXISTS:-}"
+MATCH_COUNT="${MATCH_COUNT:-}"
+RETRY_TIMEOUT="${RETRY_TIMEOUT:-}"
+RETRY_SLEEP="${RETRY_SLEEP:-1s}"
 TIME_LIMIT="${TIME_LIMIT:-}"
 MEMORY_LIMIT="${MEMORY_LIMIT:-}"
 
@@ -37,6 +41,9 @@ while [ $# -gt 0 ]; do
     --contains) CONTAINS="$2"; shift 2 ;;
     --len) LEN="$2"; shift 2 ;;
     --exists) EXISTS="$2"; shift 2 ;;
+    --match-count) MATCH_COUNT="$2"; shift 2 ;;
+    --retry-timeout) RETRY_TIMEOUT="$2"; shift 2 ;;
+    --retry-sleep) RETRY_SLEEP="$2"; shift 2 ;;
     --time-limit) TIME_LIMIT="$2"; shift 2 ;;
     --memory-limit) MEMORY_LIMIT="$2"; shift 2 ;;
     -h | --help) grep "^# " "$0" | sed "s/^# //"; exit 0 ;;
@@ -47,6 +54,6 @@ done
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
 log "Step 1/1: assert"
-${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex util assert --file "${FILE}" --path "${JSON_PATH}" --eq "${EQ}" --ne "${NE}" --ge "${GE}" --le "${LE}" --contains "${CONTAINS}" --len "${LEN}" --exists "${EXISTS}"
+${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex util assert --file "${FILE}" --path "${JSON_PATH}" --eq "${EQ}" --ne "${NE}" --ge "${GE}" --le "${LE}" --contains "${CONTAINS}" --len "${LEN}" --exists "${EXISTS}" --count "${MATCH_COUNT}" --retry-timeout "${RETRY_TIMEOUT}" --retry-sleep "${RETRY_SLEEP}"
 
 log "assert complete."

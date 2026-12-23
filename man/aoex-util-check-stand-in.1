@@ -1,0 +1,46 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH stand-in 1  "stand-in " 
+.SH NAME
+stand\-in \- Check the calls a stand\-in recorded: how many, with which words
+.SH SYNOPSIS
+\fBstand\-in\fR <\fB\-\-program\fR> <\fB\-\-into\fR> [\fB\-\-calls\fR] [\fB\-\-args\-contain\fR] [\fB\-\-output\fR] [\fB\-\-retry\-timeout\fR] [\fB\-\-retry\-sleep\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+Check the calls a stand\-in recorded: how many, with which words.
+.PP
+What ShellSpec\*(Aqs mocks and bats\*(Aq stubs asserted. `\-\-calls N` wants exactly N calls (0 = not called), without it at least one; `\-\-args\-contain T` counts only the calls whose words contain T. Exit 0 the check holds, 1 it does not — the message names the expected and the found count —, 2 the call is wrong.
+.SH OPTIONS
+.TP
+\fB\-\-program\fR \fI<PROGRAM_NAME>\fR
+The program the stand\-in replaces
+.TP
+\fB\-\-into\fR \fI<STAND_IN_DIR>\fR
+The directory the stand\-in was written into
+.TP
+\fB\-\-calls\fR \fI<CALL_COUNT>\fR
+Exactly this many calls (with \-\-args\-contain: of such calls); 0 = not called. Empty = at least one
+.TP
+\fB\-\-args\-contain\fR \fI<ARGS_CONTAIN>\fR [default: ]
+Count only the calls whose words (joined by spaces) contain this text. Empty = every call
+.TP
+\fB\-\-output\fR \fI<OUTPUT>\fR [default: text]
+text for a person, json for a program
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+text
+.IP \(bu 2
+json
+.RE
+.TP
+\fB\-\-retry\-timeout\fR \fI<RETRY_TIMEOUT>\fR [default: ]
+Try the check again until it holds or this long has passed — 30s, 2m; a bare number = seconds. Past it the last finding is reported. Empty = checked once
+.TP
+\fB\-\-retry\-sleep\fR \fI<RETRY_SLEEP>\fR [default: 1s]
+How long to wait between two tries — 500ms, 2s; used only with \-\-retry\-timeout
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
