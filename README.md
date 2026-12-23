@@ -7,7 +7,7 @@ from three places that could not share it before:
 * a **shell script** in any repo,
 * an operator's terminal.
 
-Everything is called as `aoex util …` (user-ruled 2026-11-14: every family
+Everything is called as `aoex util …` (every family
 ships one binary, `aoex-<family>`). One form lives here:
 
 * **`aoex-util`** — the family's Rust CLI (`aoex util <verb>`): `assert`
@@ -24,7 +24,7 @@ ships one binary, `aoex-<family>`). One form lives here:
   size, ≥ 200 000 small files, a manifest beside it), or `--scale
   tiny|small|demo|big` for the every-type tree alone (~40–105 files, no
   manifest), with its run card `specs/run/wf/base/testdata.yaml`. What is
-  done to a tree that is there names the verb first: `change testdata
+  done to a tree that is there names the command first: `change testdata
   --data-step modify|add|delete|rename|attrs [--round N]` (one recorded
   change step; the five of a round own disjoint paths and journals, so they
   run in parallel), `reset testdata`, `mark testdata --name`, `report
@@ -48,10 +48,10 @@ ships one binary, `aoex-<family>`). One form lives here:
   the report is `aoex wfen history report RUN_ID` (the checks: `aoex util
   check testdata`, `aoex pkmg verify --reference`, `aoex pkmg check chain
   --head-from`); a chain's directory on disk is `aoex pkmg locate chain`; a
-  signing key is `aoex pkmg keygen`. Utility verbs are not test-only — an
+  signing key is `aoex pkmg keygen`. Utility commands are not test-only — an
   assertion is as at home in a verify step or any workflow as in a
   scenario.
-  The STAND-INS for external programs are verbs too: `aoex util
+  The STAND-INS for external programs are commands too: `aoex util
   prvd-snap …` (a snapshot provider: create · supports-snapdiff · snapdiff ·
   release, by copying; its store is AO_PRVD_SNAP_STORE) and `aoex util
   prvd-sbatch …` (Slurm's submit, running the batch scripts locally) —
@@ -68,23 +68,23 @@ ships one binary, `aoex-<family>`). One form lives here:
 ## The file, check, wait and fetch verbs
 
 A demo, an example and a test contain only aoex commands.
-These verbs are what they use where a shell line used `echo >`, `cp`, `rm`, `mkdir`, `cat`, `grep`, `test`, `cmp`, `sha256sum`, a `sleep` loop or `curl`.
+These commands are what they use where a shell line used `echo >`, `cp`, `rm`, `mkdir`, `cat`, `grep`, `test`, `cmp`, `sha256sum`, a `sleep` loop or `curl`.
 
-| verb | what it does | replaces |
+| command | what it does | replaces |
 |---|---|---|
-| `aoex util write file --file F (--text T \| --from F2) [--append] [--file-mode M]` | writes the text (a newline added at its end) or another file's content (`-` = the pipe); neither = an empty file; the directories above F are made | `echo T > F`, `printf … >> F`, `cat > F`, `touch F`, `chmod` |
+| `aoex util write file --file F (--text T \| --from F2) [--append true] [--file-mode M]` | writes the text (a newline added at its end) or another file's content (`-` = the pipe); neither = an empty file; the directories above F are made | `echo T > F`, `printf … >> F`, `cat > F`, `touch F`, `chmod` |
 | `aoex util copy file --source S --target T` | copies one file to a name, or into a directory that is there; the mode is kept | `cp S T` |
-| `aoex util remove file --file F [--dry-run]` | removes one file or link; one that is not there is no error; a directory is refused | `rm F`, `rm -f F` |
+| `aoex util remove file --file F [--dry-run true]` | removes one file or link; one that is not there is no error; a directory is refused | `rm F`, `rm -f F` |
 | `aoex util create directory --directory D [--file-mode M]` | makes the directory with the directories above it; one that is there is no error | `mkdir -p D` |
 | `aoex util show file --file F [--lines N \| --tail N]` | prints the file, its first N or its last N lines | `cat F`, `head -n N F`, `tail -n N F` |
 | `aoex util check text --file F (--contains S \| --matches RE) [--count N]` | a line contains the text or matches the expression; `--count N`: exactly N lines do (0 = none); `--count` alone: the text has N lines; `-` = the pipe | `grep -q`, `grep -c`, `! grep -q`, `wc -l` |
 | `aoex util check file --file F (--exists [true\|false] \| --bytes N \| --min-bytes N \| --file-mode M \| --same-as F2 \| --sha256 H)` | every check named holds: it is there (a file, a directory, a link) or not, its size, its mode, another file's content, its digest | `test -e \| -f \| -d \| -s`, `stat`, `cmp`, `sha256sum` |
 | `aoex util check command [--exit N] [--contains T] -- aoex …` | runs the aoex command and compares its exit code (0 unless named) and what it printed; a card passes the command as `--command-line "aoex …"` | `rc=0; aoex … \|\| rc=$?; test "$rc" -eq N`, `! aoex …` |
 | `aoex util wait (--file F \| --port P [--host H] \| --url U) [--timeout S]` | ends the moment the file is there, the port takes a connection or the URL answers below status 400; looks every 100 ms; 60s unless named | `sleep N`, `until test -s F; do sleep 0.1; done` |
-| `aoex util fetch url --url U [--method M] [--header 'K: V'…] [--header-file F…] [--data T \| --data-file F \| --form K=V…] [--query K=V…] [--user U:P] [--tls-ca F] [--tls-cert F] [--tls-key F] [--http-version 1.1\|2] [--follow] [--headers-file F] [--print body\|status\|headers\|none] [--output-file F] [--expect-status N] [--timeout S]` | one request (GET; POST where a body is given), the body on stdout or in F, or what `--print` names; http:// with its own client, https:// through `curl` (headers and the user in a 0600 config file, never on its command line); `--print status` with no `--expect-status` ends 0 on any status | `curl -sf U`, `curl -o F U`, `curl -X M -H … -d …`, `curl -G --data-urlencode`, `curl -u`, `curl -D F`, `curl -L`, `curl -s -o /dev/null -w '%{http_code}'` |
+| `aoex util fetch url --url U [--method M] [--header 'K: V'…] [--header-file F…] [--data T \| --data-file F \| --form K=V…] [--query K=V…] [--user U:P] [--tls-ca F] [--tls-cert F] [--tls-key F] [--http-version 1.1\|2] [--follow true] [--headers-file F] [--print body\|status\|headers\|none] [--output-file F] [--expect-status N] [--timeout S]` | one request (GET; POST where a body is given), the body on stdout or in F, or what `--print` names; http:// with its own client, https:// through `curl` (headers and the user in a 0600 config file, never on its command line); `--print status` with no `--expect-status` ends 0 on any status | `curl -sf U`, `curl -o F U`, `curl -X M -H … -d …`, `curl -G --data-urlencode`, `curl -u`, `curl -D F`, `curl -L`, `curl -s -o /dev/null -w '%{http_code}'` |
 | `aoex util check value --value V (--eq X \| --ne X \| --gt N \| --ge N \| --lt N \| --le N \| --empty true\|false)` | every check named holds; `--eq`/`--ne` compare integers as numbers, else as text; the order checks compare numbers | `test "$a" = b`, `[ "$rc" -ne 0 ]`, `[ -n "$x" ]`, `[ -z "$x" ]` |
 | `aoex util copy directory --source A --target B` | copies a tree with modes, times and links as links; B not there = the copy, B a directory = the copy goes into it as B/A | `cp -r A B`, `cp -a A B` |
-| `aoex util delete directory --directory D [--dry-run]` | removes the tree (a file or link given: it); not there is no error; `/`, an empty value and the home directory are refused | `rm -rf D` |
+| `aoex util delete directory --directory D [--dry-run true]` | removes the tree (a file or link given: it); not there is no error; `/`, an empty value and the home directory are refused | `rm -rf D` |
 | `aoex util create token --bytes N [--format hex\|base64\|base64url] [--output-file F]` | N random bytes from the system's source, printed or written to F (mode 0600) | `openssl rand -hex N`, `openssl rand -base64 N` |
 
 Every one prints one line that says what it did (`show file` and `fetch url` print the content); `--output json` gives the same as one JSON object.
