@@ -1,4 +1,4 @@
-# ao-util — shared utility commands
+# util — shared utility commands
 
 Utilities that are **commands**, so the same piece of behaviour can be used
 from three places that could not share it before:
@@ -45,7 +45,7 @@ ships one binary, `aoex-<family>`). One form lives here:
   demo-ba-re-vf and demo-ba-sy-ba-re-vf, pkmg's demo-pkmg-pa-un-vf and
   demo-pkmg-pa-sy-pa-un-vf); a demo step is the family command itself,
   which the workflow engine records as a CHILD RUN of the demo's run, and
-  the report is `aoex wfen history report RUN_ID` (the checks: `aoex util
+  the report is `aoex wfen report history RUN_ID` (the checks: `aoex util
   check testdata`, `aoex pkmg verify --reference`, `aoex pkmg check chain
   --head-from`); a chain's directory on disk is `aoex pkmg locate chain`; a
   signing key is `aoex pkmg keygen`. Utility commands are not test-only — an
@@ -65,7 +65,7 @@ ships one binary, `aoex-<family>`). One form lives here:
 
 > **utility** — used directly by a person, needed by no other family to run, not sold on its own · surfaces: **scripts** (`scripts/lib.sh`)
 
-## The file, check, wait and fetch verbs
+## The file, check, wait and fetch commands
 
 A demo, an example and a test contain only aoex commands.
 These commands are what they use where a shell line used `echo >`, `cp`, `rm`, `mkdir`, `cat`, `grep`, `test`, `cmp`, `sha256sum`, a `sleep` loop or `curl`.
