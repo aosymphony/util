@@ -35,20 +35,20 @@ ships one binary, `aoex-<family>`). One form lives here:
   scenarios' FIXTURES are subcommands too: `source --target D` (the
   deterministic three-file tree every pack scenario starts from), `chain
   --source D --target C [--work W]` (a chain packed from it by the compiled
-  `aoex pkmg pack --mode full --inline`) and `policy --target F --name N
+  `aoex pkgm pack --mode full --inline`) and `policy --target F --name N
   [--entry-source S] [--entry-target T]` (a minimal prot policy document).
   The generator behind `testdata` is `scripts/make-testdata.py` (Python),
   installed to `$AO_HOME/util/scripts` by the scripts step and run by
   `aoex-util` — no command on PATH. The demos' layouts are parameter
   policies of `testdata` that the demos set (`demo-source-1` for the 5 GB
   demos, `-5`, and `demo-source-2` for their 1 GB presets, `-1`: prot's
-  demo-ba-re-vf and demo-ba-sy-ba-re-vf, pkmg's demo-pkmg-pa-un-vf and
-  demo-pkmg-pa-sy-pa-un-vf); a demo step is the family command itself,
+  demo-ba-re-vf and demo-ba-sy-ba-re-vf, pkgm's demo-pkgm-pa-un-vf and
+  demo-pkgm-pa-sy-pa-un-vf); a demo step is the family command itself,
   which the workflow engine records as a CHILD RUN of the demo's run, and
   the report is `aoex wfen history report RUN_ID` (the checks: `aoex util
-  check testdata`, `aoex pkmg verify --reference`, `aoex pkmg check chain
-  --head-from`); a chain's directory on disk is `aoex pkmg locate chain`; a
-  signing key is `aoex pkmg keygen`. Utility verbs are not test-only — an
+  check testdata`, `aoex pkgm verify --reference`, `aoex pkgm check chain
+  --head-from`); a chain's directory on disk is `aoex pkgm locate chain`; a
+  signing key is `aoex pkgm keygen`. Utility verbs are not test-only — an
   assertion is as at home in a verify step or any workflow as in a
   scenario.
   The STAND-INS for external programs are verbs too: `aoex util
@@ -59,7 +59,7 @@ ships one binary, `aoex-<family>`). One form lives here:
   and exit as the ao-prvd-* scripts did (their text is compiled into
   aoex-util and run by /bin/sh). A setting that selects an external
   program takes a COMMAND LINE, so it names the stand-in as a command:
-  `PKMG_SBATCH_BIN='aoex util prvd-sbatch'` (ctnr's `--workload slurm`),
+  `PKGM_SBATCH_BIN='aoex util prvd-sbatch'` (ctnr's `--workload slurm`),
   `AOEX_SNAP_BIN='aoex util prvd-snap'` (frze's snapshot mechanism). util
   ships no shell commands (no `bin/`).
 

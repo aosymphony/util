@@ -1,6 +1,6 @@
 # AO workflow — scenario: standins
 #
-# THE WHOLE SCENARIO (doctrine: ao-pkmg wf/pack-verify-unpack.yaml).
+# THE WHOLE SCENARIO (doctrine: ao-pkgm wf/pack-verify-unpack.yaml).
 # The stand-ins for external programs the `-fake` scenarios of the fleet run
 # against: `prvd-snap` (a snapshot provider: create, supports-snapdiff,
 # snapdiff, release) and `prvd-sbatch` (Slurm's sbatch: an --array submission

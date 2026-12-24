@@ -11,8 +11,8 @@
 # The demos' parameter sets are PARAMETER POLICIES of this command, which
 # the demos set from their DEMO_LAYOUT (user-ruled 2026-10-28, replacing
 # the example cards): demo-source-1 for the 5 GB demos (`-5`: prot
-# demo-ba-re-vf-5, demo-ba-sy-ba-re-vf-5, pkmg demo-pkmg-pa-un-vf-5,
-# demo-pkmg-pa-sy-pa-un-vf-5), demo-source-2 for their 1 GB presets (`-1`).
+# demo-ba-re-vf-5, demo-ba-sy-ba-re-vf-5, pkgm demo-pkgm-pa-un-vf-5,
+# demo-pkgm-pa-sy-pa-un-vf-5), demo-source-2 for their 1 GB presets (`-1`).
 name: testdata
 kind: atomic
 # it writes the means a proof runs over (a source to back up, pack, restore

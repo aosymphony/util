@@ -251,7 +251,7 @@ pub fn copy_file(a: &CopyFile) -> Res {
     let src = Path::new(&a.source);
     let md = std::fs::metadata(src).map_err(|e| failed(format!("{}: {e}", a.source)))?;
     if md.is_dir() {
-        return Err(usage(format!("{} is a directory: copy file copies one file (a tree: aoex pkmg pack | unpack, aoex util testdata)", a.source)));
+        return Err(usage(format!("{} is a directory: copy file copies one file (a tree: aoex pkgm pack | unpack, aoex util testdata)", a.source)));
     }
     let mut dst = PathBuf::from(&a.target);
     if dst.is_dir() || a.target.ends_with('/') {

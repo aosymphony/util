@@ -1,6 +1,6 @@
 # AO workflow — scenario: testdata-parallel-stress
 #
-# THE WHOLE SCENARIO (doctrine: ao-pkmg wf/pack-verify-unpack.yaml).
+# THE WHOLE SCENARIO (doctrine: ao-pkgm wf/pack-verify-unpack.yaml).
 # `testdata --jobs` under contention: six trees generated at the same time,
 # each with eight writer jobs, from one seed — every tree and manifest is the
 # same as the tree one job writes alone (every regular file's content, the

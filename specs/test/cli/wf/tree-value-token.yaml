@@ -1,6 +1,6 @@
 # AO workflow — scenario: tree-value-token
 #
-# THE WHOLE SCENARIO (doctrine: ao-pkmg wf/pack-verify-unpack.yaml).
+# THE WHOLE SCENARIO (doctrine: ao-pkgm wf/pack-verify-unpack.yaml).
 # `aoex util check value` is what a scenario checked with `test "$a" = b`,
 # `[ "$rc" -ne 0 ]`, `[ -n "$x" ]` and `[ -z "$x" ]`; `copy directory` and
 # `delete directory` are `cp -r` / `cp -a` and `rm -rf`; `create token` is

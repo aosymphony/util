@@ -1,6 +1,6 @@
 # AO workflow — scenario: file-verbs
 #
-# THE WHOLE SCENARIO (doctrine: ao-pkmg wf/pack-verify-unpack.yaml).
+# THE WHOLE SCENARIO (doctrine: ao-pkgm wf/pack-verify-unpack.yaml).
 # The file verbs are what a demo, an example and a scenario use where they
 # used `echo >`, `cp`, `rm`, `mkdir -p`, `cat`, `head` and `tail` (a demo, an
 # example and a test contain only aoex commands). Pinned here, each with its

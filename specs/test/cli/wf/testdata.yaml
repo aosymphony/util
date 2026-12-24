@@ -1,6 +1,6 @@
 # AO workflow — scenario: testdata
 #
-# THE WHOLE SCENARIO (doctrine: ao-pkmg wf/pack-verify-unpack.yaml).
+# THE WHOLE SCENARIO (doctrine: ao-pkgm wf/pack-verify-unpack.yaml).
 # `aoex util testdata` and its subcommands (2026-10-29: the demos' helper
 # script became the command's subcommands): a small tree generated, the five
 # change steps of a round run IN PARALLEL (each waits for the tree only;
@@ -9,7 +9,7 @@
 # the other makes the same tree and the same report as the parallel run —
 # the steps own disjoint paths, so their order changes nothing. `check`
 # refuses a chain it cannot read (the pack → check round trip needs a chain:
-# the pkmg demos and ao-pkmg's scenarios run it).
+# the pkgm demos and ao-pkgm's scenarios run it).
 name: testdata
 description: |-
   Scenario: the test data command — generate, the five change steps in parallel, report, mark, a second round, reset; parallel and serial rounds make the same tree and report; a scale tree and its edit steps.

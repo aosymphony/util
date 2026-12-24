@@ -1,6 +1,6 @@
 # AO workflow — scenario: wait-fetch
 #
-# THE WHOLE SCENARIO (doctrine: ao-pkmg wf/pack-verify-unpack.yaml).
+# THE WHOLE SCENARIO (doctrine: ao-pkgm wf/pack-verify-unpack.yaml).
 # `aoex util wait` is what a scenario waits with where it slept or looped
 # (`sleep 2`, `for i in …; do test -s port && break; sleep 0.1; done`): a
 # condition, never a sleep. `aoex util fetch url` is the GET of a stand-in or

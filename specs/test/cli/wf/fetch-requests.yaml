@@ -1,6 +1,6 @@
 # AO workflow — scenario: fetch-requests
 #
-# THE WHOLE SCENARIO (doctrine: ao-pkmg wf/pack-verify-unpack.yaml).
+# THE WHOLE SCENARIO (doctrine: ao-pkgm wf/pack-verify-unpack.yaml).
 # `aoex util fetch url` is what a scenario sent with `curl -X … -H … -d …`,
 # `curl -G --data-urlencode`, `curl -u`, `curl -D F`, `curl -L` and `curl -s
 # -o /dev/null -w '%{http_code}'`. Pinned here against a stand-in server on
