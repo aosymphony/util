@@ -1,12 +1,12 @@
 # AO workflow — scenario: fixtures
 #
-# THE WHOLE SCENARIO (doctrine: ao-pkmg wf/pack-verify-unpack.yaml).
+# THE WHOLE SCENARIO (doctrine: ao-pkgm wf/pack-verify-unpack.yaml).
 # The shared fixture builders — `aoex util testdata` subcommands, not shell
 # functions, because a workflow step can only call a command:
 # `testdata source` must be DETERMINISTIC (every suite's diffs depend on
-# it), `aoex pkmg keygen` writes a key, `testdata policy` writes the pinned
+# it), `aoex pkgm keygen` writes a key, `testdata policy` writes the pinned
 # prot policy document (header + one fs entry). (`testdata chain` packs a
-# chain: pkmg's chain-dir scenario runs it.)
+# chain: pkgm's chain-dir scenario runs it.)
 name: fixtures
 description: |-
   Scenario: the shared fixture builders (aoex util testdata source |
@@ -29,7 +29,7 @@ tasks:
     && test "$(find "${WORK}"/s1 | wc -l)" -eq 5
 - name: keygen-writes-a-key
   command: >-
-    aoex pkmg keygen --algorithm ed25519 --out "${WORK}"/meta.key
+    aoex pkgm keygen --algorithm ed25519 --out "${WORK}"/meta.key
     && test -s "${WORK}"/meta.key
 - name: make-policy-pins-the-document
   command: >-

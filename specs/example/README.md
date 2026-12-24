@@ -27,7 +27,7 @@ aoex sdlc run example --family util --name testdata-delta
 |---|---|---|
 | `testdata-scale` | `testdata --scale`, `testdata steps`, `edit testdata` | the every-type tree at scale tiny, the same seed giving the same files byte for byte, the ten edit steps, one applied, step 11 refused |
 | `testdata-delta` | `testdata`, `change`, `report`, `mark`, `reset testdata` | a 20 MB volume tree with its manifest, a round of five change steps, what a crawl must find, a mark and a second round counted from it, the reset to the base |
-| `testdata-fixtures` | `testdata source`, `testdata policy`, `testdata chain` | the deterministic three-file source, a minimal prot policy document, a real pkmg chain from the source (SKIP without pkmg) |
+| `testdata-fixtures` | `testdata source`, `testdata policy`, `testdata chain` | the deterministic three-file source, a minimal prot policy document, a real pkgm chain from the source (SKIP without pkgm) |
 
 ## Stand-ins and generators — group `execute`
 
@@ -38,7 +38,7 @@ aoex sdlc run example --family util --name testdata-delta
 
 ## Not covered
 
-- `check testdata`: it compares a tree's changes with the diff a pkmg package recorded, which needs a full and a delta pack; the scenario `specs/test/cli/wf/testdata.yaml` and pkmg's own scenarios cover it.
+- `check testdata`: it compares a tree's changes with the diff a pkgm package recorded, which needs a full and a delta pack; the scenario `specs/test/cli/wf/testdata.yaml` and pkgm's own scenarios cover it.
 - The shell-test core `scripts/lib.sh`: the sandbox every example runs in is built by it; `specs/test/cli/wf/sandbox-guard.yaml` shows its guard.
 
 ## Policies — group `govern`

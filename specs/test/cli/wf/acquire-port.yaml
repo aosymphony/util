@@ -1,6 +1,6 @@
 # AO workflow — scenario: acquire-port
 #
-# THE WHOLE SCENARIO (doctrine: ao-pkmg wf/pack-verify-unpack.yaml).
+# THE WHOLE SCENARIO (doctrine: ao-pkgm wf/pack-verify-unpack.yaml).
 # `aoex util acquire port` is how a scenario gets a port for a program that
 # cannot listen on port 0 and say its port (sshd, a server in a container on
 # the host's network, a callback URL in a configuration): ports below the

@@ -76,12 +76,12 @@ _fleet_checkout() {
 }
 _repo="${_repo:-$(cd "$_script_dir/../.." && pwd)}"
 if [ "$_installed" = 1 ]; then
-  # the installed subtree is named for its family (`pkmg`)
+  # the installed subtree is named for its family (`pkgm`)
   _repo_base="$(basename "$_repo")"
   AO_TEST_FAMILY="${AO_TEST_FAMILY:-${_repo_base#ao-}}"
   AO_TEST_BIN="${AO_TEST_BIN:-$_ao_home/bin/aoex-$AO_TEST_FAMILY}"
 else
-  # the checkout is named for its family (`pkmg`; an older `ao-pkmg` alike)
+  # the checkout is named for its family (`pkgm`; an older `ao-pkgm` alike)
   _repo_base="$(basename "$_repo")"
   AO_TEST_FAMILY="${AO_TEST_FAMILY:-${_repo_base#ao-}}"
   if [ -z "${AO_TEST_BIN:-}" ]; then
@@ -253,7 +253,7 @@ done
 # is `aoex <family> …`: the fixture builders are `aoex util testdata source
 # | chain | policy`, the stand-ins for external programs `aoex util
 # prvd-snap | prvd-sbatch`, which a setting names as a command line —
-# PKMG_SBATCH_BIN='aoex util prvd-sbatch'.)
+# PKGM_SBATCH_BIN='aoex util prvd-sbatch'.)
 
 # Legacy escape hatch: an explicit "name=relpath" pair still wins, for a
 # binary whose file name is not `aoex-<family>`.
