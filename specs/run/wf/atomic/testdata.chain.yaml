@@ -6,7 +6,7 @@ name: testdata chain
 kind: atomic
 group: prove
 description: |-
-  Build a real pkmg chain from a fresh fixture source
+  Build a real pkgm chain from a fresh fixture source
 runner: shell
 parameters:
   SOURCE: {required: true}

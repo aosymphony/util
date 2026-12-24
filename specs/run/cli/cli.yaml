@@ -326,7 +326,7 @@ commands:
           Did the package find exactly the changes? The tree's change
           report (since its base, or `--mark` a mark) against the crawl
           diff the package recorded — its added, changed and deleted
-          counts, read from the chain by `aoex pkmg report` (a chain in a
+          counts, read from the chain by `aoex pkgm report` (a chain in a
           directory or in a bucket; the package metadata pack's diff wrote
           them into). Exit 1 when they differ (an `unchanged` difference
           is noted, not failed: the crawl does not carry every entry the
@@ -351,7 +351,7 @@ commands:
               The chain the package is in: a directory that contains a
               chain, or an object chain
               (`s3://<bucket>/<prefix>?endpoint=<url>`) — read
-              through `aoex pkmg report`
+              through `aoex pkgm report`
             type: path
             value: CHAIN
             required: true
@@ -565,7 +565,7 @@ commands:
           above a name are made. Prints `copied <source> to <target> (<n>
           byte(s))`. Exit 0 copied, 1 the source cannot be read or the
           target not written, 2 the call is wrong (the source is a
-          directory: a tree is packed and unpacked, `aoex pkmg`).
+          directory: a tree is packed and unpacked, `aoex pkgm`).
         parameters:
           source:
             help: |-
@@ -1090,7 +1090,7 @@ commands:
       SLURM_ARRAY_TASK_ID set; without it (a dependency or gather job)
       the script runs once. The scripts' output goes to stderr; stdout
       is the job id (`1000`). Exit 1 when a task fails. The sbatch
-      setting names it as a command line: `PKMG_SBATCH_BIN='aoex util
+      setting names it as a command line: `PKGM_SBATCH_BIN='aoex util
       prvd-sbatch'`.
     positionals:
     - name: program_args
@@ -1486,7 +1486,7 @@ commands:
             - need-free-gb
             - manifest
           testdata chain:
-            about: Build a real pkmg chain from a fresh fixture source
+            about: Build a real pkgm chain from a fresh fixture source
             parameters:
             - work
           testdata policy:
@@ -1716,12 +1716,12 @@ commands:
         default: ''
     commands:
       chain:
-        about: Build a real pkmg chain from a fresh fixture source
+        about: Build a real pkgm chain from a fresh fixture source
         about_long: |-
-          Build a real pkmg chain from a fresh fixture source.
+          Build a real pkgm chain from a fresh fixture source.
 
           The fixture tree written at --source (as `testdata source`),
-          packed once into a new chain at --target by `aoex pkmg pack
+          packed once into a new chain at --target by `aoex pkgm pack
           --mode full --source-type fs --target-type fs
           --target-copy-policy none --inline` — the COMPILED pack, so a
           fixture depends on pack producing a chain, not on the pack
