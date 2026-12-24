@@ -4,7 +4,7 @@
 # The scenarios' fixtures as commands: `testdata source` writes the
 # three-file tree every pack scenario starts from (the same bytes every
 # time), `testdata policy` a minimal prot policy document, and `testdata
-# chain` packs the source into a real pkmg chain — that step needs the pkmg
+# chain` packs the source into a real pkgm chain — that step needs the pkgm
 # family and SKIPs without it.
 
 name: testdata-fixtures
@@ -12,7 +12,7 @@ kind: atomic
 group: execute
 card: testdata source
 description: |-
-  The standard three-file source (deterministic), a minimal prot policy document, and a real pkmg chain packed from the source (SKIP without pkmg).
+  The standard three-file source (deterministic), a minimal prot policy document, and a real pkgm chain packed from the source (SKIP without pkgm).
 runner: shell
 variables:
   POLICY_NAME: nightly    # --name of the policy document: its entry is fs-nightly
@@ -44,5 +44,5 @@ tasks:
 - name: testdata-chain
   depends_on: [testdata-source]
   command: >-
-    command -v aoex-pkmg > /dev/null || { echo "SKIP: the pkmg family (aoex-pkmg) is not installed"; exit 77; };
+    command -v aoex-pkgm > /dev/null || { echo "SKIP: the pkgm family (aoex-pkgm) is not installed"; exit 77; };
     aoex util testdata chain --source "${WORK}/chain-src" --target "${WORK}/chain" && ls "${WORK}/chain"

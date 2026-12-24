@@ -176,7 +176,7 @@ enum Cmd {
     /// SLURM_ARRAY_TASK_ID set; without it (a dependency or gather job) the
     /// script runs once. The scripts' output goes to stderr; stdout is the
     /// job id (`1000`). Exit 1 when a task fails. The sbatch setting names
-    /// it as a command line: `PKMG_SBATCH_BIN='aoex util prvd-sbatch'`.
+    /// it as a command line: `PKGM_SBATCH_BIN='aoex util prvd-sbatch'`.
     #[command(name = "prvd-sbatch")]
     PrvdSbatch(PrvdArgv),
 }
@@ -354,10 +354,10 @@ enum TestdataCmd {
     /// Idempotent: a second run overwrites the same contents (a retried
     /// step is safe). Prints nothing.
     Source(TdSource),
-    /// Build a real pkmg chain from a fresh fixture source.
+    /// Build a real pkgm chain from a fresh fixture source.
     ///
     /// The fixture tree written at --source (as `testdata source`), packed
-    /// once into a new chain at --target by `aoex pkmg pack --mode full
+    /// once into a new chain at --target by `aoex pkgm pack --mode full
     /// --source-type fs --target-type fs --target-copy-policy none --inline` — the COMPILED pack, so a fixture depends on pack
     /// producing a chain, not on the pack workflow's shape. The pack's
     /// report is dropped; its exit code is this command's. Exit 2 when no
@@ -477,7 +477,7 @@ enum CopyCmd {
     /// made. Prints `copied <source> to <target> (<n> byte(s))`. Exit 0
     /// copied, 1 the source cannot be read or the target not written, 2
     /// the call is wrong (the source is a directory: a tree is packed and
-    /// unpacked, `aoex pkmg`).
+    /// unpacked, `aoex pkgm`).
     File(verbs::CopyFile),
     /// Copy a directory tree: to a new name, or into a directory.
     ///
@@ -596,7 +596,7 @@ enum CheckCmd {
     /// Did the package find exactly the changes? The tree's change report
     /// (since its base, or `--mark` a mark) against the crawl diff the
     /// package recorded — its added, changed and deleted counts, read from the
-    /// chain by `aoex pkmg report` (a chain in a directory or in a bucket;
+    /// chain by `aoex pkgm report` (a chain in a directory or in a bucket;
     /// the package metadata pack's diff wrote them into). Exit 1 when
     /// they differ (an `unchanged` difference is noted, not failed: the
     /// crawl does not carry every entry the tree holds), 2 when the package
@@ -794,7 +794,7 @@ struct TdCheck {
     mark: String,
     /// The chain the package is in: a directory that contains a chain, or
     /// an object chain (`s3://<bucket>/<prefix>?endpoint=<url>`) — read
-    /// through `aoex pkmg report`.
+    /// through `aoex pkgm report`.
     #[arg(value_hint = clap::ValueHint::AnyPath, long, value_name = "CHAIN")]
     chain: String,
     /// The package (empty = the chain's head, the newest package).
@@ -962,7 +962,7 @@ fn testdata_fixture(op: &TestdataOp) -> Option<i32> {
             // carries the engine's marks for THIS command — the leaf mark
             // (AO_WF_STEP: "the family command of this step runs itself")
             // and, run as a single command, the compiled selector
-            // (AO_RESOLVE=0, as <PREFIX>_COMPILED=1). Inherited, pkmg's
+            // (AO_RESOLVE=0, as <PREFIX>_COMPILED=1). Inherited, pkgm's
             // router took the pack for that leaf (the compiled `pack`
             // refused --inline) or resolved its card's steps compiled
             // (`chain.ready` has no compiled form). The shared router drops
@@ -973,11 +973,11 @@ fn testdata_fixture(op: &TestdataOp) -> Option<i32> {
             match std::process::Command::new(&aoex)
                 // pack's musts (user-ruled 2026-11-21): the fixture tree and its chain are
                 // directories on this host; the fixture writes no copy
-                .args(["pkmg", "pack", "--mode", "full", "--source", &c.source, "--source-type", "fs", "--target", &c.target])
+                .args(["pkgm", "pack", "--mode", "full", "--source", &c.source, "--source-type", "fs", "--target", &c.target])
                 .args(["--target-type", "fs", "--target-copy-policy", "none", "--work", &work, "--inline"])
                 .env_remove("AO_WF_STEP")
                 .env_remove("AO_RESOLVE")
-                .env_remove("PKMG_COMPILED")
+                .env_remove("PKGM_COMPILED")
                 .stdout(std::process::Stdio::null())
                 .status()
             {
@@ -1004,19 +1004,19 @@ fn report_argv(target: &str, since: &str) -> Result<Vec<String>, String> {
     Ok(v)
 }
 
-/// THE CRAWL DIFF A PACKAGE RECORDED: `pkmg.diff.added|changed|deleted|unchanged`
+/// THE CRAWL DIFF A PACKAGE RECORDED: `pkgm.diff.added|changed|deleted|unchanged`
 /// among the properties of its `source` section, written by pack's finalize
-/// from its diff — READ BY THE CHAIN'S OWN READER, `aoex pkmg report --target
+/// from its diff — READ BY THE CHAIN'S OWN READER, `aoex pkgm report --target
 /// <chain> --package-id <id>` (its `diff`): a chain in a directory and a
 /// chain in a bucket (`s3://…?endpoint=…`, read through pkcm's object-chain
-/// store, its keys from the environment or `$AO_DATA/pkmg/s3-credentials`)
+/// store, its keys from the environment or `$AO_DATA/pkgm/s3-credentials`)
 /// alike — util keeps no chain reader of its own. The package is `id`, or
 /// the chain's head. Returns its id and the counts (`None` when it recorded
 /// none).
 fn package_diff(chain: &str, id: &str) -> Result<(String, Option<serde_json::Map<String, Value>>), String> {
     let aoex = aoex_command();
     let mut cmd = std::process::Command::new(&aoex);
-    cmd.args(["pkmg", "report", "--target", chain]);
+    cmd.args(["pkgm", "report", "--target", chain]);
     if !id.trim().is_empty() {
         cmd.args(["--package-id", id.trim()]);
     }
@@ -1024,18 +1024,18 @@ fn package_diff(chain: &str, id: &str) -> Result<(String, Option<serde_json::Map
     let out = cmd
         .stderr(std::process::Stdio::inherit())
         .output()
-        .map_err(|e| format!("run {aoex} pkmg report: {e} — install ao-pkmg"))?;
+        .map_err(|e| format!("run {aoex} pkgm report: {e} — install ao-pkgm"))?;
     if !out.status.success() {
-        return Err(format!("{aoex} pkmg report --target {chain} exited {} — no package{} to read there", out.status.code().unwrap_or(-1), if id.trim().is_empty() { String::new() } else { format!(" {}", id.trim()) }));
+        return Err(format!("{aoex} pkgm report --target {chain} exited {} — no package{} to read there", out.status.code().unwrap_or(-1), if id.trim().is_empty() { String::new() } else { format!(" {}", id.trim()) }));
     }
     let text = String::from_utf8_lossy(&out.stdout);
-    let line = text.lines().rev().find(|l| l.trim_start().starts_with('{')).ok_or_else(|| format!("{aoex} pkmg report printed no report"))?;
+    let line = text.lines().rev().find(|l| l.trim_start().starts_with('{')).ok_or_else(|| format!("{aoex} pkgm report printed no report"))?;
     let report: Value = serde_json::from_str(line).map_err(|e| format!("the package report is no JSON: {e}"))?;
     diff_of_report(&report)
 }
 
 /// The package id and the recorded diff (`None` when none, or not all four
-/// counts) of a `pkmg report`.
+/// counts) of a `pkgm report`.
 fn diff_of_report(report: &Value) -> Result<(String, Option<serde_json::Map<String, Value>>), String> {
     let pid = report.get("package_id").and_then(Value::as_str).ok_or("the package report names no package")?.to_string();
     let mut counts = serde_json::Map::new();
@@ -1133,7 +1133,7 @@ fn testdata_op(op: &TestdataOp) -> i32 {
     };
     let Some(recorded) = recorded else {
         eprintln!(
-            "testdata check: package {pid} recorded no crawl diff (pkmg.diff.* in its package metadata) —              a full, or a delta packed before pack recorded its diff"
+            "testdata check: package {pid} recorded no crawl diff (pkgm.diff.* in its package metadata) —              a full, or a delta packed before pack recorded its diff"
         );
         return 2;
     };
@@ -2016,7 +2016,7 @@ mod tests {
         }
         assert_eq!(code, Some(0));
         let argv = std::fs::read_to_string(d.join("argv")).unwrap();
-        assert_eq!(argv.trim(), format!("pkmg pack --mode full --source {0}/src --source-type fs --target {0}/c --target-type fs --target-copy-policy none --work {0}/c.work --inline", d.display()));
+        assert_eq!(argv.trim(), format!("pkgm pack --mode full --source {0}/src --source-type fs --target {0}/c --target-type fs --target-copy-policy none --work {0}/c.work --inline", d.display()));
         let env = std::fs::read_to_string(d.join("env")).unwrap();
         assert!(!env.lines().any(|l| l.starts_with("AO_WF_STEP=") || l.starts_with("AO_RESOLVE=")), "{env}");
         assert_eq!(std::fs::read(d.join("src/readme.txt")).unwrap(), b"hello ao\n", "the source is the fixture tree");
@@ -2073,7 +2073,7 @@ mod tests {
         std::env::set_var("AO_AOEX", "/nonexistent/aoex");
         let e = package_diff("/no/chain", "").unwrap_err();
         std::env::remove_var("AO_AOEX");
-        assert!(e.contains("pkmg report"), "{e}");
+        assert!(e.contains("pkgm report"), "{e}");
     }
 
     // tests: assert

@@ -1,6 +1,6 @@
 # AO workflow — scenario: check-verbs
 #
-# THE WHOLE SCENARIO (doctrine: ao-pkmg wf/pack-verify-unpack.yaml).
+# THE WHOLE SCENARIO (doctrine: ao-pkgm wf/pack-verify-unpack.yaml).
 # The check verbs are what a scenario asserts with where it used `grep -q`,
 # `grep -c`, `wc -l`, `test -f | -s`, `stat`, `cmp`, `sha256sum` and
 # `rc=0; cmd || rc=$?; test "$rc" -eq N` (a test contains only aoex

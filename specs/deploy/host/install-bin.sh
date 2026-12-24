@@ -4,7 +4,7 @@
 # 2026-11-14) — the scenarios' fixture builders (`aoex util testdata source
 # | chain | policy`), the stand-ins for external programs (`aoex util
 # prvd-snap | prvd-sbatch`, named by a setting as a command line:
-# PKMG_SBATCH_BIN='aoex util prvd-sbatch') — and the testdata generator,
+# PKGM_SBATCH_BIN='aoex util prvd-sbatch') — and the testdata generator,
 # scripts/make-testdata.py, ships with the scripts step, not on PATH. util
 # has no bin/ of shell commands any more; the shared driver prunes the names
 # an earlier install linked (ao-make-*, ao-chain-dir, ao-prvd-*) from

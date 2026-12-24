@@ -1,14 +1,14 @@
 # AO workflow — scenario: chain-check
 #
-# THE WHOLE SCENARIO (doctrine: ao-pkmg wf/pack-verify-unpack.yaml).
-# The two test data commands that reach pkmg, against the real pkmg:
+# THE WHOLE SCENARIO (doctrine: ao-pkgm wf/pack-verify-unpack.yaml).
+# The two test data commands that reach pkgm, against the real pkgm:
 # `testdata chain` builds the fixture tree and packs it as a chain (a full),
 # and `check testdata` compares what a delta pack recorded as its crawl diff
 # with what the change steps did to the tree — equal counts exit 0, a change
 # the pack never saw exits 1, a chain whose last package is a full exits 2.
 name: chain-check
 description: |-
-  Scenario: testdata chain packs the fixture tree as a chain (pkmg reports its full package); check testdata agrees with a delta pack of the changed tree, refuses a tree changed after the pack (exit 1) and a chain without a delta (exit 2); mark, report --mark and reset testdata against the next deltas.
+  Scenario: testdata chain packs the fixture tree as a chain (pkgm reports its full package); check testdata agrees with a delta pack of the changed tree, refuses a tree changed after the pack (exit 1) and a chain without a delta (exit 2); mark, report --mark and reset testdata against the next deltas.
 runner: shell
 kinds: [integration]
 variables:
@@ -24,7 +24,7 @@ tasks:
   command: >-
     aoex util testdata chain --source "${WORK}"/fx --target "${WORK}"/fx-chain --work "${WORK}"/fx-work
     && test "$(cat "${WORK}"/fx/etc/a.conf)" = alpha-content
-    && aoex pkmg report --target "${WORK}"/fx-chain | grep '^ *{' | tail -1 > "${SCRATCH}"/fx-report.json
+    && aoex pkgm report --target "${WORK}"/fx-chain | grep '^ *{' | tail -1 > "${SCRATCH}"/fx-report.json
     && aoex util assert --file "${SCRATCH}"/fx-report.json --path package_id --eq 1
 - name: chain-needs-its-musts
   command: >-
@@ -34,13 +34,13 @@ tasks:
   # the fixture chain holds one full: no crawl diff recorded, exit 2
   command: >-
     aoex util testdata --target "${WORK}"/src --size 20MB --seed 5
-    && aoex pkmg pack --mode full --source "${WORK}"/src --source-type fs --target "${WORK}"/chain --target-type fs --target-copy-policy none --work "${WORK}"/w1 --inline > /dev/null
+    && aoex pkgm pack --mode full --source "${WORK}"/src --source-type fs --target "${WORK}"/chain --target-type fs --target-copy-policy none --work "${WORK}"/w1 --inline > /dev/null
     && { rc=0; aoex util check testdata --target "${WORK}"/src --chain "${WORK}"/chain 2> "${SCRATCH}"/full.err || rc=$?; test "$rc" -eq 2; }
     && grep -q 'recorded no crawl diff' "${SCRATCH}"/full.err
 - name: check-agrees-with-the-delta
   command: >-
     for s in modify add delete rename attrs; do aoex util change testdata --target "${WORK}"/src --data-step $s --round 1 || exit 1; done
-    && aoex pkmg pack --mode delta --source "${WORK}"/src --source-type fs --target "${WORK}"/chain --target-type fs --target-copy-policy none --work "${WORK}"/w2 --inline > /dev/null
+    && aoex pkgm pack --mode delta --source "${WORK}"/src --source-type fs --target "${WORK}"/chain --target-type fs --target-copy-policy none --work "${WORK}"/w2 --inline > /dev/null
     && aoex util check testdata --target "${WORK}"/src --chain "${WORK}"/chain > "${SCRATCH}"/check.json
     && aoex util assert --file "${SCRATCH}"/check.json --path differences --len 0
     && aoex util assert --file "${SCRATCH}"/check.json --path package_id --eq 2
@@ -57,7 +57,7 @@ tasks:
     aoex util report testdata --target "${WORK}"/src --mark packed-2 > "${SCRATCH}"/since.json
     && aoex util assert --file "${SCRATCH}"/since.json --path since --eq packed-2
     && aoex util assert --file "${SCRATCH}"/since.json --path added --ge 1
-    && aoex pkmg pack --mode delta --source "${WORK}"/src --source-type fs --target "${WORK}"/chain --target-type fs --target-copy-policy none --work "${WORK}"/w3 --inline > /dev/null
+    && aoex pkgm pack --mode delta --source "${WORK}"/src --source-type fs --target "${WORK}"/chain --target-type fs --target-copy-policy none --work "${WORK}"/w3 --inline > /dev/null
     && aoex util check testdata --target "${WORK}"/src --chain "${WORK}"/chain --mark packed-2 > "${SCRATCH}"/check3.json
     && aoex util assert --file "${SCRATCH}"/check3.json --path differences --len 0
     && aoex util assert --file "${SCRATCH}"/check3.json --path package_id --eq 3
@@ -66,8 +66,8 @@ tasks:
   command: >-
     aoex util reset testdata --target "${WORK}"/src > "${SCRATCH}"/reset.json
     && aoex util assert --file "${SCRATCH}"/reset.json --path reset --eq true
-    && aoex pkmg pack --mode delta --source "${WORK}"/src --source-type fs --target "${WORK}"/chain --target-type fs --target-copy-policy none --work "${WORK}"/w4 --inline > /dev/null
-    && aoex pkmg report --target "${WORK}"/chain | grep '^ *{' | tail -1 > "${SCRATCH}"/report4.json
+    && aoex pkgm pack --mode delta --source "${WORK}"/src --source-type fs --target "${WORK}"/chain --target-type fs --target-copy-policy none --work "${WORK}"/w4 --inline > /dev/null
+    && aoex pkgm report --target "${WORK}"/chain | grep '^ *{' | tail -1 > "${SCRATCH}"/report4.json
     && aoex util assert --file "${SCRATCH}"/report4.json --path package_id --eq 4
     && aoex util report testdata --target "${WORK}"/src > "${SCRATCH}"/base.json
     && aoex util assert --file "${SCRATCH}"/base.json --path changed --eq 0
