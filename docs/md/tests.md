@@ -182,6 +182,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | integration | `asrm:soft-reservations-and-need-dates` (soft-reservations-and-need-dates) | exit | a soft reservation with a need date |
 | `assert` | integration | `asrm:stock-for-a-work-order` (stock-for-a-work-order) | exit | one spare part from its definition to the work order — received into a bin, reserved, issued, returned |
 | `assert` | integration | `asrm:storerooms-and-bins` (storerooms-and-bins) | exit | storerooms and bins — receipts into bins, a transfer, a stock count with its difference in the journal, update and delete of a part and of a storeroom, and the refusals. |
+| `assert` | integration | `asrm:taking-things-back` (taking-things-back) | exit | delete bin (an empty one, one with stock refused), list kits, remove alternate (and again, refused), remove part-list (and again, refused). |
 | `assert` | integration | `asrm:the-cycle-count` (the-cycle-count) | exit | a count plan with a variance limit |
 | `assert` | integration | `asrm:the-part-master` (the-part-master) | exit | manufacturer data, two suppliers with one preferred, an order unit of 4, a successor and an alternate |
 | `assert` | integration | `asrm:the-work-order-seam` (the-work-order-seam) | exit | asrm checks the work order with work before a reservation and an issue |
