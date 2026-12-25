@@ -128,6 +128,29 @@ commands:
         possible_values:
         - 'true'
         - 'false'
+      count:
+        help: |-
+          Exactly this many fields must match the path — a path
+          with `*`, `[*]` or a filter `[?(@.state=='ok')]` selects
+          several; every other comparison must hold for each.
+          Empty = not checked
+        type: uint
+        value: MATCH_COUNT
+      retry-timeout:
+        help: |-
+          Try the check again until it holds or this long has
+          passed — 30s, 2m; a bare number = seconds. Past it the
+          last finding is reported. Empty = checked once
+        type: string
+        value: RETRY_TIMEOUT
+        default: ''
+      retry-sleep:
+        help: |-
+          How long to wait between two tries — 500ms, 2s; used
+          only with --retry-timeout
+        type: string
+        value: RETRY_SLEEP
+        default: 1s
   change:
     about: |-
       Apply one recorded change step of a delta to a test data tree
@@ -237,6 +260,21 @@ commands:
             type: string
             value: COMMAND_LINE
             default: ''
+          retry-timeout:
+            help: |-
+              Try the check again until it holds or this long has
+              passed — 30s, 2m; a bare number = seconds. Past it the
+              last finding is reported. Empty = checked once
+            type: string
+            value: RETRY_TIMEOUT
+            default: ''
+          retry-sleep:
+            help: |-
+              How long to wait between two tries — 500ms, 2s; used
+              only with --retry-timeout
+            type: string
+            value: RETRY_SLEEP
+            default: 1s
         positionals:
         - name: words
           help: |-
@@ -318,6 +356,171 @@ commands:
             possible_values:
             - text
             - json
+          retry-timeout:
+            help: |-
+              Try the check again until it holds or this long has
+              passed — 30s, 2m; a bare number = seconds. Past it the
+              last finding is reported. Empty = checked once
+            type: string
+            value: RETRY_TIMEOUT
+            default: ''
+          retry-sleep:
+            help: |-
+              How long to wait between two tries — 500ms, 2s; used
+              only with --retry-timeout
+            type: string
+            value: RETRY_SLEEP
+            default: 1s
+      output:
+        about: |-
+          Check an output against a golden file: the same, or the
+          difference
+        about_long: |-
+          Check an output against a golden file: the same, or the
+          difference.
+
+          What trycmd's and snapbox's snapshots checked. The output (a
+          file, or `-` = what is piped in) must be the golden file's text,
+          line for line, where `[..]` in a golden line matches any text
+          and a golden line `...` any number of lines. `--redact
+          EXPRESSION=TOKEN` replaces what changes from run to run (a time,
+          an id, a path) in the output first. `--update true` — or
+          `AO_GOLDEN_UPDATE=1` for every check of a run — writes the
+          output into the golden file where it differs or is not there yet
+          (the bless step; `--dry-run` says what it would write). Exit 0
+          it matches (or was written), 1 it differs — the message is a
+          line diff, `-` the golden file, `+` the output —, 2 the call
+          is wrong.
+        parameters:
+          file:
+            help: |-
+              The output to check: a file, or `-` = what is piped in
+            type: path
+            value: FILE
+            required: true
+          golden:
+            help: |-
+              The golden file: the output as it must be. `[..]` in a
+              line matches any text, a line `...` any number of lines
+            type: path
+            value: GOLDEN_FILE
+            required: true
+          update:
+            help: |-
+              true = write the output into the golden file where it
+              differs (or is not there yet) instead of failing — the
+              bless step; `AO_GOLDEN_UPDATE=1` does the same for every
+              check of a run
+            type: enum
+            value: UPDATE_GOLDEN
+            default: 'false'
+            possible_values:
+            - 'true'
+            - 'false'
+          redact:
+            help: |-
+              `EXPRESSION=TOKEN`: what matches the regular expression
+              in the output is replaced by the token before the
+              comparison (a time, an id, a path:
+              `[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z=[TIME]`); the last
+              `=` separates the two; the flag again for another
+            type: string
+            value: REDACT
+            repeatable: true
+          dry-run:
+            help: |-
+              true = an update says what it would write and writes
+              nothing
+            type: enum
+            value: DRY_RUN
+            default: 'false'
+            possible_values:
+            - 'true'
+            - 'false'
+          output:
+            help: |-
+              text for a person, json for a program
+            type: enum
+            value: OUTPUT
+            default: text
+            possible_values:
+            - text
+            - json
+          retry-timeout:
+            help: |-
+              Try the check again until it holds or this long has
+              passed — 30s, 2m; a bare number = seconds. Past it the
+              last finding is reported. Empty = checked once
+            type: string
+            value: RETRY_TIMEOUT
+            default: ''
+          retry-sleep:
+            help: |-
+              How long to wait between two tries — 500ms, 2s; used
+              only with --retry-timeout
+            type: string
+            value: RETRY_SLEEP
+            default: 1s
+      stand-in:
+        about: 'Check the calls a stand-in recorded: how many, with which words'
+        about_long: |-
+          Check the calls a stand-in recorded: how many, with which words.
+
+          What ShellSpec's mocks and bats' stubs asserted. `--calls N`
+          wants exactly N calls (0 = not called), without it at least one;
+          `--args-contain T` counts only the calls whose words contain T.
+          Exit 0 the check holds, 1 it does not — the message names the
+          expected and the found count —, 2 the call is wrong.
+        parameters:
+          program:
+            help: |-
+              The program the stand-in replaces
+            type: string
+            value: PROGRAM_NAME
+            required: true
+          into:
+            help: |-
+              The directory the stand-in was written into
+            type: path
+            value: STAND_IN_DIR
+            required: true
+          calls:
+            help: |-
+              Exactly this many calls (with --args-contain: of such
+              calls); 0 = not called. Empty = at least one
+            type: uint
+            value: CALL_COUNT
+          args-contain:
+            help: |-
+              Count only the calls whose words (joined by spaces)
+              contain this text. Empty = every call
+            type: string
+            value: ARGS_CONTAIN
+            default: ''
+          output:
+            help: |-
+              text for a person, json for a program
+            type: enum
+            value: OUTPUT
+            default: text
+            possible_values:
+            - text
+            - json
+          retry-timeout:
+            help: |-
+              Try the check again until it holds or this long has
+              passed — 30s, 2m; a bare number = seconds. Past it the
+              last finding is reported. Empty = checked once
+            type: string
+            value: RETRY_TIMEOUT
+            default: ''
+          retry-sleep:
+            help: |-
+              How long to wait between two tries — 500ms, 2s; used
+              only with --retry-timeout
+            type: string
+            value: RETRY_SLEEP
+            default: 1s
       testdata:
         about: Check that a package found exactly the changes made to the tree
         about_long: |-
@@ -418,6 +621,21 @@ commands:
             possible_values:
             - text
             - json
+          retry-timeout:
+            help: |-
+              Try the check again until it holds or this long has
+              passed — 30s, 2m; a bare number = seconds. Past it the
+              last finding is reported. Empty = checked once
+            type: string
+            value: RETRY_TIMEOUT
+            default: ''
+          retry-sleep:
+            help: |-
+              How long to wait between two tries — 500ms, 2s; used
+              only with --retry-timeout
+            type: string
+            value: RETRY_SLEEP
+            default: 1s
       value:
         about: |-
           Check a value: equal to, other than, above or below, empty or
@@ -621,6 +839,60 @@ commands:
             type: string
             value: FILE_MODE
             default: ''
+          output:
+            help: |-
+              text for a person, json for a program
+            type: enum
+            value: OUTPUT
+            default: text
+            possible_values:
+            - text
+            - json
+      stand-in:
+        about: |-
+          Write a stand-in for an external program: it answers from a
+          table and records its calls
+        about_long: |-
+          Write a stand-in for an external program: it answers from a
+          table and records its calls.
+
+          What a scenario did with a script named `ssh` first on PATH. The
+          stand-in is written into `--into` (the directory the case puts
+          first on PATH) under the program's name; every call is recorded
+          there and answered by the first entry of the `--answers` table
+          (JSON: `[{"args": RE, "stdout": T, "stderr": T, "exit": N}]`)
+          whose `args` expression matches the call's words, joined by
+          spaces — an entry without `args` answers every call; no entry:
+          exit 127. Written again, a stand-in starts with no calls. `check
+          stand-in` counts them. Exit 0 written, 1 it could not be, 2 the
+          call is wrong (a path as the program, a table that is no list of
+          answers).
+        parameters:
+          program:
+            help: |-
+              The program the stand-in replaces, by its name on PATH
+              (`ssh`, `ipmitool`, `kubectl`)
+            type: string
+            value: PROGRAM_NAME
+            required: true
+          answers:
+            help: |-
+              The answer table, JSON: a list of `{"args": RE,
+              "stdout": T, "stderr": T, "exit": N}` — the first
+              entry whose `args` expression matches the call's words
+              (joined by spaces) answers; an entry without `args`
+              answers every call. No entry matches: exit 127
+            type: path
+            value: ANSWERS_FILE
+            required: true
+          into:
+            help: |-
+              The directory the stand-in is written into — the one a
+              case puts first on PATH; its calls are recorded there
+              too
+            type: path
+            value: STAND_IN_DIR
+            required: true
           output:
             help: |-
               text for a person, json for a program
@@ -994,6 +1266,45 @@ commands:
             type: string
             value: TIMEOUT
             default: 30s
+          expect-json:
+            help: |-
+              `JSON_PATH=VALUE`: the answer's body is JSON and the
+              field (every field a wildcard path selects) is this
+              value, compared as `assert --eq` compares; the flag
+              again for another. Empty = not checked
+            type: string
+            value: EXPECT_JSON
+            repeatable: true
+          capture:
+            help: |-
+              `NAME=JSON_PATH`: the field of the answer's JSON body is
+              written as `NAME=value` into --capture-file, for the
+              next step to read; the flag again for another
+            type: string
+            value: CAPTURE
+            repeatable: true
+          capture-file:
+            help: |-
+              The file the captures are written into, one `NAME=value`
+              a line (written anew each call). Needed with --capture
+            type: path
+            value: CAPTURE_FILE
+            default: ''
+          retry-timeout:
+            help: |-
+              Try the check again until it holds or this long has
+              passed — 30s, 2m; a bare number = seconds. Past it the
+              last finding is reported. Empty = checked once
+            type: string
+            value: RETRY_TIMEOUT
+            default: ''
+          retry-sleep:
+            help: |-
+              How long to wait between two tries — 500ms, 2s; used
+              only with --retry-timeout
+            type: string
+            value: RETRY_SLEEP
+            default: 1s
   gen-man:
     about: Write the roff man pages for this CLI to a directory
     about_long: |-
@@ -1254,6 +1565,8 @@ commands:
             - check file
             - check command
             - check value
+            - check output
+            - check stand-in
             - edit testdata
             - write file
             - copy file
@@ -1262,6 +1575,7 @@ commands:
             - delete directory
             - create directory
             - create token
+            - create stand-in
             - show file
             - wait
             - fetch url
@@ -1318,6 +1632,9 @@ commands:
             - contains
             - len
             - exists
+            - count
+            - retry-timeout
+            - retry-sleep
           change testdata:
             about: Apply one recorded change step of a delta to the tree
             parameters:
@@ -1332,6 +1649,8 @@ commands:
             - contains
             - output
             - command-line
+            - retry-timeout
+            - retry-sleep
           check file:
             about: |-
               Check a file: it is there, its size, mode, content or SHA-256
@@ -1344,6 +1663,31 @@ commands:
             - same-as
             - sha256
             - output
+            - retry-timeout
+            - retry-sleep
+          check output:
+            about: |-
+              Check an output against a golden file: the same, or the
+              difference
+            parameters:
+            - file
+            - golden
+            - update
+            - redact
+            - output
+            - retry-timeout
+            - retry-sleep
+          check stand-in:
+            about: |-
+              Check the calls a stand-in recorded: how many, with which words
+            parameters:
+            - program
+            - into
+            - calls
+            - args-contain
+            - output
+            - retry-timeout
+            - retry-sleep
           check testdata:
             about: |-
               Check that a package found exactly the changes made to the tree
@@ -1361,6 +1705,8 @@ commands:
             - matches
             - count
             - output
+            - retry-timeout
+            - retry-sleep
           check value:
             about: |-
               Check a value: equal to, other than, above or below, empty or
@@ -1388,6 +1734,15 @@ commands:
             parameters:
             - directory
             - file-mode
+            - output
+          create stand-in:
+            about: |-
+              Write a stand-in for an external program: it answers from a
+              table and records its calls
+            parameters:
+            - program
+            - answers
+            - into
             - output
           create token:
             about: |-
@@ -1439,6 +1794,11 @@ commands:
             - output-file
             - expect-status
             - timeout
+            - expect-json
+            - capture
+            - capture-file
+            - retry-timeout
+            - retry-sleep
           mark testdata:
             about: Remember the tree's current state under a name
           prvd-sbatch:

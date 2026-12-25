@@ -4,7 +4,7 @@
 .SH NAME
 file \- Check a file: it is there, its size, mode, content or SHA\-256
 .SH SYNOPSIS
-\fBfile\fR <\fB\-\-file\fR> [\fB\-\-exists\fR] [\fB\-\-bytes\fR] [\fB\-\-min\-bytes\fR] [\fB\-\-file\-mode\fR] [\fB\-\-same\-as\fR] [\fB\-\-sha256\fR] [\fB\-\-output\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+\fBfile\fR <\fB\-\-file\fR> [\fB\-\-exists\fR] [\fB\-\-bytes\fR] [\fB\-\-min\-bytes\fR] [\fB\-\-file\-mode\fR] [\fB\-\-same\-as\fR] [\fB\-\-sha256\fR] [\fB\-\-output\fR] [\fB\-\-retry\-timeout\fR] [\fB\-\-retry\-sleep\fR] [\fB\-h\fR|\fB\-\-help\fR] 
 .SH DESCRIPTION
 Check a file: it is there, its size, mode, content or SHA\-256.
 .PP
@@ -54,6 +54,12 @@ text
 .IP \(bu 2
 json
 .RE
+.TP
+\fB\-\-retry\-timeout\fR \fI<RETRY_TIMEOUT>\fR [default: ]
+Try the check again until it holds or this long has passed — 30s, 2m; a bare number = seconds. Past it the last finding is reported. Empty = checked once
+.TP
+\fB\-\-retry\-sleep\fR \fI<RETRY_SLEEP>\fR [default: 1s]
+How long to wait between two tries — 500ms, 2s; used only with \-\-retry\-timeout
 .TP
 \fB\-h\fR, \fB\-\-help\fR
 Print help (see a summary with \*(Aq\-h\*(Aq)

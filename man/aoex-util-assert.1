@@ -4,7 +4,7 @@
 .SH NAME
 assert \- Assert on a field of a JSON document
 .SH SYNOPSIS
-\fBassert\fR <\fB\-\-file\fR> [\fB\-\-path\fR] [\fB\-\-eq\fR] [\fB\-\-ne\fR] [\fB\-\-ge\fR] [\fB\-\-le\fR] [\fB\-\-contains\fR] [\fB\-\-len\fR] [\fB\-\-exists\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+\fBassert\fR <\fB\-\-file\fR> [\fB\-\-path\fR] [\fB\-\-eq\fR] [\fB\-\-ne\fR] [\fB\-\-ge\fR] [\fB\-\-le\fR] [\fB\-\-contains\fR] [\fB\-\-len\fR] [\fB\-\-exists\fR] [\fB\-\-count\fR] [\fB\-\-retry\-timeout\fR] [\fB\-\-retry\-sleep\fR] [\fB\-h\fR|\fB\-\-help\fR] 
 .SH DESCRIPTION
 Assert on a field of a JSON document.
 .PP
@@ -47,6 +47,15 @@ true
 .IP \(bu 2
 false
 .RE
+.TP
+\fB\-\-count\fR \fI<MATCH_COUNT>\fR
+Exactly this many fields must match the path — a path with `*`, `[*]` or a filter `[?(@.state==\*(Aqok\*(Aq)]` selects several; every other comparison must hold for each. Empty = not checked
+.TP
+\fB\-\-retry\-timeout\fR \fI<RETRY_TIMEOUT>\fR [default: ]
+Try the check again until it holds or this long has passed — 30s, 2m; a bare number = seconds. Past it the last finding is reported. Empty = checked once
+.TP
+\fB\-\-retry\-sleep\fR \fI<RETRY_SLEEP>\fR [default: 1s]
+How long to wait between two tries — 500ms, 2s; used only with \-\-retry\-timeout
 .TP
 \fB\-h\fR, \fB\-\-help\fR
 Print help (see a summary with \*(Aq\-h\*(Aq)

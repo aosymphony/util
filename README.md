@@ -86,6 +86,9 @@ These verbs are what they use where a shell line used `echo >`, `cp`, `rm`, `mkd
 | `aoex util copy directory --source A --target B` | copies a tree with modes, times and links as links; B not there = the copy, B a directory = the copy goes into it as B/A | `cp -r A B`, `cp -a A B` |
 | `aoex util delete directory --directory D [--dry-run]` | removes the tree (a file or link given: it); not there is no error; `/`, an empty value and the home directory are refused | `rm -rf D` |
 | `aoex util create token --bytes N [--format hex\|base64\|base64url] [--output-file F]` | N random bytes from the system's source, printed or written to F (mode 0600) | `openssl rand -hex N`, `openssl rand -base64 N` |
+| `aoex util check output --file F --golden G [--update true] [--redact RE=TOKEN…] [--dry-run]` | the output (`-` = the pipe) is the golden file's text, line for line; `[..]` in a golden line = any text, a line `...` = any number of lines; `--redact` replaces what changes from run to run first; `--update true` (or `AO_GOLDEN_UPDATE=1`) writes G where it differs or is missing, a matching G is kept; a difference is shown as a line diff | trycmd / snapbox snapshots, `diff -u expected actual` |
+| `aoex util create stand-in --program NAME --answers F --into DIR` | writes DIR/NAME, a stand-in for an external program that answers from the JSON table F (`[{"args": RE, "stdout": T, "stderr": T, "exit": N}]`, the first matching entry; none: exit 127) and records every call | a script named `ssh` first on PATH, ShellSpec `Mock`, bats stubs |
+| `aoex util check stand-in --program NAME --into DIR [--calls N] [--args-contain T]` | the stand-in was called (exactly N times; with `--args-contain` only the calls whose words contain T) | `grep -c` on a hand-made call log |
 
 Every one prints one line that says what it did (`show file` and `fetch url` print the content); `--output json` gives the same as one JSON object.
 The exit codes are the same for all of them.
@@ -97,8 +100,11 @@ The exit codes are the same for all of them.
 | 2 | the call is wrong: a parameter missing, two that exclude each other, no check named, a command that is no aoex command |
 
 `check command` runs aoex commands only: a scenario stays a list of aoex commands.
-`remove file` and `delete directory` have their own dry run; `write file`, `copy file`, `copy directory`, `create directory`, `create token` and `fetch url` are previewed by the router's `--dry-run`; the checks, `show file` and `wait` are reads and run under a dry run.
-Their scenarios are `file-verbs`, `check-verbs`, `wait-fetch`, `tree-value-token` and `fetch-requests` (`specs/test/cli/wf`).
+Every check — `check text`, `check file`, `check command`, `check output`, `check stand-in`, `assert` and `fetch url` — takes `--retry-timeout S [--retry-sleep S]`: it is tried again (every second unless named) until it holds or the time is up, and then the last finding is reported with the number of tries; what is piped in is read once and is refused with a retry.
+`assert --path` takes a JSONPath subset beside the dotted path: `[*]` and `*` select every element, `[N]` one, `[?(@.state=='ok')]` (also `!=`, `[?(@.note)]`) the elements whose field is the value; every comparison holds for each selected field, and `--count N` wants exactly N of them.
+`fetch url --expect-json PATH=VALUE` checks a field of the answer's JSON body (exit 1 naming it), `--capture NAME=PATH --capture-file F` writes `NAME=value` lines for the next step.
+`remove file`, `delete directory` and `check output --update` have their own dry run; `create stand-in`, `write file`, `copy file`, `copy directory`, `create directory`, `create token` and `fetch url` are previewed by the router's `--dry-run`; the checks, `show file` and `wait` are reads and run under a dry run.
+Their scenarios are `file-verbs`, `check-verbs`, `wait-fetch`, `tree-value-token`, `fetch-requests`, `assert`, `golden`, `retry` and `stand-in` (`specs/test/cli/wf`).
 
 ## Why commands and not a sourced library
 

@@ -1,0 +1,37 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH stand-in 1  "stand-in " 
+.SH NAME
+stand\-in \- Write a stand\-in for an external program: it answers from a table and records its calls
+.SH SYNOPSIS
+\fBstand\-in\fR <\fB\-\-program\fR> <\fB\-\-answers\fR> <\fB\-\-into\fR> [\fB\-\-output\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+Write a stand\-in for an external program: it answers from a table and records its calls.
+.PP
+What a scenario did with a script named `ssh` first on PATH. The stand\-in is written into `\-\-into` (the directory the case puts first on PATH) under the program\*(Aqs name; every call is recorded there and answered by the first entry of the `\-\-answers` table (JSON: `[{"args": RE, "stdout": T, "stderr": T, "exit": N}]`) whose `args` expression matches the call\*(Aqs words, joined by spaces — an entry without `args` answers every call; no entry: exit 127. Written again, a stand\-in starts with no calls. `check stand\-in` counts them. Exit 0 written, 1 it could not be, 2 the call is wrong (a path as the program, a table that is no list of answers).
+.SH OPTIONS
+.TP
+\fB\-\-program\fR \fI<PROGRAM_NAME>\fR
+The program the stand\-in replaces, by its name on PATH (`ssh`, `ipmitool`, `kubectl`)
+.TP
+\fB\-\-answers\fR \fI<ANSWERS_FILE>\fR
+The answer table, JSON: a list of `{"args": RE, "stdout": T, "stderr": T, "exit": N}` — the first entry whose `args` expression matches the call\*(Aqs words (joined by spaces) answers; an entry without `args` answers every call. No entry matches: exit 127
+.TP
+\fB\-\-into\fR \fI<STAND_IN_DIR>\fR
+The directory the stand\-in is written into — the one a case puts first on PATH; its calls are recorded there too
+.TP
+\fB\-\-output\fR \fI<OUTPUT>\fR [default: text]
+text for a person, json for a program
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+text
+.IP \(bu 2
+json
+.RE
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)

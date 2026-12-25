@@ -1,0 +1,67 @@
+# AO workflow — scenario: retry
+#
+# THE WHOLE SCENARIO (doctrine: ao-pkmg wf/pack-verify-unpack.yaml).
+# `--retry-timeout S [--retry-sleep S]` is `wait` for any check — Goss'
+# `--retry-timeout`, bats' `BATS_TEST_RETRIES`, Robot's `Wait Until Keyword
+# Succeeds`. Pinned here: a file written a second after the check starts
+# passes `check file`, `check text`, `assert` and `check output` with a
+# retry (the finding says on which try it held); `check command` is tried
+# again until the command ends as expected; a check that never holds fails
+# after the timeout naming the last finding and the number of tries; the
+# wrong calls (a retry on what is piped in, --retry-sleep alone) are
+# refused. The one-second delay is `aoex util wait` on port 1, where
+# nothing listens (a test contains only aoex commands).
+name: retry
+description: |-
+  Scenario: --retry-timeout on check file, check text, assert, check output and check command — a file written a second later passes, a check that never holds fails after the timeout naming the last finding and the tries, a retry on piped input and --retry-sleep alone are refused
+runner: shell
+variables:
+  SCRATCH: ''     # the late files. Required.
+sandbox:
+  dirs: ['$WORK']
+tier: single
+tasks:
+- name: a-late-file-passes-with-a-retry
+  command: >-
+    { aoex util wait --port 1 --timeout 1s; aoex util write file --file "${SCRATCH}"/late.json --text '{"state":"ready","n":3}'; } > /dev/null 2>&1 &
+    aoex util check command --exit 1 -- aoex util check file --file "${SCRATCH}"/late.json --exists true
+    && aoex util check file --file "${SCRATCH}"/late.json --exists true --retry-timeout 20s --retry-sleep 200ms > "${SCRATCH}"/file.out
+    && aoex util check text --file "${SCRATCH}"/file.out --matches 'held on try [0-9]+, after [0-9.]+s' --count 1
+    && aoex util check text --file "${SCRATCH}"/late.json --contains ready --retry-timeout 5s
+    && aoex util assert --file "${SCRATCH}"/late.json --path state --eq ready --retry-timeout 5s
+    && aoex util check file --file "${SCRATCH}"/late.json --min-bytes 1 --retry-timeout 5s --output json > "${SCRATCH}"/file.json
+    && aoex util assert --file "${SCRATCH}"/file.json --path tries --eq 1
+- name: a-late-change-passes-assert-and-check-output
+  command: >-
+    aoex util write file --file "${SCRATCH}"/state.json --text '{"state":"starting"}'
+    && aoex util write file --file "${SCRATCH}"/golden.txt --text '{"state":"done"}'
+    && { { aoex util wait --port 1 --timeout 1s; aoex util write file --file "${SCRATCH}"/state.json --text '{"state":"done"}'; } > /dev/null 2>&1 & }
+    && aoex util assert --file "${SCRATCH}"/state.json --path state --eq done --retry-timeout 20s --retry-sleep 100ms
+    && aoex util check output --file "${SCRATCH}"/state.json --golden "${SCRATCH}"/golden.txt --retry-timeout 5s
+- name: check-command-is-tried-again
+  command: >-
+    { aoex util wait --port 1 --timeout 1s; aoex util write file --file "${SCRATCH}"/flag --text up; } > /dev/null 2>&1 &
+    aoex util check command --exit 0 --retry-timeout 20s --retry-sleep 200ms -- aoex util check file --file "${SCRATCH}"/flag --exists true
+- name: a-check-that-never-holds-names-the-last-finding
+  command: >-
+    aoex util check command --exit 1 --contains 'expected to be there, but it is not (still so after'
+    -- aoex util check file --file "${SCRATCH}"/never --exists true --retry-timeout 1s --retry-sleep 200ms
+    && aoex util check command --exit 1 --contains 'tries in'
+    -- aoex util assert --file "${SCRATCH}"/late.json --path state --eq gone --retry-timeout 500ms --retry-sleep 100ms
+- name: wrong-calls-are-refused
+  command: >-
+    aoex util check command --exit 2 --contains 'needs --retry-timeout'
+    -- aoex util check file --file "${SCRATCH}"/late.json --exists true --retry-sleep 2s
+    && aoex util check command --exit 2 --contains 'not a span'
+    -- aoex util check file --file "${SCRATCH}"/late.json --exists true --retry-timeout soon
+    && aoex util check command --exit 2 --contains 'read once'
+    -- aoex util check text --file - --contains ready --retry-timeout 1s
+edges:
+- from: a-late-file-passes-with-a-retry
+  to: a-late-change-passes-assert-and-check-output
+- from: a-late-change-passes-assert-and-check-output
+  to: check-command-is-tried-again
+- from: check-command-is-tried-again
+  to: a-check-that-never-holds-names-the-last-finding
+- from: a-check-that-never-holds-names-the-last-finding
+  to: wrong-calls-are-refused

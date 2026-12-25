@@ -4,7 +4,7 @@
 .SH NAME
 command \- Check how an aoex command ends: its exit code, and what it prints
 .SH SYNOPSIS
-\fBcommand\fR [\fB\-\-exit\fR] [\fB\-\-contains\fR] [\fB\-\-output\fR] [\fB\-\-command\-line\fR] [\fB\-h\fR|\fB\-\-help\fR] [\fICOMMAND_WORDS\fR] 
+\fBcommand\fR [\fB\-\-exit\fR] [\fB\-\-contains\fR] [\fB\-\-output\fR] [\fB\-\-command\-line\fR] [\fB\-\-retry\-timeout\fR] [\fB\-\-retry\-sleep\fR] [\fB\-h\fR|\fB\-\-help\fR] [\fICOMMAND_WORDS\fR] 
 .SH DESCRIPTION
 Check how an aoex command ends: its exit code, and what it prints.
 .PP
@@ -32,6 +32,12 @@ json
 .TP
 \fB\-\-command\-line\fR \fI<COMMAND_LINE>\fR [default: ]
 The command to run, as one value: an aoex command (`aoex <family> <command> …`), its words quoted as a shell quotes them; empty = the command follows `\-\-`, word for word (a typed call)
+.TP
+\fB\-\-retry\-timeout\fR \fI<RETRY_TIMEOUT>\fR [default: ]
+Try the check again until it holds or this long has passed — 30s, 2m; a bare number = seconds. Past it the last finding is reported. Empty = checked once
+.TP
+\fB\-\-retry\-sleep\fR \fI<RETRY_SLEEP>\fR [default: 1s]
+How long to wait between two tries — 500ms, 2s; used only with \-\-retry\-timeout
 .TP
 \fB\-h\fR, \fB\-\-help\fR
 Print help (see a summary with \*(Aq\-h\*(Aq)

@@ -27,6 +27,7 @@
 
 #![forbid(unsafe_code)]
 
+mod harness;
 mod ports;
 mod verbs;
 #[cfg(test)]
@@ -547,6 +548,20 @@ enum CreateCmd {
     /// line says where, never the token. Exit 0 made, 1 the file could not
     /// be written, 2 the call is wrong (0 bytes, more than 4096).
     Token(verbs::CreateToken),
+    /// Write a stand-in for an external program: it answers from a table and records its calls.
+    ///
+    /// What a scenario did with a script named `ssh` first on PATH. The
+    /// stand-in is written into `--into` (the directory the case puts first
+    /// on PATH) under the program's name; every call is recorded there and
+    /// answered by the first entry of the `--answers` table (JSON: `[{"args":
+    /// RE, "stdout": T, "stderr": T, "exit": N}]`) whose `args` expression
+    /// matches the call's words, joined by spaces — an entry without `args`
+    /// answers every call; no entry: exit 127. Written again, a stand-in
+    /// starts with no calls. `check stand-in` counts them. Exit 0 written, 1
+    /// it could not be, 2 the call is wrong (a path as the program, a table
+    /// that is no list of answers).
+    #[command(name = "stand-in")]
+    StandIn(harness::CreateStandIn),
 }
 
 #[derive(Subcommand)]
@@ -656,6 +671,29 @@ enum CheckCmd {
     /// "<v>": expected …, found "<v>"` —, 2 the call is wrong (no check
     /// named, a bound or a value compared as a number that is none).
     Value(verbs::CheckValue),
+    /// Check an output against a golden file: the same, or the difference.
+    ///
+    /// What trycmd's and snapbox's snapshots checked. The output (a file,
+    /// or `-` = what is piped in) must be the golden file's text, line for
+    /// line, where `[..]` in a golden line matches any text and a golden
+    /// line `...` any number of lines. `--redact EXPRESSION=TOKEN` replaces
+    /// what changes from run to run (a time, an id, a path) in the output
+    /// first. `--update true` — or `AO_GOLDEN_UPDATE=1` for every check of
+    /// a run — writes the output into the golden file where it differs or
+    /// is not there yet (the bless step; `--dry-run` says what it would
+    /// write). Exit 0 it matches (or was written), 1 it differs — the
+    /// message is a line diff, `-` the golden file, `+` the output —, 2
+    /// the call is wrong.
+    Output(harness::CheckOutput),
+    /// Check the calls a stand-in recorded: how many, with which words.
+    ///
+    /// What ShellSpec's mocks and bats' stubs asserted. `--calls N` wants
+    /// exactly N calls (0 = not called), without it at least one;
+    /// `--args-contain T` counts only the calls whose words contain T.
+    /// Exit 0 the check holds, 1 it does not — the message names the
+    /// expected and the found count —, 2 the call is wrong.
+    #[command(name = "stand-in")]
+    StandIn(harness::CheckStandIn),
 }
 
 #[derive(Subcommand)]
@@ -1359,6 +1397,13 @@ struct AssertArgs {
     #[arg(long, num_args = 0..=1, default_missing_value = "true",
           action = clap::ArgAction::Set)]
     exists: Option<bool>,
+    /// Exactly this many fields must match the path — a path with `*`,
+    /// `[*]` or a filter `[?(@.state=='ok')]` selects several; every other
+    /// comparison must hold for each. Empty = not checked.
+    #[arg(long, value_name = "MATCH_COUNT")]
+    count: Option<usize>,
+    #[command(flatten)]
+    retry: harness::Retry,
 }
 
 /// Walk a dotted path. Returns `None` for a missing field — distinct from a
@@ -1400,31 +1445,184 @@ fn as_text(v: &Value) -> String {
     }
 }
 
-fn run(a: &AssertArgs) -> Result<(), String> {
-    let raw = if a.file == "-" {
-        std::io::read_to_string(std::io::stdin()).map_err(|e| format!("read stdin: {e}"))?
-    } else {
-        std::fs::read_to_string(&a.file).map_err(|e| format!("read {}: {e}", a.file))?
+/// A path with wildcards or filters (`items[*].id`, `items.*.state`,
+/// `items[?(@.state=='ok')].id`, `items[2]`)? A plain dotted path keeps
+/// [`lookup`]'s reading, the literal dotted key included.
+fn is_query(path: &str) -> bool {
+    path.contains('[') || path.split('.').any(|p| p == "*")
+}
+
+/// One step of a query path.
+#[derive(Debug, PartialEq)]
+enum Step {
+    Key(String),
+    Index(usize),
+    All,
+    /// `[?(@.k)]` (op None), `[?(@.k=='v')]`, `[?(@.k!=3)]`
+    Filter(String, Option<(bool, String)>),
+}
+
+/// The steps of a query path, or why it is none.
+fn steps(path: &str) -> Result<Vec<Step>, String> {
+    let bad = |why: &str| format!("--path {path}: {why}");
+    let mut out = Vec::new();
+    let b = path.as_bytes();
+    let mut i = 0;
+    let mut name = String::new();
+    let flush = |name: &mut String, out: &mut Vec<Step>| {
+        if !name.is_empty() {
+            out.push(if name == "*" { Step::All } else if let Ok(n) = name.parse::<usize>() { Step::Index(n) } else { Step::Key(std::mem::take(name)) });
+            name.clear();
+        }
     };
-    let doc: Value = serde_json::from_str(&raw)
-        .map_err(|e| format!("{} is not JSON: {e}", a.file))?;
-    let found = lookup(&doc, &a.path);
+    while i < b.len() {
+        match b[i] {
+            b'.' => {
+                flush(&mut name, &mut out);
+                i += 1;
+            }
+            b'[' => {
+                flush(&mut name, &mut out);
+                let close = path[i..].find(']').map(|k| i + k).ok_or_else(|| bad("a `[` is not closed"))?;
+                // a filter may hold `]` inside quotes: find the `)]` that ends it
+                let (inner, next) = if path[i + 1..].starts_with("?(") {
+                    let end = path[i..].find(")]").map(|k| i + k).ok_or_else(|| bad("a filter `[?(` is not closed by `)]`"))?;
+                    (&path[i + 1..end + 1], end + 2)
+                } else {
+                    (&path[i + 1..close], close + 1)
+                };
+                let inner = inner.trim();
+                if inner == "*" {
+                    out.push(Step::All);
+                } else if let Ok(n) = inner.parse::<usize>() {
+                    out.push(Step::Index(n));
+                } else if let Some(f) = inner.strip_prefix("?(").and_then(|f| f.strip_suffix(')')) {
+                    let f = f.trim();
+                    let f = f.strip_prefix("@.").ok_or_else(|| bad("a filter reads `@.field`"))?;
+                    let (key, cmp) = if let Some((k, v)) = f.split_once("!=") {
+                        (k, Some((false, v)))
+                    } else if let Some((k, v)) = f.split_once("==") {
+                        (k, Some((true, v)))
+                    } else {
+                        (f, None)
+                    };
+                    let unq = |v: &str| {
+                        let v = v.trim();
+                        v.strip_prefix('\'').and_then(|x| x.strip_suffix('\'')).or_else(|| v.strip_prefix('"').and_then(|x| x.strip_suffix('"'))).unwrap_or(v).to_string()
+                    };
+                    out.push(Step::Filter(key.trim().to_string(), cmp.map(|(eq, v)| (eq, unq(v)))));
+                } else if let Some(k) = inner.strip_prefix('\'').and_then(|k| k.strip_suffix('\'')) {
+                    out.push(Step::Key(k.to_string()));
+                } else {
+                    return Err(bad(&format!("`[{inner}]` is no index, `*`, 'key' or filter `?(@.k=='v')`")));
+                }
+                i = next;
+            }
+            c => {
+                name.push(c as char);
+                i += 1;
+            }
+        }
+    }
+    flush(&mut name, &mut out);
+    Ok(out)
+}
+
+/// Every field a path selects: one or none for a plain path, any number for
+/// a query path.
+fn query<'a>(doc: &'a Value, path: &str) -> Result<Vec<&'a Value>, String> {
+    if !is_query(path) {
+        return Ok(lookup(doc, path).into_iter().collect());
+    }
+    let mut cur = vec![doc];
+    for step in steps(path)? {
+        let mut next = Vec::new();
+        for v in cur {
+            match &step {
+                Step::Key(k) => next.extend(v.get(k.as_str())),
+                Step::Index(n) => next.extend(v.get(*n)),
+                Step::All => match v {
+                    Value::Array(a) => next.extend(a.iter()),
+                    Value::Object(o) => next.extend(o.values()),
+                    _ => {}
+                },
+                Step::Filter(k, cmp) => {
+                    let items: Vec<&Value> = match v {
+                        Value::Array(a) => a.iter().collect(),
+                        Value::Object(o) => o.values().collect(),
+                        _ => vec![],
+                    };
+                    next.extend(items.into_iter().filter(|it| match (lookup(it, k), cmp) {
+                        (None, _) => false,
+                        (Some(_), None) => true,
+                        (Some(f), Some((eq, want))) => (as_text(f) == *want) == *eq,
+                    }));
+                }
+            }
+        }
+        cur = next;
+    }
+    Ok(cur)
+}
+
+fn run(a: &AssertArgs) -> Result<(), verbs::Fail> {
+    let wrong = |m: String| verbs::Fail { code: 2, message: m, json: None };
+    let fails = |m: String| verbs::Fail { code: 1, message: m, json: Some(serde_json::json!({})) };
+    if a.file == "-" && a.retry.given() {
+        return Err(wrong("--retry-timeout needs a file: what is piped in is read once".into()));
+    }
+    // the path is read once, before any try: a wrong one is a wrong call
+    if is_query(&a.path) {
+        steps(&a.path).map_err(wrong)?;
+    }
+    let once = || -> Result<verbs::Done, verbs::Fail> {
+        let raw = if a.file == "-" {
+            std::io::read_to_string(std::io::stdin()).map_err(|e| fails(format!("read stdin: {e}")))?
+        } else {
+            std::fs::read_to_string(&a.file).map_err(|e| fails(format!("read {}: {e}", a.file)))?
+        };
+        let doc: Value = serde_json::from_str(&raw).map_err(|e| fails(format!("{} is not JSON: {e}", a.file)))?;
+        check(a, &doc).map_err(fails)?;
+        Ok(verbs::Done { line: String::new(), json: serde_json::json!({}) })
+    };
+    harness::retry(&a.retry, once).map(|_| ())
+}
+
+/// The comparisons of `assert` on a document read.
+fn check(a: &AssertArgs, doc: &Value) -> Result<(), String> {
+    let found = query(doc, &a.path)?;
     let where_ = if a.path.is_empty() { "<document>" } else { &a.path };
 
+    if let Some(want) = a.count {
+        if found.len() != want {
+            return Err(format!("{where_}: expected {want} field(s), found {}", found.len()));
+        }
+    }
     if let Some(want) = a.exists {
-        let is = found.is_some();
+        let is = !found.is_empty();
         return if is == want {
             Ok(())
         } else if want {
             Err(format!("{where_}: expected to exist, but it is absent"))
         } else {
-            Err(format!("{where_}: expected to be absent, but it is {}", as_text(found.unwrap())))
+            Err(format!("{where_}: expected to be absent, but it is {}", as_text(found[0])))
         };
     }
+    let compared = a.eq.is_some() || a.ne.is_some() || a.ge.is_some() || a.le.is_some() || a.contains.is_some() || a.len.is_some();
+    if found.is_empty() {
+        return if a.count.is_some() && !compared { Ok(()) } else { Err(format!("{where_}: no such field")) };
+    }
+    let many = found.len() > 1 || is_query(&a.path);
+    for (i, v) in found.iter().enumerate() {
+        let at = if many { format!("{where_} (match {i})") } else { where_.to_string() };
+        compare(a, v, &at)?;
+    }
+    Ok(())
+}
 
-    let v = found.ok_or_else(|| format!("{where_}: no such field"))?;
+/// The comparisons on one field.
+fn compare(a: &AssertArgs, v: &Value, where_: &str) -> Result<(), String> {
     let got = as_text(v);
-
     if let Some(want) = &a.eq {
         if &got != want {
             return Err(format!("{where_}: expected `{want}`, found `{got}`"));
@@ -1526,7 +1724,7 @@ const READS: &[&str] = &["assert", "acquire port", "wait"];
 /// numbers and switches are typed): the file, check, wait and fetch verbs.
 /// Not `assert` (an empty value IS its comparison: `--ne ""`) and not the
 /// test data verbs (they read an empty value themselves).
-const SWEPT: &[&str] = &["write", "copy", "remove", "delete", "create", "show", "wait", "fetch", "check text", "check file", "check command"];
+const SWEPT: &[&str] = &["write", "copy", "remove", "delete", "create", "show", "wait", "fetch", "check text", "check file", "check command", "check output", "check stand-in"];
 
 /// Is the call (in the parser's order) one of [`SWEPT`]?
 fn swept(argv: &[std::ffi::OsString]) -> bool {
@@ -1555,9 +1753,35 @@ fn renamed(mut argv: Vec<std::ffi::OsString>) -> Vec<std::ffi::OsString> {
     argv
 }
 
+/// The hidden call of a stand-in, read by hand: `--program P --into D -- WORDS…`.
+fn answer_stand_in_call(args: &[String]) -> i32 {
+    let (mut program, mut into, mut i) = (String::new(), String::new(), 0);
+    while i < args.len() {
+        match args[i].as_str() {
+            "--program" if i + 1 < args.len() => { program = args[i + 1].clone(); i += 2; }
+            "--into" if i + 1 < args.len() => { into = args[i + 1].clone(); i += 2; }
+            "--" => { i += 1; break; }
+            other => { eprintln!("answer-stand-in: unexpected `{other}`"); return 2; }
+        }
+    }
+    if program.is_empty() || into.is_empty() {
+        eprintln!("answer-stand-in: --program and --into are needed");
+        return 2;
+    }
+    harness::answer_stand_in(&harness::AnswerStandIn { program, into, args: args[i..].to_vec() })
+}
+
 fn main() {
     // the release this binary was built from: `--version`, `info`, the GUI
     command_spec::release_main!();
+    // A STAND-IN'S CALL (`create stand-in` writes the script that makes it):
+    // its words are the replaced program's, never parsed as this CLI's —
+    // `answer-stand-in --program P --into D -- WORDS…`, no command of the
+    // surface (no man page, no card)
+    let raw: Vec<String> = std::env::args().skip(1).collect();
+    if raw.first().map(String::as_str) == Some("answer-stand-in") {
+        std::process::exit(answer_stand_in_call(&raw[1..]));
+    }
     // NOT `parse_nested_help`: that sweep drops `--flag ""` as "not given"
     // (the card-default rule), and for `assert` an empty string IS the
     // comparison — `--ne ""` says "not empty" (the classify and the
@@ -1635,6 +1859,9 @@ fn main() {
         Cmd::Show(ShowCmd::File(a)) => std::process::exit(verbs::show_file(a)),
         Cmd::Check(CheckCmd::Text(a)) => std::process::exit(verbs::finish("check text", a.output, verbs::check_text(a))),
         Cmd::Check(CheckCmd::File(a)) => std::process::exit(verbs::finish("check file", a.output, verbs::check_file(a))),
+        Cmd::Check(CheckCmd::Output(a)) => std::process::exit(verbs::finish("check output", a.output, harness::check_output(a))),
+        Cmd::Check(CheckCmd::StandIn(a)) => std::process::exit(verbs::finish("check stand-in", a.output, harness::check_stand_in(a))),
+        Cmd::Create(CreateCmd::StandIn(a)) => std::process::exit(verbs::finish("create stand-in", a.output, harness::create_stand_in(a))),
         Cmd::Check(CheckCmd::Value(a)) => std::process::exit(verbs::finish("check value", a.output, verbs::check_value(a))),
         Cmd::Copy(CopyCmd::Directory(a)) => std::process::exit(verbs::finish("copy directory", a.output, verbs::copy_directory(a))),
         Cmd::Delete(DeleteCmd::Directory(a)) => std::process::exit(verbs::finish("delete directory", a.output, verbs::delete_directory(a))),
@@ -1650,7 +1877,7 @@ fn main() {
     let named = [
         args.eq.is_some(), args.ne.is_some(), args.ge.is_some(),
         args.le.is_some(), args.contains.is_some(), args.len.is_some(),
-        args.exists.is_some(),
+        args.exists.is_some(), args.count.is_some(),
     ]
     .iter()
     .filter(|x| **x)
@@ -1658,14 +1885,18 @@ fn main() {
     if named == 0 {
         eprintln!(
             "assert: no comparison given — name one of \
-             --eq/--ne/--ge/--le/--contains/--len/--exists, \
+             --eq/--ne/--ge/--le/--contains/--len/--exists/--count, \
              or the check would pass without asserting anything"
         );
         std::process::exit(2);
     }
     if let Err(e) = run(args) {
-        eprintln!("assert failed: {e}");
-        std::process::exit(1);
+        if e.code == 2 {
+            eprintln!("assert: {}", e.message);
+        } else {
+            eprintln!("assert failed: {}", e.message);
+        }
+        std::process::exit(e.code);
     }
 }
 
@@ -1711,6 +1942,7 @@ mod tests {
         AssertArgs {
             file: String::new(), path: path.into(), eq: None, ne: None,
             ge: None, le: None, contains: None, len: None, exists: None,
+            count: None, retry: harness::Retry::default(),
         }
     }
 
