@@ -59,7 +59,7 @@ ships one binary, `aoex-<family>`). One form lives here:
   and exit as the ao-prvd-* scripts did (their text is compiled into
   aoex-util and run by /bin/sh). A setting that selects an external
   program takes a COMMAND LINE, so it names the stand-in as a command:
-  `PKGM_SBATCH_BIN='aoex util prvd-sbatch'` (ctnr's `--workload slurm`),
+  `PKGM_SBATCH_BIN='aoex util prvd-sbatch'` (pkct's `--workload slurm`),
   `AOEX_SNAP_BIN='aoex util prvd-snap'` (frze's snapshot mechanism). util
   ships no shell commands (no `bin/`).
 
