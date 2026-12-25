@@ -1,6 +1,6 @@
 # AO workflow — scenario: golden
 #
-# THE WHOLE SCENARIO (doctrine: ao-pkmg wf/pack-verify-unpack.yaml).
+# THE WHOLE SCENARIO (doctrine: ao-pkgm wf/pack-verify-unpack.yaml).
 # `aoex util check output` is the snapshot check trycmd and snapbox give a
 # Rust CLI's tests: an output against a golden file. Pinned here: no golden
 # file yet fails and names the bless step; `--update true --dry-run` writes

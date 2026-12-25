@@ -1,6 +1,6 @@
 # AO workflow — scenario: retry
 #
-# THE WHOLE SCENARIO (doctrine: ao-pkmg wf/pack-verify-unpack.yaml).
+# THE WHOLE SCENARIO (doctrine: ao-pkgm wf/pack-verify-unpack.yaml).
 # `--retry-timeout S [--retry-sleep S]` is `wait` for any check — Goss'
 # `--retry-timeout`, bats' `BATS_TEST_RETRIES`, Robot's `Wait Until Keyword
 # Succeeds`. Pinned here: a file written a second after the check starts

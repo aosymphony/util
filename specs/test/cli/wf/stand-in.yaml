@@ -1,6 +1,6 @@
 # AO workflow — scenario: stand-in
 #
-# THE WHOLE SCENARIO (doctrine: ao-pkmg wf/pack-verify-unpack.yaml).
+# THE WHOLE SCENARIO (doctrine: ao-pkgm wf/pack-verify-unpack.yaml).
 # `aoex util create stand-in` and `check stand-in` are ShellSpec's mocks and
 # bats' stubs as aoex commands: a stand-in for an external program (here
 # `ipmitool`, a BMC's client) first on the case's PATH, answering from a
