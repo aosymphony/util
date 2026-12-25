@@ -203,6 +203,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | integration | `eamp:areas` (areas) | exit | the areas listed with their states, one area shown in full, the JSON forms, an area that is not built saying what is missing, an unknown area refused, the area as a positional refused. |
 | `assert` | integration | `eamp:eam-events` (eam-events) | exit | eamp list events + add subscription + list subscriptions + remove subscription — seven events (six raised, one declared), alice subscribed to work.order.closed and the role planner to work.*, the route eams-subscription… |
 | `assert` | integration | `eamp:setup` (setup) | exit | the profiles listed, a site shown, applied, shown again and taken to a larger profile |
+| `assert` | integration | `emit:dry-run-record-drivers` (dry-run-record-drivers) | exit | the record drivers' dry runs — calls planned per product, none sent |
 | `assert` | integration | `emit:dry-run` (dry-run) | exit | --dry-run for live-target (calls planned, none sent), asset-graph, pkgm-archive, the restore path and the package fan-out — structured, nothing written. |
 | `assert` | integration | `emit:list` (list) | exit | the emit target registry lists pairs, with at least one fully wired vendor. |
 | `assert` | integration | `emit:package-policy` (package-policy) | exit | emit package under a satisfiable policy — digits enforced, policy echoed, rule-0 verify implied. |
