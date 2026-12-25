@@ -59,9 +59,9 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `acquire port` | cli | `moni:agent` (agent) | asserted | The optional agent against a stand-in host: `ssh` first on PATH is the stand-in of fixtures/agent (it runs the host's side here, with stand-ins of sudo, getent, useradd, userdel, chown, runuser, curl and a systemctl tha… |
 | `acquire port` | cli | `obsv:ingest-wec-standin` (ingest-wec-standin) | asserted | Scenario (stand-in Windows forwarder): ingest serve --wec-listen answers a source-initiated subscription (Enumerate) with its subscriptions and the issuer thumbprint, prints the Group Policy value, takes the event batch… |
 | `acquire port` | cli | `obsv:relay` (relay) | asserted | Scenario (stand-ins on loopback): relay serve spools what the zone sends while the upstream intake is down (ship logs and a poll system --to the relay), forwards it once when the upstream is up, shows its counters (show… |
-| `acquire port` | cli | `pkmg:chain-smb-store` (chain-smb-store) | asserted | a chain on an unmounted SMB share (smb://, userspace client, no mount) — chain verify/init over SMB, a full and a delta pack published into it, unpack and pkcm verify reading it, the share's directory the same chain at… |
-| `acquire port` | cli | `pkmg:dispatch-serve` (dispatch-serve) | asserted | aoex pkmg dispatch serve — four wlen nodes with eight slots each drain 240 items over redb:HOST:PORT at once, every item exactly once |
-| `acquire port` | cli | `pkmg:source-serve` (source-serve) | asserted | aoex pkmg source-serve of a directory — listed and read over HTTP, nothing outside the tree and no write |
+| `acquire port` | cli | `pkgm:chain-smb-store` (chain-smb-store) | asserted | a chain on an unmounted SMB share (smb://, userspace client, no mount) — chain verify/init over SMB, a full and a delta pack published into it, unpack and pkcm verify reading it, the share's directory the same chain at… |
+| `acquire port` | cli | `pkgm:dispatch-serve` (dispatch-serve) | asserted | aoex pkgm dispatch serve — four wlen nodes with eight slots each drain 240 items over redb:HOST:PORT at once, every item exactly once |
+| `acquire port` | cli | `pkgm:source-serve` (source-serve) | asserted | aoex pkgm source-serve of a directory — listed and read over HTTP, nothing outside the tree and no write |
 | `acquire port` | cli | `wfen:health-contract` (health-contract) | asserted | the workflow daemon's health contract — live, ready and the full answer in application/health+json, and readiness failing with 503 and the reason when a queue cannot be read |
 | `acquire port` | cli | `wlen:scheduler-stress` (scheduler-stress) | asserted | aoex wlen serve under eight parallel submissions and twenty cluster queue readers — 300 items, each executed once |
 | `acquire port` | cli | `wlen:worklist-redb-serve` (worklist-redb-serve) | asserted | the served redb worklist — seed over RPC, drain through redb:HOST:PORT, late worker no-op, ledger drained. |
@@ -90,16 +90,16 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `acquire port` | integration | `moni:agent` (agent) | asserted | The optional agent against a stand-in host: `ssh` first on PATH is the stand-in of fixtures/agent (it runs the host's side here, with stand-ins of sudo, getent, useradd, userdel, chown, runuser, curl and a systemctl tha… |
 | `acquire port` | integration | `obsv:ingest-wec-standin` (ingest-wec-standin) | asserted | Scenario (stand-in Windows forwarder): ingest serve --wec-listen answers a source-initiated subscription (Enumerate) with its subscriptions and the issuer thumbprint, prints the Group Policy value, takes the event batch… |
 | `acquire port` | integration | `obsv:relay` (relay) | asserted | Scenario (stand-ins on loopback): relay serve spools what the zone sends while the upstream intake is down (ship logs and a poll system --to the relay), forwards it once when the upstream is up, shows its counters (show… |
-| `acquire port` | integration | `pkmg:chain-smb-store` (chain-smb-store) | asserted | a chain on an unmounted SMB share (smb://, userspace client, no mount) — chain verify/init over SMB, a full and a delta pack published into it, unpack and pkcm verify reading it, the share's directory the same chain at… |
-| `acquire port` | integration | `pkmg:dispatch-serve` (dispatch-serve) | asserted | aoex pkmg dispatch serve — four wlen nodes with eight slots each drain 240 items over redb:HOST:PORT at once, every item exactly once |
-| `acquire port` | integration | `pkmg:source-serve` (source-serve) | asserted | aoex pkmg source-serve of a directory — listed and read over HTTP, nothing outside the tree and no write |
+| `acquire port` | integration | `pkgm:chain-smb-store` (chain-smb-store) | asserted | a chain on an unmounted SMB share (smb://, userspace client, no mount) — chain verify/init over SMB, a full and a delta pack published into it, unpack and pkcm verify reading it, the share's directory the same chain at… |
+| `acquire port` | integration | `pkgm:dispatch-serve` (dispatch-serve) | asserted | aoex pkgm dispatch serve — four wlen nodes with eight slots each drain 240 items over redb:HOST:PORT at once, every item exactly once |
+| `acquire port` | integration | `pkgm:source-serve` (source-serve) | asserted | aoex pkgm source-serve of a directory — listed and read over HTTP, nothing outside the tree and no write |
 | `acquire port` | integration | `wfen:health-contract` (health-contract) | asserted | the workflow daemon's health contract — live, ready and the full answer in application/health+json, and readiness failing with 503 and the reason when a queue cannot be read |
 | `acquire port` | integration | `wlen:health-contract` (health-contract) | exit | the worklist coordinator's health contract — live, ready (the items read over the coordinator's own protocol) and the full answer in application/health+json |
 | `acquire port` | integration | `wlen:scheduler-stress` (scheduler-stress) | asserted | aoex wlen serve under eight parallel submissions and twenty cluster queue readers — 300 items, each executed once |
 | `acquire port` | integration | `wlen:worklist-redb-serve` (worklist-redb-serve) | asserted | the served redb worklist — seed over RPC, drain through redb:HOST:PORT, late worker no-op, ledger drained. |
 | `acquire port` | stress | `hlth:serve-concurrent` (serve-concurrent) | asserted | hlth serve under load — 400 parallel GETs across the five answers while passes run every second all answer with a status word |
 | `acquire port` | stress | `iclm:rollout-parallel` (rollout-parallel) | asserted | the rollout card patches four hosts (three over ssh to a private sshd, one local) in parallel under a limit of 2, placed by wlen |
-| `acquire port` | stress | `pkmg:dispatch-serve` (dispatch-serve) | asserted | aoex pkmg dispatch serve — four wlen nodes with eight slots each drain 240 items over redb:HOST:PORT at once, every item exactly once |
+| `acquire port` | stress | `pkgm:dispatch-serve` (dispatch-serve) | asserted | aoex pkgm dispatch serve — four wlen nodes with eight slots each drain 240 items over redb:HOST:PORT at once, every item exactly once |
 | `acquire port` | stress | `wlen:scheduler-stress` (scheduler-stress) | asserted | aoex wlen serve under eight parallel submissions and twenty cluster queue readers — 300 items, each executed once |
 | `acquire port` | failure | `moni:run-probe` (run-probe) | asserted | The ephemeral run against a stand-in host: `ssh` first on PATH is the stand-in of fixtures/probe (it runs the host's side here, with stand-ins of sudo, chown, getent, systemd-run, systemctl, and opens the reverse forwar… |
 | `acquire port` | failure | `moni:agent` (agent) | asserted | The optional agent against a stand-in host: `ssh` first on PATH is the stand-in of fixtures/agent (it runs the host's side here, with stand-ins of sudo, getent, useradd, userdel, chown, runuser, curl and a systemctl tha… |
@@ -122,7 +122,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `acquire port` | cli, integration | `obsv:poll-argo-workflows-live` | live-unverified | Scenario (live): poll system --spec wf/argo-workflows against a REAL Argo Workflows 3.6.2 — a run Succeeded, one Failed and one Running counted from the Argo Server's REST API |
 | `acquire port` | cli, integration | `obsv:poll-objstor-minio-live` | live-unverified | Scenario (live): poll system --kind objstor-minio against MinIO (its own source release, on the loopback) — up, quorum, capacity, nodes and drives |
 | `assert` | cli | `assert` | asserted | the fleet's JSON assertion tool pins its own contract — paths, comparisons, stdin, and the failure shape. |
-| `assert` | cli | `chain-check` | exit | testdata chain packs the fixture tree as a chain (pkmg reports its full package) |
+| `assert` | cli | `chain-check` | exit | testdata chain packs the fixture tree as a chain (pkgm reports its full package) |
 | `assert` | cli | `check-verbs` | exit | aoex util check text, check file and check command — every check holds on a matching fixture (exit 0), fails naming what was expected and what was found (exit 1), and is refused when the call names no check or no aoex c… |
 | `assert` | cli | `fetch-requests` | exit | aoex util fetch url against an echoing stand-in — the method, headers (typed and from a file), the body (typed, from a file, form fields), the encoded query, basic authentication, the headers file, what --print prints,… |
 | `assert` | cli | `file-verbs` | exit | aoex util write file, copy file, create directory, show file and remove file — each effect read back (content, size, mode, presence), the one-line result and the JSON form, and each refusal with its exit code (2 the cal… |
@@ -136,7 +136,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | unit | `ao-util-cli` `dotted_path_walks_objects_and_array_indices` | test | dotted path walks objects and array indices |
 | `assert` | unit | `ao-util-cli` `scalars_render_as_a_caller_would_type_them` | test | scalars render as a caller would type them |
 | `assert` | unit | `ao-util-cli` `exists_distinguishes_absent_from_present_and_null` | test | exists distinguishes absent from present and null |
-| `assert` | integration | `chain-check` | exit | testdata chain packs the fixture tree as a chain (pkmg reports its full package) |
+| `assert` | integration | `chain-check` | exit | testdata chain packs the fixture tree as a chain (pkgm reports its full package) |
 | `assert` | integration | `fetch-requests` | exit | aoex util fetch url against an echoing stand-in — the method, headers (typed and from a file), the body (typed, from a file, form fields), the encoded query, basic authentication, the headers file, what --print prints,… |
 | `assert` | integration | `wait-fetch` | exit | aoex util wait and fetch url against a stand-in web server — wait ends when the file, the port or the URL is there and fails at its timeout saying what it waited for |
 | `assert` | integration | `acse:pricing-and-quotes` (pricing-and-quotes) | exit | the price list, the offer example to the euro, 24x7 after the discounts, partner, MSP, migration and appliance, a changed and a refused price, credits, the price document, the course AOS210 with its lab and the sales ex… |
@@ -146,7 +146,12 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | integration | `asim:asset-disposal` (asset-disposal) | exit | an asset leaves only with the proof that its data is gone and a second person's consent. |
 | `assert` | integration | `asim:asset-end-of-life` (asset-end-of-life) | exit | end-of-life data from a file the customer names, held against what hosts run. |
 | `assert` | integration | `asim:asset-rules` (asset-rules) | exit | the estate's own rules say which assets are one. |
+| `assert` | integration | `asim:asset-scan` (asset-scan) | exit | print asset labels with a QR or a bar code, record the scans of them, and audit the register with the scans counted. |
+| `assert` | integration | `asim:eol-report` (eol-report) | exit | end-of-life data refreshed from endoflife.date's API, held against what hosts run. |
 | `assert` | integration | `asim:physical-warranties` (physical-warranties) | exit | warranties and service contracts over physical assets (aspm) by reference — cover, refusal, by asset, expiring soon, the warranty check. |
+| `assert` | integration | `asim:procure-to-deploy` (procure-to-deploy) | exit | order, approval by another person, receipt into stock, check-out to a person and back, consumables, audit. |
+| `assert` | integration | `asim:rest-assets` (rest-assets) | exit | the asset register over REST — contract, cost and disposal started through the API, four eyes kept, the refusals as HTTP statuses. |
+| `assert` | integration | `asim:tenants-separate` (tenants-separate) | exit | a contract and an asset for each of two organisations and each organisation's lists read back, then with the separation off. |
 | `assert` | integration | `aspm:asset-lifecycle` (asset-lifecycle) | exit | one asset through its whole life — every event, the state it derives, the value it carries, and every refusal a wrong order of events meets. |
 | `assert` | integration | `aspm:criticality` (criticality) | exit | the criticality of an asset set with its reason — the event, the unchanged rating, the refusals, the list filter, and the one call and the file a neighbour reads it from. |
 | `assert` | integration | `aspm:own-register` (own-register) | exit | aspm's own register file — list assets and show asset beside list and show, a foreign file refused, and migrate assets (dry run, take-in, conflict). |
@@ -164,9 +169,12 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | integration | `asum:migrate-asim` (migrate-asim) | exit | the asim store migrated — ids kept, class and facets from the old kind, the relationship, idempotence, the source untouched. |
 | `assert` | integration | `asum:migrate-aspm` (migrate-aspm) | exit | the aspm register migrated — dry run, real run, a second run that writes nothing, the source untouched |
 | `assert` | integration | `asum:register-ingest` (register-ingest) | exit | discovery output ingested all or nothing, then read back by id prefix, by facet and as statistics. |
+| `assert` | integration | `asum:register-reconcile` (register-reconcile) | exit | identification rules defined, listed and deleted |
+| `assert` | integration | `asum:tenants-separate` (tenants-separate) | exit | an asset ingested for each of two organisations and each register read back, then with the separation off. |
 | `assert` | integration | `cert:make-pki` (make-pki) | exit | aoex cert create key, certificate and csr make a CA, a server and a client certificate and an ssh key |
 | `assert` | integration | `crwl:bounded-crawl` (bounded-crawl) | exit | pack's crawl spilling 1 000-row runs writes the same files-meta and rows as one held run |
 | `assert` | integration | `ctpl:health-contract` (health-contract) | exit | the control plane's health contract — live and ready in application/health+json running the server's own readiness checks, /health by content negotiation, readiness failing with 503 and the reason when the dispatcher is… |
+| `assert` | integration | `disc:agent-report` (agent-report) | exit | aoex disc import agent-report, list agents and watch agent-reports on recorded signed reports of the Windows endpoint agent — accepted into the agents' register and the ONE store, a replay refused, every forged or forei… |
 | `assert` | integration | `disc:asset-lifecycle` (asset-lifecycle) | exit | asset register CRUD — idempotent apply, sorted/filtered list, path-separator identifiers, structured 404/422. |
 | `assert` | integration | `disc:asset-prune` (asset-prune) | exit | discovered-asset lifecycle — a complete run that loses an asset makes it gone (out of moni's export), then retired (hidden from list), then pruned |
 | `assert` | integration | `disc:bmc-redfish` (bmc-redfish) | exit | aoex disc discover bmc redfish against DMTF's public-rackmount1 mockup on the loopback — one server asset with its rack, unit and power, every fact with its source |
@@ -195,14 +203,14 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | integration | `eamp:areas` (areas) | exit | the areas listed with their states, one area shown in full, the JSON forms, an area that is not built saying what is missing, an unknown area refused, the area as a positional refused. |
 | `assert` | integration | `eamp:eam-events` (eam-events) | exit | eamp list events + add subscription + list subscriptions + remove subscription — seven events (six raised, one declared), alice subscribed to work.order.closed and the role planner to work.*, the route eams-subscription… |
 | `assert` | integration | `eamp:setup` (setup) | exit | the profiles listed, a site shown, applied, shown again and taken to a larger profile |
-| `assert` | integration | `emit:dry-run` (dry-run) | exit | --dry-run for live-target (calls planned, none sent), asset-graph, pkmg-archive, the restore path and the package fan-out — structured, nothing written. |
+| `assert` | integration | `emit:dry-run` (dry-run) | exit | --dry-run for live-target (calls planned, none sent), asset-graph, pkgm-archive, the restore path and the package fan-out — structured, nothing written. |
 | `assert` | integration | `emit:list` (list) | exit | the emit target registry lists pairs, with at least one fully wired vendor. |
 | `assert` | integration | `emit:package-policy` (package-policy) | exit | emit package under a satisfiable policy — digits enforced, policy echoed, rule-0 verify implied. |
 | `assert` | integration | `emit:package` (package) | exit | emit package --copy-target --verify — byte-identical replica that restores alone. |
 | `assert` | integration | `emit:resume-rate` (resume-rate) | exit | resume an interrupted live-target write and an interrupted package fan-out from their per-target journals |
 | `assert` | integration | `emit:write-asset-graph` (write-asset-graph) | exit | asset-graph writer — sandboxed store, report echo, latest link, cat_required. |
 | `assert` | integration | `emit:write-sqlserver` (write-sqlserver) | exit | aoex emit write --target sqlserver: over a stand-in sqlcmd — the dry run names the RESTORE command and calls nothing, a full backup is restored with its files moved and the recovery asked for, the password only in sqlcm… |
-| `assert` | integration | `emit:write-stream` (write-stream) | exit | pkmg unpack → stream → emit write --target fs:<dir> |
+| `assert` | integration | `emit:write-stream` (write-stream) | exit | pkgm unpack → stream → emit write --target fs:<dir> |
 | `assert` | integration | `extr:extract-stor` (extract-stor-dell-centera, extract-stor-dell-powerscale, extract-stor-fujitsu-eternus, … (9 cases)) | exit | aoex extr stor <vendor>/<product> reads the mounted snapshot (a local stand-in tree) of each wired storage array and packages its files |
 | `assert` | integration | `iclm:asset-register` (asset-register) | exit | bind a host the asset register holds and one it does not, under each value of the setting iclm.assets.check. |
 | `assert` | integration | `iclm:cards-under-the-engine` (cards-under-the-engine) | exit | the cards content, binding, errata, patch and access run as commands under the workflow engine and leave the same store as the compiled commands |
@@ -217,11 +225,14 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | integration | `iclm:rollout-parallel` (rollout-parallel) | exit | the rollout card patches four hosts (three over ssh to a private sshd, one local) in parallel under a limit of 2, placed by wlen |
 | `assert` | integration | `iclm:windows-and-applications` (windows-and-applications) | exit | a stand-in Windows host inventoried over WinRM, judged against advisories with a KB number and an application version, patched by a runner, compliant after it and rolled back. |
 | `assert` | integration | `icsf:release-deployment` (release-deployment) | exit | a release with its change built, validated and released |
+| `assert` | integration | `icsf:tenants-separate` (tenants-separate) | exit | an incident, an article and a rule for each of two organisations, each organisation's lists, search and history read back, then with the separation off. |
 | `assert` | integration | `icsm:ai-governance` (ai-governance) | exit | AI systems from the proposal over assessment and approval to monitored use and retirement — the risk classes and their refusals, the review day, and a change that needs a new assessment. |
+| `assert` | integration | `icsm:experience-device` (experience-device) | exit | the endpoint agents' reports scored as device experience — imported as answers once (dry run first, a device group, a report of another form left out), the agreement judged by them, the devices and applications listed,… |
 | `assert` | integration | `icsm:experience` (experience) | exit | experience agreements, answers recorded and imported once, the standing beside the service levels — met while the users are not content — and the measures. |
 | `assert` | integration | `icsm:product-portfolio` (product-portfolio) | exit | products linked to services, CIs and a portfolio — the stage rules and the refusals, the way from a failing CI back to the product, what needs attention, and retirement. |
 | `assert` | integration | `icsm:serve-api` (serve-api) | exit | the family's REST API — health, commands, OpenAPI document |
 | `assert` | integration | `icsm:service-catalogue` (service-catalogue) | exit | define service (owner, stage, icsf's levels and CIs as references), the refusals, list, show, lifecycle moves and retire. |
+| `assert` | integration | `icsm:tenants-separate` (tenants-separate) | exit | a service of the same name for each of two organisations and each catalogue read back, then with the separation off. |
 | `assert` | integration | `mftr:audit-chain` (audit-chain) | exit | partner ops append to the audit log |
 | `assert` | integration | `mftr:connect-direct-standin` (connect-direct-standin) | exit | transfer send/recv connect-direct through a stand-in of IBM's direct CLI (public docs) — Process submitted, CTRC statistics checked, round trip byte-identical |
 | `assert` | integration | `mftr:ftps-roundtrip` (ftps-roundtrip) | exit | transfer send/list/recv ftps against aoex mftr serve --protocol ftps (explicit TLS, PROT P, partner token) — byte-identical round trip, recv --resume continues a kept .part, duplicate / wrong token / password value refu… |
@@ -269,6 +280,8 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | integration | `obsv:collect-host-perf` (collect-host-perf) | exit | deploy collector writes the collect timer and shipper units |
 | `assert` | integration | `obsv:dashboard-lifecycle` (dashboard-lifecycle) | exit | validate, apply, list, get, perses export/import round-trip and delete of a Dashboard manifest over a sandboxed KV. |
 | `assert` | integration | `obsv:dashboards-sync` (dashboards-sync) | exit | sync dashboards writes Grafana's folders AO and AO best practice (units, thresholds, drill-down, alert rules) and Perses' project into provisioning directories, idempotently |
+| `assert` | integration | `obsv:db-statements-recorded` (db-statements-recorded) | exit | list statements and explain statement for SQL Server (Query Store) and Oracle (V$SQLAREA, DBMS_XPLAN.DISPLAY_CURSOR) from recorded answers |
+| `assert` | integration | `obsv:forward-otlp` (forward-otlp) | exit | Scenario (a stand-in for GreptimeDB, a second and third obsv as the other backend |
 | `assert` | integration | `obsv:grafana-roundtrip` (grafana-roundtrip) | exit | Grafana import/export over real JSON fixtures — schema tolerance, warnings, label/tag mapping, full roundtrip, structured 404. |
 | `assert` | integration | `obsv:ingest-scrape` (ingest-scrape) | exit | ingest serve --scrape pulls a Prometheus exposition into the store on its interval (job, instance, up 1) |
 | `assert` | integration | `obsv:ingest-stress` (ingest-stress) | exit | aoex obsv ingest serve under 32 parallel writers (16000 points), 8 readers and 8 malformed posts — every batch 204, every malformed body 400, no point lost or doubled, the listener healthy afterwards. |
@@ -308,25 +321,25 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | integration | `pkcm:synthesize-criteria` (synthesize-criteria) | exit | report --synthesize-when due with --synthetic-max-restore-packages and --synthetic-max-anchor-age (met / not met / malformed) |
 | `assert` | integration | `pkcm:tsa-seal` (tsa-seal) | exit | a local RFC 3161 TSA in podman |
 | `assert` | integration | `pkcm:verify-against` (verify-against) | exit | pack + delta with one copy |
-| `assert` | integration | `pkcm:verify-nothing` (verify-nothing) | exit | pkcm verify and pkmg verify --metadata-only over a missing source, an empty directory, a store and other content fail with exit 10/10/12/13 and a message |
+| `assert` | integration | `pkcm:verify-nothing` (verify-nothing) | exit | pkcm verify and pkgm verify --metadata-only over a missing source, an empty directory, a store and other content fail with exit 10/10/12/13 and a message |
 | `assert` | integration | `pkcm:verify-work` (verify-work) | exit | a full and a delta; verify --work of the delta's work directory checks one package; with the full damaged it still passes while the verify of the chain fails; a damaged delta fails it; a directory without a record verif… |
-| `assert` | integration | `pkmg:chain-any-name` (chain-any-name) | exit | pack → delta → verify → unpack round trip into a chain directory not named chain ($CASE_TMP/backups/home-share) — recognised by its content (chain.meta + packages/<m>) |
-| `assert` | integration | `pkmg:chain-on-tape` (chain-on-tape) | exit | a chain on tape — pack full + delta into an LTFS-like path (a plain directory) and into an emulated tape://library/pool, unpack and verify each (0 mismatches) |
-| `assert` | integration | `pkmg:dedup-global` (dedup-global) | exit | --dedup global — two chains share one chunk store (data stored once), show/check/prune chunks, refusals for tape/stream targets and for copies on one store, copies with their own stores restore without the target's. |
-| `assert` | integration | `pkmg:encryption` (encryption) | exit | encrypted packages — every length 1..10 and every file type round-trip |
-| `assert` | integration | `pkmg:endpoints` (endpoints) | exit | file:// endpoints round-trip (pack → unpack → verify, 0 mismatches) |
-| `assert` | integration | `pkmg:hard-links` (hard-links) | exit | hard-linked names are packed once and restored as links — a full pack, then a link added, removed, renamed and its count changed from outside the tree, each restored and verified against the source and the package |
-| `assert` | integration | `pkmg:pa-un-vf` (pa-un-vf) | exit | the round trip passes with its three steps (pack, unpack, verify) and the engine removes its scratch with the default chain and restore in it |
-| `assert` | integration | `pkmg:pack-empty-delta` (pack-empty-delta) | exit | a delta over an unchanged source writes an empty package |
-| `assert` | integration | `pkmg:pack` (pack) | exit | pack a source into a new chain — the command's own first duty |
-| `assert` | integration | `pkmg:package-meta` (package-meta) | exit | a package is its six entries (nothing locked, so no files-locked) with package-meta.msgpack written last |
-| `assert` | integration | `pkmg:report` (report) | exit | report a delta by id (every parameter written out) — its counts, its base and the verified flag |
-| `assert` | integration | `pkmg:seal` (seal) | exit | pack, sign, seal — and a seal on an unsigned chain is refused. |
-| `assert` | integration | `pkmg:sign` (sign) | exit | pack, sign the head, and have the signature ladder pass on it. |
-| `assert` | integration | `pkmg:synthesize` (synthesize) | exit | full, delta, then synthesize — a new full built from the chain alone |
-| `assert` | integration | `pkmg:unpack-needed` (unpack-needed) | exit | full, delta, the full removed — the delta's unpack is refused at check, naming the full, before the plan |
-| `assert` | integration | `pkmg:unpack` (unpack) | exit | pack a source, unpack it elsewhere — every file comes back |
-| `assert` | integration | `pkmg:verify` (verify) | exit | verify a good chain, then a damaged one — the verdict has to move |
+| `assert` | integration | `pkgm:chain-any-name` (chain-any-name) | exit | pack → delta → verify → unpack round trip into a chain directory not named chain ($CASE_TMP/backups/home-share) — recognised by its content (chain.meta + packages/<m>) |
+| `assert` | integration | `pkgm:chain-on-tape` (chain-on-tape) | exit | a chain on tape — pack full + delta into an LTFS-like path (a plain directory) and into an emulated tape://library/pool, unpack and verify each (0 mismatches) |
+| `assert` | integration | `pkgm:dedup-global` (dedup-global) | exit | --dedup global — two chains share one chunk store (data stored once), show/check/prune chunks, refusals for tape/stream targets and for copies on one store, copies with their own stores restore without the target's. |
+| `assert` | integration | `pkgm:encryption` (encryption) | exit | encrypted packages — every length 1..10 and every file type round-trip |
+| `assert` | integration | `pkgm:endpoints` (endpoints) | exit | file:// endpoints round-trip (pack → unpack → verify, 0 mismatches) |
+| `assert` | integration | `pkgm:hard-links` (hard-links) | exit | hard-linked names are packed once and restored as links — a full pack, then a link added, removed, renamed and its count changed from outside the tree, each restored and verified against the source and the package |
+| `assert` | integration | `pkgm:pa-un-vf` (pa-un-vf) | exit | the round trip passes with its three steps (pack, unpack, verify) and the engine removes its scratch with the default chain and restore in it |
+| `assert` | integration | `pkgm:pack-empty-delta` (pack-empty-delta) | exit | a delta over an unchanged source writes an empty package |
+| `assert` | integration | `pkgm:pack` (pack) | exit | pack a source into a new chain — the command's own first duty |
+| `assert` | integration | `pkgm:package-meta` (package-meta) | exit | a package is its six entries (nothing locked, so no files-locked) with package-meta.msgpack written last |
+| `assert` | integration | `pkgm:report` (report) | exit | report a delta by id (every parameter written out) — its counts, its base and the verified flag |
+| `assert` | integration | `pkgm:seal` (seal) | exit | pack, sign, seal — and a seal on an unsigned chain is refused. |
+| `assert` | integration | `pkgm:sign` (sign) | exit | pack, sign the head, and have the signature ladder pass on it. |
+| `assert` | integration | `pkgm:synthesize` (synthesize) | exit | full, delta, then synthesize — a new full built from the chain alone |
+| `assert` | integration | `pkgm:unpack-needed` (unpack-needed) | exit | full, delta, the full removed — the delta's unpack is refused at check, naming the full, before the plan |
+| `assert` | integration | `pkgm:unpack` (unpack) | exit | pack a source, unpack it elsewhere — every file comes back |
+| `assert` | integration | `pkgm:verify` (verify) | exit | verify a good chain, then a damaged one — the verdict has to move |
 | `assert` | integration | `plnt:asset-register` (asset-register) | exit | the plant reads the asset register — an asset acquired and fitted in aspm stands under its position in structure, show object and list objects without an entry of the plant |
 | `assert` | integration | `plnt:company-catalogue` (company-catalogue) | exit | the company types — the catalogue lists and shows them, a plant is built from one, its codes are the site's, and an unknown type is refused. |
 | `assert` | integration | `plnt:connections-drawings-history` (connections-drawings-history) | exit | plnt disconnect link (by the connection's id, once), unplace plan (once) and object history (every change in order, and one object's) over a plant of two connected, pinned locations |
@@ -338,7 +351,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | integration | `plnt:structure-lifecycle` (structure-lifecycle) | exit | the plant structure — the three object kinds (location, position, asset), their hierarchies and their links |
 | `assert` | integration | `proj:apply-card` (apply-card) | exit | the apply card run by the engine applies the shipped template backup-rollout — its one PARAM field carries the template's three musts as a list. |
 | `assert` | integration | `proj:project-by-hand` (project-by-hand) | exit | aoex proj define, list and show project, add and list phases, add, link and remove tasks, remove phase, list issues, list and show templates, import a Jira export, close and archive — each with its refusal |
-| `assert` | integration | `proj:template-to-status` (template-to-status) | exit | a template applied and checked against prot and pkmg, refusals that store nothing, the compiled card, start --dry-run, and status, plan and report from a stand-in run view. |
+| `assert` | integration | `proj:template-to-status` (template-to-status) | exit | a template applied and checked against prot and pkgm, refusals that store nothing, the compiled card, start --dry-run, and status, plan and report from a stand-in run view. |
 | `assert` | integration | `prot:archive-hold-seal` (archive-hold-seal) | exit | `aoex prot hold archive / release / seal` — a legal hold that housekeeping and chain init --fresh honour, released and still recorded |
 | `assert` | integration | `prot:assign-assets` (assign-assets) | exit | discovered assets join a backup policy by rule (type, tag, owner, place) |
 | `assert` | integration | `prot:backup-dispatch` (backup-db-cassandra, backup-db-db2, backup-db-edb-epas, … (29 cases)) | exit | per-asset backup dispatch — direct dry-run triple, engine delegation artefacts, guards. |
@@ -363,7 +376,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | integration | `prot:restore-drill` (restore-drill) | exit | `aoex prot restore drill` — the composition subcommand of restore: help, facts, the card it resolves, a real drill |
 | `assert` | integration | `prot:restore-fs-guards` (restore-fs-guards) | exit | restore fs fail-closed ladder — chain locator lookup, locator bypass, target-dir preflight, prose error, retired flags. |
 | `assert` | integration | `prot:restore-fs-roundtrip` (restore-fs-roundtrip) | exit | aoex prot restore fs brings a filesystem back by its id from the chain aoex prot backup wrote (full + delta) — the head equal to the source, --package-id as-of= the full's tree, the dry run's counts |
-| `assert` | integration | `prot:restore-plan-apply` (restore-plan-apply) | exit | restore plan → the restore card over a base+delta chain — the plan round-trips, the card (pkmg unpack) restores the delta's content, the chain survives, a missing chain and a malformed storage target are refused. |
+| `assert` | integration | `prot:restore-plan-apply` (restore-plan-apply) | exit | restore plan → the restore card over a base+delta chain — the plan round-trips, the card (pkgm unpack) restores the delta's content, the chain survives, a missing chain and a malformed storage target are refused. |
 | `assert` | integration | `prot:restore-plan-force` (restore-plan-force) | exit | restore plan vs logically-deleted/invalid packages — halt, force-include, force-skip, mutual exclusion. |
 | `assert` | integration | `prot:restore-plan` (restore-plan) | exit | the restore plan — single-package chain, explicit output path, a delta whose walk reaches its base, and a non-zero exit for an absent package. |
 | `assert` | integration | `prot:retention-run` (retention-run) | exit | housekeeping retention over a real chain of two packages — the dry run names what --keep-fulls 1 expires and deletes nothing, the run deletes exactly that and the chain still verifies |
@@ -405,7 +418,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | integration | `wfen:kept-parameters-by-reference` (kept-parameters-by-reference) | exit | a parameter kept until its run carries no secret — submit queue, store workflow, run --schedule, schedule map assign and define trigger refuse a password inside an address, a secret key of its query and a secret by its… |
 | `assert` | integration | `wfen:registry-guards` (registry-guards) | exit | wfen registry guards — dual-mode list/delete, deep link, E404 quartet, path/reload, machine help. |
 | `assert` | integration | `wfen:registry-inspect` (registry-inspect) | exit | wfen registry surface — list, validate, inspect the compiled Petri net, stats, get. |
-| `assert` | integration | `wfen:rights-admission` (rights-admission) | exit | one admission per run against the compiled rights table — pkmg pack admitted with its run capability, prot backup refused with the reason, a revoke during a two-step run stopping it before step two, a schedule's fire ad… |
+| `assert` | integration | `wfen:rights-admission` (rights-admission) | exit | one admission per run against the compiled rights table — pkgm pack admitted with its run capability, prot backup refused with the reason, a revoke during a two-step run stopping it before step two, a schedule's fire ad… |
 | `assert` | integration | `wfen:rights-example-runner` (rights-example-runner) | exit | an account read-only, then examples only — an installed example runs fully through its own capability, the same command called directly, a variable from outside and a copy of the example are refused — then full rights,… |
 | `assert` | integration | `wfen:rulebook-wfkind-validate` (rulebook-wfkind-validate) | exit | validate (a card accepted, a broken one refused by its edge), wfkind soundness and store-form, lift rulebook and run rulebook to its shutdown, the refusals and the words alone. |
 | `assert` | integration | `wfen:run-and-wfkind` (run-and-wfkind) | exit | wfen run to completion, wfkind downgradable vs blocked, runner/scheduler built-ins, migrate retirement contract. |
@@ -454,6 +467,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | failure | `migr:cutover-metric-refused` (cutover-metric-refused) | exit | aoex migr run --kind wf --phase cutover with the metric gate — refused before the switch when the PromQL condition never holds, unchanged without CHECK_QUERY, proceeds when it holds, a bad gate setting refused before th… |
 | `assert` | failure | `mntc:failure-analyses` (failure-analyses) | exit | two failure analyses ranked by risk, one carried by a plan, the refusals, and a code mapping from a file. |
 | `assert` | failure | `mntc:failure-catalogue` (failure-catalogue) | exit | the shipped failure modes and causes listed by equipment class and kind, a site's own code for a class, a shipped code replaced and given back, delete code and its refusals. |
+| `assert` | failure | `obsv:forward-otlp` (forward-otlp) | exit | Scenario (a stand-in for GreptimeDB, a second and third obsv as the other backend |
 | `assert` | failure | `obsv:ingest-tls` (ingest-tls) | exit | ingest serve --tls-listen takes a sender with a certificate of the client CA (collect --to https://… --tls-cert) and no other, has no read route |
 | `assert` | failure | `obsv:ingest-wec-standin` (ingest-wec-standin) | exit | Scenario (stand-in Windows forwarder): ingest serve --wec-listen answers a source-initiated subscription (Enumerate) with its subscriptions and the issuer thumbprint, prints the Group Policy value, takes the event batch… |
 | `assert` | failure | `obsv:poll-system-guards` (poll-system-guards) | exit | poll system refuses no selector and two selectors, v3 without --snmp-user, names a silent device (timeout), and refuses generic over gnmi — each exits non-zero with a structured error. |
@@ -480,8 +494,8 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | integration | `emit:live-jenkins` | live-unverified | emit into a live Jenkins — dry run creates nothing |
 | `assert` | integration | `emit:live-kestra` | live-unverified | emit into a live Kestra — dry run deploys nothing |
 | `assert` | integration | `emit:write-live-target` | live-unverified | live-target vendor dispatch — wired transport claim, wiring_pending shape, list, config/object-type guards. |
-| `assert` | integration | `extr:extract-live-fs-local` | live-unverified | Scenario (live): aoex extr fs-local reads a tree of the host's own filesystem, pkmg packs the stream and unpacks it — contents, modes, mtimes, a symbolic link and an empty directory come back the same. |
-| `assert` | integration | `extr:extract-live-libvirt` | live-unverified | live libvirt guest → snapshot + copy + commit → pkmg stream → pack → verify → unpack, disk compared. |
+| `assert` | integration | `extr:extract-live-fs-local` | live-unverified | Scenario (live): aoex extr fs-local reads a tree of the host's own filesystem, pkgm packs the stream and unpacks it — contents, modes, mtimes, a symbolic link and an empty directory come back the same. |
+| `assert` | integration | `extr:extract-live-libvirt` | live-unverified | live libvirt guest → snapshot + copy + commit → pkgm stream → pack → verify → unpack, disk compared. |
 | `assert` | integration | `iclm:ansible-live` | live-unverified | a playbook applied to a container over ssh through the bindings' inventory, checked for drift, and one that fails — podman, sshd and ansible-playbook, image present. |
 | `assert` | integration | `iclm:deb-live` | live-unverified | an OSV advisory for a source package judged on a real Debian and a real Ubuntu (containers), applied through apt, proven by a fresh inventory and rolled back — podman and sshd, image present. |
 | `assert` | integration | `iclm:installation-live` | live-unverified | a network boot with the host's own arguments and an image installed by cloud-init answers, read over ssh — KVM, an image named by AO_ICLM_TEST_IMAGE. |
@@ -500,6 +514,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | integration | `obsv:alerts-live` | live-unverified | aoex obsv list alerts, ack alert and correlate alerts against a live Prometheus Alertmanager, evaluate alerts against a live Prometheus — the alert manager's own fingerprints and states, the silence read back from its A… |
 | `assert` | integration | `obsv:backends-authenticated-live` | live-unverified | aoex obsv query metric, evaluate alerts, list alerts, ack alert and correlate alerts against a live Prometheus and a live Alertmanager behind HTTP Basic authentication — refused by name without an account, answered with… |
 | `assert` | integration | `obsv:dashboards-live` | live-unverified | aoex obsv export dashboard --to grafana is accepted by a live Grafana (11, 12 and 13) and read back from its API |
+| `assert` | integration | `obsv:db-statements` | live-unverified | the top normalised statements and their plans of a live PostgreSQL 17 and MySQL 8.4 through a read-only account by reference — as series by poll system, by list statements, by explain statement (nothing executed) |
 | `assert` | integration | `obsv:grafana-showcase-live` | live-unverified | the optional Grafana live — the install step's files and quadlet run the pinned Grafana 13 over a private GreptimeDB |
 | `assert` | integration | `obsv:ingest-scrape-kubernetes-kind-live` | live-unverified | ingest serve --scrape discovers the Prometheus targets of a rootless kind cluster (annotated pods, the endpoints of an annotated Service, the Service) and scrapes them through the API server's proxy with job, namespace,… |
 | `assert` | integration | `obsv:ingest-senders-live` | live-unverified | Scenario (live, when AO_TEST_*_IMAGE names the senders): ingest serve receives from a real Prometheus (remote-write), Telegraf (line protocol, gzip), Vector (native JSON: metrics and logs), OpenTelemetry Collector (OTLP… |
@@ -507,7 +522,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | integration | `obsv:poll-argo-workflows-live` | live-unverified | Scenario (live): poll system --spec wf/argo-workflows against a REAL Argo Workflows 3.6.2 — a run Succeeded, one Failed and one Running counted from the Argo Server's REST API |
 | `assert` | integration | `obsv:poll-data-live` | live-unverified | Scenario (live, when AO_TEST_* names the products): poll system --kind cache-valkey, cache-keydb, cache-dragonfly, db-mysql, objstor-minio, msg-activemq, msg-activemq-artemis, cache-hazelcast, msg-pulsar against real sc… |
 | `assert` | integration | `obsv:store-journey` | live-unverified | collect writes the real engine's runs into a real GreptimeDB |
-| `assert` | integration | `pkmg:endpoints-live` | live-unverified | an SMB share mounted with mfsymlinks and an RGW bucket, each pack → unpack → verify with 0 mismatches (symlinks stay symlinks |
+| `assert` | integration | `pkgm:endpoints-live` | live-unverified | an SMB share mounted with mfsymlinks and an RGW bucket, each pack → unpack → verify with 0 mismatches (symlinks stay symlinks |
 | `assert` | integration | `prot:backup-asset-live` | live-unverified | aoex prot backup asset and its step backup asset execute against a live PostgreSQL or MariaDB in a container — two packages on one chain, restored into a second instance and compared row for row |
 | `assert` | integration | `prot:backup-restore-ec2-live` | live-unverified | an EC2 instance in a real AWS account backed up twice into its chain (a full, then --mode auto: the changed blocks), the chain verified, its head restored as a new, stopped instance from the chain's blocks |
 | `assert` | integration, failure | `prot:backup-restore-ec2-moto` | live-unverified | an EC2 instance in an emulated account (moto with prot's EBS data plane) backed up twice into its chain (a full, then a delta of the changed blocks), the chain verified |
@@ -520,7 +535,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | integration | `prot:recover-db-live` | live-unverified | aoex prot recover db against a live Oracle database and its real RMAN, signed in BOTH ways — a connect (`--connect sys@127.0.0.1:<port>/FREE`, its password through `--connect-secret file:…`, on rman's stdin), then OS au… |
 | `assert` | integration, failure | `prot:recover-fs-live` | live-unverified | recover --type fs with the real e2fsck on a real ext4 image — clean |
 | `assert` | integration | `prot:restore-db-live-search` | live-unverified | Elasticsearch / OpenSearch — a snapshot repository packed, verified, the index deleted, then prot restore (a db target, _snapshot/_restore) into a fresh instance, the documents compared. |
-| `assert` | integration | `prot:restore-db-live` | live-unverified | database full + log deltas through extr / pkmg pack, then prot restore (a db target) to a package and to a point in time into a fresh instance, the content compared (PostgreSQL WAL, MariaDB binlog). |
+| `assert` | integration | `prot:restore-db-live` | live-unverified | database full + log deltas through extr / pkgm pack, then prot restore (a db target) to a package and to a point in time into a fresh instance, the content compared (PostgreSQL WAL, MariaDB binlog). |
 | `assert` | integration | `prot:restore-drill-isolated` | live-unverified | `restore drill` with the isolated check (podman, no network, read-only) and the malware scan, timed against an RTO. |
 | `assert` | integration, failure | `prot:restore-drill-sandbox-docker` | live-unverified | Scenario (live): aoex prot restore drill sandbox --runtime docker in a real Docker Engine 29 (dind under podman) — a passing check is recorded and reported, a write into the read-only restored tree fails the stage. |
 | `assert` | integration, failure | `prot:restore-drill-sandbox` | live-unverified | aoex prot restore drill sandbox in a real podman container (no network, read-only) — a passing check is recorded and reported, a write into the restored tree and a failing check fail the stage, an unknown runtime is ref… |
@@ -533,10 +548,10 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | integration | `trfm:obsv-kibana-live` | live-unverified | a dashboard exported from a live Kibana lifts and lowers through aoex trfm transform and Kibana imports the lowered form — panels, references, time range and options read back |
 | `assert` | integration | `trfm:obsv-perses-live` | live-unverified | a dashboard exported from a live Perses lifts and lowers through aoex trfm transform and Perses accepts the lowered form — panels, queries, data source, variable, layout and duration read back |
 | `assert` | integration | `vcft:jail-live` | live-unverified | kinds: integration needs: a FreeBSD host reached by ssh with a configured jail — AO_VCFT_JAIL_LIVE=1, AO_VCFT_JAIL_TARGET (jail://<[user@]host>), AO_VCFT_JAIL_SSH_CONFIG, AO_VCFT_JAIL_NAME (fixtures/live/bsd-lab.sh up)… |
-| `change testdata` | cli | `chain-check` | exit | testdata chain packs the fixture tree as a chain (pkmg reports its full package) |
+| `change testdata` | cli | `chain-check` | exit | testdata chain packs the fixture tree as a chain (pkgm reports its full package) |
 | `change testdata` | cli | `testdata` | exit | the test data command — generate, the five change steps in parallel, report, mark, a second round, reset |
 | `change testdata` | unit | `ao-util-cli` `testdata_subcommands_parse_without_the_layout` | test | testdata subcommands parse without the layout |
-| `change testdata` | integration | `chain-check` | exit | testdata chain packs the fixture tree as a chain (pkmg reports its full package) |
+| `change testdata` | integration | `chain-check` | exit | testdata chain packs the fixture tree as a chain (pkgm reports its full package) |
 | `check command` | cli | `check-verbs` | asserted | aoex util check text, check file and check command — every check holds on a matching fixture (exit 0), fails naming what was expected and what was found (exit 1), and is refused when the call names no check or no aoex c… |
 | `check command` | cli | `fetch-requests` | exit | aoex util fetch url against an echoing stand-in — the method, headers (typed and from a file), the body (typed, from a file, form fields), the encoded query, basic authentication, the headers file, what --print prints,… |
 | `check command` | cli | `file-verbs` | exit | aoex util write file, copy file, create directory, show file and remove file — each effect read back (content, size, mode, presence), the one-line result and the JSON form, and each refusal with its exit code (2 the cal… |
@@ -583,10 +598,10 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `check file` | integration, failure | `prot:backup-restore-bucket-live` | live-unverified | an S3 bucket with object lock on RustFS and on Ceph RGW backed up by its versions (a full, then a delta of the versions added), the chain verified |
 | `check file` | integration, failure | `prot:backup-restore-ec2-moto` | live-unverified | an EC2 instance in an emulated account (moto with prot's EBS data plane) backed up twice into its chain (a full, then a delta of the changed blocks), the chain verified |
 | `check file` | integration | `prot:restore-db-live-search` | live-unverified | Elasticsearch / OpenSearch — a snapshot repository packed, verified, the index deleted, then prot restore (a db target, _snapshot/_restore) into a fresh instance, the documents compared. |
-| `check testdata` | cli | `chain-check` | asserted | testdata chain packs the fixture tree as a chain (pkmg reports its full package) |
+| `check testdata` | cli | `chain-check` | asserted | testdata chain packs the fixture tree as a chain (pkgm reports its full package) |
 | `check testdata` | unit | `ao-util-cli` `check_reads_the_recorded_diff_from_the_package_report` | test | check reads the recorded diff from the package report |
 | `check testdata` | unit | `ao-util-cli` `check_says_why_when_the_report_cannot_run` | test | check says why when the report cannot run |
-| `check testdata` | integration | `chain-check` | asserted | testdata chain packs the fixture tree as a chain (pkmg reports its full package) |
+| `check testdata` | integration | `chain-check` | asserted | testdata chain packs the fixture tree as a chain (pkgm reports its full package) |
 | `check testdata` | integration | `ao-util-cli` `under_the_latch_a_change_is_reported_and_a_read_runs` | test | under the latch a change is reported and a read runs |
 | `check text` | cli | `check-verbs` | asserted | aoex util check text, check file and check command — every check holds on a matching fixture (exit 0), fails naming what was expected and what was found (exit 1), and is refused when the call names no check or no aoex c… |
 | `check text` | cli | `fetch-requests` | exit | aoex util fetch url against an echoing stand-in — the method, headers (typed and from a file), the body (typed, from a file, form fields), the encoded query, basic authentication, the headers file, what --print prints,… |
@@ -682,8 +697,8 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `edit testdata` | cli | `testdata` | asserted | the test data command — generate, the five change steps in parallel, report, mark, a second round, reset |
 | `edit testdata` | unit | `ao-util-cli` `testdata_edit_and_steps_reach_the_generator` | test | testdata edit and steps reach the generator |
 | `edit testdata` | integration | `migr:fs-migration` (fs-migration) | exit | initial, delta and cutover of one fs migration (pack → unpack → verify through its chain), deletions and renames reaching the target |
-| `edit testdata` | integration | `pkmg:chain-on-tape` (chain-on-tape) | exit | a chain on tape — pack full + delta into an LTFS-like path (a plain directory) and into an emulated tape://library/pool, unpack and verify each (0 mismatches) |
-| `edit testdata` | integration | `pkmg:encryption` (encryption) | exit | encrypted packages — every length 1..10 and every file type round-trip |
+| `edit testdata` | integration | `pkgm:chain-on-tape` (chain-on-tape) | exit | a chain on tape — pack full + delta into an LTFS-like path (a plain directory) and into an emulated tape://library/pool, unpack and verify each (0 mismatches) |
+| `edit testdata` | integration | `pkgm:encryption` (encryption) | exit | encrypted packages — every length 1..10 and every file type round-trip |
 | `edit testdata` | integration | `prot:backup-chain-length` (backup-chain-1, backup-chain-2, backup-chain-3, … (10 cases)) | exit | a chain of N packages (N = 1…10) from the every-type tree, one generator step per delta backup |
 | `fetch url` | cli | `fetch-requests` | asserted | aoex util fetch url against an echoing stand-in — the method, headers (typed and from a file), the body (typed, from a file, form fields), the encoded query, basic authentication, the headers file, what --print prints,… |
 | `fetch url` | cli | `wait-fetch` | asserted | aoex util wait and fetch url against a stand-in web server — wait ends when the file, the port or the URL is there and fails at its timeout saying what it waited for |
@@ -700,7 +715,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `fetch url` | cli | `hlth:serve-concurrent` (serve-concurrent) | asserted | hlth serve under load — 400 parallel GETs across the five answers while passes run every second all answer with a status word |
 | `fetch url` | cli | `moni:forwarding-standin` (forwarding-standin) | asserted | Forwarding against a host: a container that stands in for a monitored Linux host (systemd, sshd, rsyslog with its TLS driver, systemd-journal-upload |
 | `fetch url` | cli | `obsv:ingest-tls` (ingest-tls) | asserted | ingest serve --tls-listen takes a sender with a certificate of the client CA (collect --to https://… --tls-cert) and no other, has no read route |
-| `fetch url` | cli | `pkmg:source-serve` (source-serve) | asserted | aoex pkmg source-serve of a directory — listed and read over HTTP, nothing outside the tree and no write |
+| `fetch url` | cli | `pkgm:source-serve` (source-serve) | asserted | aoex pkgm source-serve of a directory — listed and read over HTTP, nothing outside the tree and no write |
 | `fetch url` | cli | `wfen:api-listener` (api-listener) | asserted | the workflow daemon's API listener — a bearer key, a refused unauthenticated request, a card submitted over HTTP, run by the daemon from its queue, its status from the journal over HTTP. |
 | `fetch url` | cli | `wffd:inbound` (inbound) | asserted | aoex wffd serve — health, token required, a workflow of the inbound directory started on wfen (stand-in) with a parameter, its state polled to ok, its log read |
 | `fetch url` | cli | `wlen:health-contract` (health-contract) | asserted | the worklist coordinator's health contract — live, ready (the items read over the coordinator's own protocol) and the full answer in application/health+json |
@@ -730,6 +745,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `fetch url` | integration | `obsv:cert-expiry-dashboard` (cert-expiry-dashboard) | exit | the shipped cert-expiry dashboard validates, applies and reads back |
 | `fetch url` | integration | `obsv:correlation-standin` (correlation-standin) | exit | Scenario (a stand-in for GreptimeDB): detect and record anomalies by their season, moni's hist seam on the score |
 | `fetch url` | integration | `obsv:forecasts` (forecasts) | exit | Scenario (a stand-in for GreptimeDB): report forecasts says when a growing disk is full and says unknown for a new one |
+| `fetch url` | integration | `obsv:forward-otlp` (forward-otlp) | exit | Scenario (a stand-in for GreptimeDB, a second and third obsv as the other backend |
 | `fetch url` | integration | `obsv:ingest-scrape` (ingest-scrape) | exit | ingest serve --scrape pulls a Prometheus exposition into the store on its interval (job, instance, up 1) |
 | `fetch url` | integration | `obsv:ingest-stress` (ingest-stress) | exit | aoex obsv ingest serve under 32 parallel writers (16000 points), 8 readers and 8 malformed posts — every batch 204, every malformed body 400, no point lost or doubled, the listener healthy afterwards. |
 | `fetch url` | integration | `obsv:ingest-tls` (ingest-tls) | asserted | ingest serve --tls-listen takes a sender with a certificate of the client CA (collect --to https://… --tls-cert) and no other, has no read route |
@@ -739,7 +755,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `fetch url` | integration | `obsv:store-standin` (store-standin) | exit | Scenario (a stand-in for GreptimeDB): collect writes the real engine's runs into the store |
 | `fetch url` | integration | `obsv:telemetry-store` (telemetry-store-memory, telemetry-store-greptime) | exit | obsv's own time-series store — the ingest listener (line protocol, moni archive JSON), the historical query, and over a live GreptimeDB the store reads, PromQL and per-metric retention. |
 | `fetch url` | integration | `pkcm:tsa-seal` (tsa-seal) | exit | a local RFC 3161 TSA in podman |
-| `fetch url` | integration | `pkmg:source-serve` (source-serve) | asserted | aoex pkmg source-serve of a directory — listed and read over HTTP, nothing outside the tree and no write |
+| `fetch url` | integration | `pkgm:source-serve` (source-serve) | asserted | aoex pkgm source-serve of a directory — listed and read over HTTP, nothing outside the tree and no write |
 | `fetch url` | integration | `usrm:login-device-code` (login-device-code) | exit | login --provider kc --device-code true against a stand-in Keycloak — address and code printed, the login at the address gives an aal2 session audited device-code-login |
 | `fetch url` | integration | `usrm:scim-entra` (scim-entra) | exit | the Entra ID provisioning sequence over /scim/v2 of aoex usrm serve — probe, create, change, group, member, disable, enable, delete — with show scim-endpoint, list scim-accounts, list scim-groups, create / delete scim-g… |
 | `fetch url` | integration | `usrm:scim-okta` (scim-okta) | exit | the Okta provisioning sequence over /scim/v2 of aoex usrm serve — probe with paging, create, PUT profile, group push with members, a group that is an organisation, pathless PATCH, deactivate, activate — the bearer a ser… |
@@ -762,6 +778,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `fetch url` | failure | `arti:token-read` (token-read) | asserted | kinds: integration, failure A repository reads by token unless it says otherwise: the daemon refuses an anonymous read (401, the Basic challenge), serves the file to a read token as HTTP Basic (user `token`, the account… |
 | `fetch url` | failure | `arti:serve-three-nodes` (serve-three-nodes) | asserted | kinds: integration, failure One store, a daemon on every node: three `serve` daemons (AO_NODE n1, n2, n3), each by its own path to ONE store directory, take uploads at once |
 | `fetch url` | failure | `moni:forwarding-standin` (forwarding-standin) | asserted | Forwarding against a host: a container that stands in for a monitored Linux host (systemd, sshd, rsyslog with its TLS driver, systemd-journal-upload |
+| `fetch url` | failure | `obsv:forward-otlp` (forward-otlp) | exit | Scenario (a stand-in for GreptimeDB, a second and third obsv as the other backend |
 | `fetch url` | failure | `obsv:ingest-tls` (ingest-tls) | asserted | ingest serve --tls-listen takes a sender with a certificate of the client CA (collect --to https://… --tls-cert) and no other, has no read route |
 | `fetch url` | failure | `usrm:scim-entra` (scim-entra) | exit | the Entra ID provisioning sequence over /scim/v2 of aoex usrm serve — probe, create, change, group, member, disable, enable, delete — with show scim-endpoint, list scim-accounts, list scim-groups, create / delete scim-g… |
 | `fetch url` | failure | `usrm:scim-okta` (scim-okta) | exit | the Okta provisioning sequence over /scim/v2 of aoex usrm serve — probe with paging, create, PUT profile, group push with members, a group that is an organisation, pathless PATCH, deactivate, activate — the bearer a ser… |
@@ -791,10 +808,10 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `fetch url` | integration | `wfen:airflow-live` | live-unverified | LIVE against the real Apache Airflow 3 (lab container on loopback) — a card step through wfen's foreign runner ends ok with the product's output, a failing one fails, one still running at the runner's timeout is cancell… |
 | `fetch url` | integration | `wfen:credentials-vault-live` | live-unverified | a vault: credential — add credential keeps the reference, test credential resolves it unseen, a step gets the Vault KV v2 secret as a private file, redacted everywhere else |
 | `get policy` | — | — | — | excluded by the test plan |
-| `mark testdata` | cli | `chain-check` | exit | testdata chain packs the fixture tree as a chain (pkmg reports its full package) |
+| `mark testdata` | cli | `chain-check` | exit | testdata chain packs the fixture tree as a chain (pkgm reports its full package) |
 | `mark testdata` | cli | `testdata` | exit | the test data command — generate, the five change steps in parallel, report, mark, a second round, reset |
 | `mark testdata` | unit | `ao-util-cli` `testdata_subcommands_parse_without_the_layout` | test | testdata subcommands parse without the layout |
-| `mark testdata` | integration | `chain-check` | exit | testdata chain packs the fixture tree as a chain (pkmg reports its full package) |
+| `mark testdata` | integration | `chain-check` | exit | testdata chain packs the fixture tree as a chain (pkgm reports its full package) |
 | `mark testdata` | integration | `ao-util-cli` `under_the_latch_a_change_is_reported_and_a_read_runs` | test | under the latch a change is reported and a read runs |
 | `prvd-sbatch` | cli | `standins` | asserted | the stand-ins prvd-snap (create two snapshots, snapdiff names the added, changed and deleted file, release removes one) and prvd-sbatch (array tasks 0..2 and a single job run, a failing script exits 1). |
 | `prvd-sbatch` | unit | `ao-util-cli` `prvd_passes_the_external_programs_arguments_as_they_are` | test | prvd passes the external programs arguments as they are |
@@ -803,16 +820,16 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `remove file` | cli | `file-verbs` | asserted | aoex util write file, copy file, create directory, show file and remove file — each effect read back (content, size, mode, presence), the one-line result and the JSON form, and each refusal with its exit code (2 the cal… |
 | `remove file` | unit | `ao-util-cli` `the_old_name_of_delete_directory_is_rewritten` | test | the old name of delete directory is rewritten |
 | `remove file` | unit | `ao-util-cli` `remove_file_removes_once_keeps_under_dry_run_and_refuses_a_directory` | test | remove file removes once keeps under dry run and refuses a directory |
-| `report testdata` | cli | `chain-check` | asserted | testdata chain packs the fixture tree as a chain (pkmg reports its full package) |
+| `report testdata` | cli | `chain-check` | asserted | testdata chain packs the fixture tree as a chain (pkgm reports its full package) |
 | `report testdata` | cli | `testdata-parallel-stress` | asserted | six test data trees generated concurrently with --jobs 8 from one seed are identical to a --jobs 1 tree |
 | `report testdata` | cli | `testdata` | asserted | the test data command — generate, the five change steps in parallel, report, mark, a second round, reset |
 | `report testdata` | unit | `ao-util-cli` `testdata_subcommands_parse_without_the_layout` | test | testdata subcommands parse without the layout |
-| `report testdata` | integration | `chain-check` | asserted | testdata chain packs the fixture tree as a chain (pkmg reports its full package) |
+| `report testdata` | integration | `chain-check` | asserted | testdata chain packs the fixture tree as a chain (pkgm reports its full package) |
 | `report testdata` | stress | `testdata-parallel-stress` | asserted | six test data trees generated concurrently with --jobs 8 from one seed are identical to a --jobs 1 tree |
-| `reset testdata` | cli | `chain-check` | asserted | testdata chain packs the fixture tree as a chain (pkmg reports its full package) |
+| `reset testdata` | cli | `chain-check` | asserted | testdata chain packs the fixture tree as a chain (pkgm reports its full package) |
 | `reset testdata` | cli | `testdata` | asserted | the test data command — generate, the five change steps in parallel, report, mark, a second round, reset |
 | `reset testdata` | unit | `ao-util-cli` `testdata_subcommands_parse_without_the_layout` | test | testdata subcommands parse without the layout |
-| `reset testdata` | integration | `chain-check` | asserted | testdata chain packs the fixture tree as a chain (pkmg reports its full package) |
+| `reset testdata` | integration | `chain-check` | asserted | testdata chain packs the fixture tree as a chain (pkgm reports its full package) |
 | `set policy` | — | — | — | excluded by the test plan |
 | `show file` | cli | `check-verbs` | asserted | aoex util check text, check file and check command — every check holds on a matching fixture (exit 0), fails naming what was expected and what was found (exit 1), and is refused when the call names no check or no aoex c… |
 | `show file` | cli | `fetch-requests` | exit | aoex util fetch url against an echoing stand-in — the method, headers (typed and from a file), the body (typed, from a file, form fields), the encoded query, basic authentication, the headers file, what --print prints,… |
@@ -827,7 +844,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `show file` | integration | `wfen:scheduling-broker` (scheduling-broker) | asserted | the broker — an HTTP CloudEvent through the ingress onto a bus, filtered (exact, suffix, CESQL) into a queued activity |
 | `show file` | integration | `wfen:scheduling-sources` (scheduling-sources) | asserted | the polled sources — a queue's messages taken, started once and acknowledged, through a killed daemon too |
 | `show file` | cli, integration | `vcft:jail-live` | live-unverified | kinds: integration needs: a FreeBSD host reached by ssh with a configured jail — AO_VCFT_JAIL_LIVE=1, AO_VCFT_JAIL_TARGET (jail://<[user@]host>), AO_VCFT_JAIL_SSH_CONFIG, AO_VCFT_JAIL_NAME (fixtures/live/bsd-lab.sh up)… |
-| `testdata` | cli | `chain-check` | exit | testdata chain packs the fixture tree as a chain (pkmg reports its full package) |
+| `testdata` | cli | `chain-check` | exit | testdata chain packs the fixture tree as a chain (pkgm reports its full package) |
 | `testdata` | cli | `testdata-parallel-stress` | exit | six test data trees generated concurrently with --jobs 8 from one seed are identical to a --jobs 1 tree |
 | `testdata` | cli | `testdata` | exit | the test data command — generate, the five change steps in parallel, report, mark, a second round, reset |
 | `testdata` | unit | `ao-util-cli` `testdata_empty_values_are_not_given` | test | testdata empty values are not given |
@@ -835,39 +852,39 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `testdata` | unit | `ao-util-cli` `testdata_refuses_what_it_cannot_pass` | test | testdata refuses what it cannot pass |
 | `testdata` | unit | `ao-util-cli` `testdata_subcommands_parse_without_the_layout` | test | testdata subcommands parse without the layout |
 | `testdata` | unit | `ao-util-cli` `testdata_scale_is_the_every_type_tree` | test | testdata scale is the every type tree |
-| `testdata` | integration | `chain-check` | exit | testdata chain packs the fixture tree as a chain (pkmg reports its full package) |
+| `testdata` | integration | `chain-check` | exit | testdata chain packs the fixture tree as a chain (pkgm reports its full package) |
 | `testdata` | integration | `crwl:bounded-crawl` (bounded-crawl) | exit | pack's crawl spilling 1 000-row runs writes the same files-meta and rows as one held run |
 | `testdata` | integration | `ctnr:build-work-lease` (build-work-lease) | exit | two ctnr build work lease workers at once over one plan's partition list — every partition built once, the barrier verified, the finalized package restores the source |
 | `testdata` | integration | `ctnr:dispatch-one-node` (dispatch-one-node) | exit | ctnr dispatch alone on one node with no worklist named — every partition built and verified at the barrier |
 | `testdata` | integration | `ctnr:dispatch-stress` (dispatch-stress) | exit | ctnr dispatch with 8 workers (2 compression threads each) over a plan of many partitions |
 | `testdata` | integration | `migr:fs-migration` (fs-migration) | exit | initial, delta and cutover of one fs migration (pack → unpack → verify through its chain), deletions and renames reaching the target |
-| `testdata` | integration | `pkmg:chain-on-tape` (chain-on-tape) | exit | a chain on tape — pack full + delta into an LTFS-like path (a plain directory) and into an emulated tape://library/pool, unpack and verify each (0 mismatches) |
-| `testdata` | integration | `pkmg:encryption` (encryption) | exit | encrypted packages — every length 1..10 and every file type round-trip |
-| `testdata` | integration | `pkmg:endpoints` (endpoints) | exit | file:// endpoints round-trip (pack → unpack → verify, 0 mismatches) |
-| `testdata` | integration | `pkmg:hard-links` (hard-links) | exit | hard-linked names are packed once and restored as links — a full pack, then a link added, removed, renamed and its count changed from outside the tree, each restored and verified against the source and the package |
-| `testdata` | integration | `pkmg:pack-parallel-stress` (pack-parallel-stress) | exit | eight packs at once into eight chains all succeed and verify |
+| `testdata` | integration | `pkgm:chain-on-tape` (chain-on-tape) | exit | a chain on tape — pack full + delta into an LTFS-like path (a plain directory) and into an emulated tape://library/pool, unpack and verify each (0 mismatches) |
+| `testdata` | integration | `pkgm:encryption` (encryption) | exit | encrypted packages — every length 1..10 and every file type round-trip |
+| `testdata` | integration | `pkgm:endpoints` (endpoints) | exit | file:// endpoints round-trip (pack → unpack → verify, 0 mismatches) |
+| `testdata` | integration | `pkgm:hard-links` (hard-links) | exit | hard-linked names are packed once and restored as links — a full pack, then a link added, removed, renamed and its count changed from outside the tree, each restored and verified against the source and the package |
+| `testdata` | integration | `pkgm:pack-parallel-stress` (pack-parallel-stress) | exit | eight packs at once into eight chains all succeed and verify |
 | `testdata` | integration | `prot:backup-chain-length` (backup-chain-1, backup-chain-2, backup-chain-3, … (10 cases)) | exit | a chain of N packages (N = 1…10) from the every-type tree, one generator step per delta backup |
 | `testdata` | integration | `prot:backup-file-types` (backup-file-types) | exit | the every-type tree backs up and restores with each type intact through prot's backup and restore. |
 | `testdata` | stress | `testdata-parallel-stress` | exit | six test data trees generated concurrently with --jobs 8 from one seed are identical to a --jobs 1 tree |
 | `testdata` | stress | `ctnr:build-work-lease` (build-work-lease) | exit | two ctnr build work lease workers at once over one plan's partition list — every partition built once, the barrier verified, the finalized package restores the source |
 | `testdata` | stress | `ctnr:dispatch-stress` (dispatch-stress) | exit | ctnr dispatch with 8 workers (2 compression threads each) over a plan of many partitions |
-| `testdata` | stress | `pkmg:pack-parallel-stress` (pack-parallel-stress) | exit | eight packs at once into eight chains all succeed and verify |
+| `testdata` | stress | `pkgm:pack-parallel-stress` (pack-parallel-stress) | exit | eight packs at once into eight chains all succeed and verify |
 | `testdata` | integration | `migr:fs-migration-to-s3-live` | live-unverified | a directory migrated into an S3 bucket in the phases initial, delta and cutover, every object read back and compared |
-| `testdata` | integration | `pkmg:endpoints-live` | live-unverified | an SMB share mounted with mfsymlinks and an RGW bucket, each pack → unpack → verify with 0 mismatches (symlinks stay symlinks |
+| `testdata` | integration | `pkgm:endpoints-live` | live-unverified | an SMB share mounted with mfsymlinks and an RGW bucket, each pack → unpack → verify with 0 mismatches (symlinks stay symlinks |
 | `testdata` | integration | `prot:archive-tier` | live-unverified | `aoex prot archive tier` against the live RGW — sealed packages of an s3 chain moved to the storage class COLD and to a separate cold bucket and back, the chain verified and unpacked (one file by a ranged read) after ea… |
-| `testdata chain` | cli | `chain-check` | asserted | testdata chain packs the fixture tree as a chain (pkmg reports its full package) |
+| `testdata chain` | cli | `chain-check` | asserted | testdata chain packs the fixture tree as a chain (pkgm reports its full package) |
 | `testdata chain` | unit | `ao-util-cli` `chain_needs_its_source_target_and_an_aoex` | test | chain needs its source target and an aoex |
 | `testdata chain` | unit | `ao-util-cli` `chain_packs_without_this_steps_engine_marks` | test | chain packs without this steps engine marks |
-| `testdata chain` | integration | `chain-check` | asserted | testdata chain packs the fixture tree as a chain (pkmg reports its full package) |
-| `testdata chain` | integration | `emit:dry-run` (dry-run) | exit | --dry-run for live-target (calls planned, none sent), asset-graph, pkmg-archive, the restore path and the package fan-out — structured, nothing written. |
+| `testdata chain` | integration | `chain-check` | asserted | testdata chain packs the fixture tree as a chain (pkgm reports its full package) |
+| `testdata chain` | integration | `emit:dry-run` (dry-run) | exit | --dry-run for live-target (calls planned, none sent), asset-graph, pkgm-archive, the restore path and the package fan-out — structured, nothing written. |
 | `testdata chain` | integration | `emit:package-policy-unmet` (package-policy-unmet) | exit | emit package under an unmet policy is refused, naming the requirement. |
 | `testdata chain` | integration | `emit:package-policy` (package-policy) | exit | emit package under a satisfiable policy — digits enforced, policy echoed, rule-0 verify implied. |
 | `testdata chain` | integration | `emit:package-refusals` (package-refusals) | exit | emit package refusals decided before any target is opened — an onsite target is no offsite copy, an unmet count, a target named twice or naming the chain, a vault not in the copy set (then joined) |
 | `testdata chain` | integration | `emit:package` (package) | exit | emit package --copy-target --verify — byte-identical replica that restores alone. |
 | `testdata chain` | integration | `emit:resume-rate` (resume-rate) | exit | resume an interrupted live-target write and an interrupted package fan-out from their per-target journals |
-| `testdata chain` | integration | `emit:write-stream` (write-stream) | exit | pkmg unpack → stream → emit write --target fs:<dir> |
-| `testdata chain` | integration | `pkmg:chain-dir` (chain-dir) | exit | chain dir — the chain's directory (any name, a file:// path alike), a package's by its number, a container's archive by its id |
-| `testdata chain` | integration | `pkmg:deliver-app` (deliver-app) | exit | unpack to an application target app:nfs:<dir> — endpoints names the view, deliver hands it to emit's writer and removes it, the files arrive |
+| `testdata chain` | integration | `emit:write-stream` (write-stream) | exit | pkgm unpack → stream → emit write --target fs:<dir> |
+| `testdata chain` | integration | `pkgm:chain-dir` (chain-dir) | exit | chain dir — the chain's directory (any name, a file:// path alike), a package's by its number, a container's archive by its id |
+| `testdata chain` | integration | `pkgm:deliver-app` (deliver-app) | exit | unpack to an application target app:nfs:<dir> — endpoints names the view, deliver hands it to emit's writer and removes it, the files arrive |
 | `testdata chain` | integration | `prot:archive-hold-seal` (archive-hold-seal) | exit | `aoex prot hold archive / release / seal` — a legal hold that housekeeping and chain init --fresh honour, released and still recorded |
 | `testdata chain` | integration | `prot:archive-tape` (archive-tape) | exit | `aoex prot archive tape` — the composition subcommand of archive: help, facts, the card it resolves, `archive-to-tape` refused naming the new form, the real select → emit --verify under the declared copy policy, a polic… |
 | `testdata chain` | integration | `prot:audit-immutability` (audit-immutability) | exit | `aoex prot audit immutability` — the composition subcommand of audit: help, facts, the card it resolves, a real audit |
@@ -879,7 +896,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `testdata chain` | integration | `prot:housekeeping-retention-not-a-chain` (housekeeping-retention-not-a-chain) | exit | `housekeeping retention` on an existing directory that is not a chain is refused like a missing one (it exited 0) |
 | `testdata chain` | integration | `prot:restore-drill` (restore-drill) | exit | `aoex prot restore drill` — the composition subcommand of restore: help, facts, the card it resolves, a real drill |
 | `testdata chain` | integration | `prot:restore-files` (restore-files) | exit | granular file restore — prot restore onto a directory with --source-paths / --source-paths-file restores only the selected files |
-| `testdata chain` | integration | `prot:restore-plan-apply` (restore-plan-apply) | exit | restore plan → the restore card over a base+delta chain — the plan round-trips, the card (pkmg unpack) restores the delta's content, the chain survives, a missing chain and a malformed storage target are refused. |
+| `testdata chain` | integration | `prot:restore-plan-apply` (restore-plan-apply) | exit | restore plan → the restore card over a base+delta chain — the plan round-trips, the card (pkgm unpack) restores the delta's content, the chain survives, a missing chain and a malformed storage target are refused. |
 | `testdata chain` | integration | `prot:restore-plan-force` (restore-plan-force) | exit | restore plan vs logically-deleted/invalid packages — halt, force-include, force-skip, mutual exclusion. |
 | `testdata chain` | integration | `prot:restore-plan` (restore-plan) | exit | the restore plan — single-package chain, explicit output path, a delta whose walk reaches its base, and a non-zero exit for an absent package. |
 | `testdata chain` | integration | `prot:rst-rcv` (rst-rcv) | exit | rst-rcv restores a filesystem recovery point onto a directory, then recovers the instance through a stand-in rman |
@@ -896,50 +913,50 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `testdata policy` | integration | `prot:policy-set` (policy-set) | exit | set policy (the entry form) — a valid policy from a file and the same one from flags are set as version 1 and read back alike |
 | `testdata source` | cli | `fixtures` | exit | the shared fixture builders (aoex util testdata source / policy) — deterministic source tree, keygen via the dispatcher, policy document. |
 | `testdata source` | unit | `ao-util-cli` `source_is_the_same_three_files_every_time` | test | source is the same three files every time |
-| `testdata source` | integration | `ao:user-exits` (user-exits) | exit | user exits — an after exit runs aoex pkmg verify of the chain a pack wrote, a failing after exit leaves the pack's outcome alone, a before veto blocks a restore (exit 4, PROT8110E), an exit never fires itself and nothin… |
+| `testdata source` | integration | `ao:user-exits` (user-exits) | exit | user exits — an after exit runs aoex pkgm verify of the chain a pack wrote, a failing after exit leaves the pack's outcome alone, a before veto blocks a restore (exit 4, PROT8110E), an exit never fires itself and nothin… |
 | `testdata source` | integration | `pkcm:copy-sets-adopt-scrub` (copy-sets-adopt-scrub) | exit | pkcm list copies, show copy, remove copy and rebuild copies over a real copy set |
 | `testdata source` | integration | `pkcm:copy-target-check` (copy-target-check) | exit | pkcm check refuses a copy target that is the chain, its source, nested in either, or unreachable |
 | `testdata source` | integration | `pkcm:synthesize-criteria` (synthesize-criteria) | exit | report --synthesize-when due with --synthetic-max-restore-packages and --synthetic-max-anchor-age (met / not met / malformed) |
 | `testdata source` | integration | `pkcm:tsa-seal` (tsa-seal) | exit | a local RFC 3161 TSA in podman |
 | `testdata source` | integration | `pkcm:verify-against` (verify-against) | exit | pack + delta with one copy |
-| `testdata source` | integration | `pkcm:verify-nothing` (verify-nothing) | exit | pkcm verify and pkmg verify --metadata-only over a missing source, an empty directory, a store and other content fail with exit 10/10/12/13 and a message |
+| `testdata source` | integration | `pkcm:verify-nothing` (verify-nothing) | exit | pkcm verify and pkgm verify --metadata-only over a missing source, an empty directory, a store and other content fail with exit 10/10/12/13 and a message |
 | `testdata source` | integration | `pkcm:verify-work` (verify-work) | exit | a full and a delta; verify --work of the delta's work directory checks one package; with the full damaged it still passes while the verify of the chain fails; a damaged delta fails it; a directory without a record verif… |
-| `testdata source` | integration | `pkmg:chain-any-name` (chain-any-name) | exit | pack → delta → verify → unpack round trip into a chain directory not named chain ($CASE_TMP/backups/home-share) — recognised by its content (chain.meta + packages/<m>) |
-| `testdata source` | integration | `pkmg:chain-delete` (chain-delete) | exit | delete chain — a dry run removes nothing |
-| `testdata source` | integration | `pkmg:chain-expire` (chain-expire) | exit | delete chain --until-package / --packages — a dry run removes nothing |
-| `testdata source` | integration | `pkmg:chain-file-store` (chain-file-store) | exit | a chain on an unmounted NFS export (nfs://, userspace client, no mount) — chain verify/init over NFS (any name), a full and a delta pack published into it at …/chain/packages/<m>, unpack and pkcm verify reading it, the… |
-| `testdata source` | integration | `pkmg:chain-init` (chain-init) | exit | chain verify (read-only, exit by state) and chain init (creates <path>/chain once) |
-| `testdata source` | integration | `pkmg:chain-one-source` (chain-one-source) | exit | pack source A into chain C (marked A) |
-| `testdata source` | integration | `pkmg:chain-smb-store` (chain-smb-store) | exit | a chain on an unmounted SMB share (smb://, userspace client, no mount) — chain verify/init over SMB, a full and a delta pack published into it, unpack and pkcm verify reading it, the share's directory the same chain at… |
-| `testdata source` | integration | `pkmg:chain-verify` (chain-verify) | exit | chain verify on every state — a chain (0, its name = its path within its filesystem), none yet (10), unmarked (11), a directory holding chains (12), a file or a directory of other content (13), a chain of another name (… |
-| `testdata source` | integration | `pkmg:copy-set` (copy-set) | exit | pack with two copies (both markers in all three chains + the central record) |
-| `testdata source` | integration | `pkmg:dedup-global` (dedup-global) | exit | --dedup global — two chains share one chunk store (data stored once), show/check/prune chunks, refusals for tape/stream targets and for copies on one store, copies with their own stores restore without the target's. |
-| `testdata source` | integration | `pkmg:diff` (diff) | exit | diff a delta's crawl against the chain head — the local form and the pull-lease form, every parameter written out |
-| `testdata source` | integration | `pkmg:finalize-checked` (finalize-checked) | exit | hold to dispatch, the record names the container |
-| `testdata source` | integration | `pkmg:finalize` (finalize) | exit | finalize an encrypted delta (every parameter written out) — the package id is reported, the chain stays bound to its source, and the head restores it. |
-| `testdata source` | integration | `pkmg:hold` (hold) | exit | hold the source (every parameter written out) — the freeze descriptor names the view |
-| `testdata source` | integration | `pkmg:pa-un-vf` (pa-un-vf) | exit | the round trip passes with its three steps (pack, unpack, verify) and the engine removes its scratch with the default chain and restore in it |
-| `testdata source` | integration | `pkmg:pack-empty-delta` (pack-empty-delta) | exit | a delta over an unchanged source writes an empty package |
-| `testdata source` | integration | `pkmg:pack-id-minted-once` (pack-id-minted-once) | exit | two packs leave exactly two packages, 1 and 2 — no stray folder |
-| `testdata source` | integration | `pkmg:pack-no-side-steps` (pack-no-side-steps) | exit | pack --dry-run true writes nothing (no chain, no store) |
-| `testdata source` | integration | `pkmg:pack-value-intact` (pack-value-intact) | exit | pack with an --by value holding |
-| `testdata source` | integration | `pkmg:pack` (pack) | exit | pack a source into a new chain — the command's own first duty |
-| `testdata source` | integration | `pkmg:package-meta` (package-meta) | exit | a package is its six entries (nothing locked, so no files-locked) with package-meta.msgpack written last |
-| `testdata source` | integration | `pkmg:plan` (plan) | exit | plan a delta (every parameter written out): two units, a 1 KiB container cap, the given package id, aes-256-gcm — the package built from it restores the source. |
-| `testdata source` | integration | `pkmg:policy-default` (policy-default) | exit | pack's default policy, named pack — seeded (a stored `default` converted), changed, used by every pack without naming it, named by --policy pack (default its alias), overridden by a flag (warned), under --policy P, not… |
-| `testdata source` | integration | `pkmg:policy-retention` (policy-retention) | exit | a policy's retention, enforced by pkcm cleanup — dry run first, then the expired prefix goes. |
-| `testdata source` | integration | `pkmg:policy` (policy) | exit | set a pack and an unpack parameter policy, get them, pack and unpack by them — the CLI wins, the package records it |
-| `testdata source` | integration | `pkmg:report` (report) | exit | report a delta by id (every parameter written out) — its counts, its base and the verified flag |
-| `testdata source` | integration | `pkmg:rest-serve` (rest-serve) | exit | aoex pkmg serve on a free port — list, describe, refuse (400), start init chain (202 + Location), follow the run to succeeded, the OpenAPI document |
-| `testdata source` | integration | `pkmg:results-delete-chain` (results-delete-chain) | exit | three packs register their chain as a run result with the deleter pkmg delete chain |
-| `testdata source` | integration | `pkmg:seal` (seal) | exit | pack, sign, seal — and a seal on an unsigned chain is refused. |
-| `testdata source` | integration | `pkmg:sign` (sign) | exit | pack, sign the head, and have the signature ladder pass on it. |
-| `testdata source` | integration | `pkmg:sy-un-vf` (sy-un-vf) | exit | synthesize, unpack the new full and its origin, compare the two restores — the head's view (three steps, the run's scratch removed, the restore of its own kept), then an older package's with every parameter written out. |
-| `testdata source` | integration | `pkmg:synthesize-needed` (synthesize-needed) | exit | a full-only chain is synthesizable |
-| `testdata source` | integration | `pkmg:synthesize` (synthesize) | exit | full, delta, then synthesize — a new full built from the chain alone |
-| `testdata source` | integration | `pkmg:unpack-needed` (unpack-needed) | exit | full, delta, the full removed — the delta's unpack is refused at check, naming the full, before the plan |
-| `testdata source` | integration | `pkmg:unpack` (unpack) | exit | pack a source, unpack it elsewhere — every file comes back |
-| `testdata source` | integration | `pkmg:verify` (verify) | exit | verify a good chain, then a damaged one — the verdict has to move |
+| `testdata source` | integration | `pkgm:chain-any-name` (chain-any-name) | exit | pack → delta → verify → unpack round trip into a chain directory not named chain ($CASE_TMP/backups/home-share) — recognised by its content (chain.meta + packages/<m>) |
+| `testdata source` | integration | `pkgm:chain-delete` (chain-delete) | exit | delete chain — a dry run removes nothing |
+| `testdata source` | integration | `pkgm:chain-expire` (chain-expire) | exit | delete chain --until-package / --packages — a dry run removes nothing |
+| `testdata source` | integration | `pkgm:chain-file-store` (chain-file-store) | exit | a chain on an unmounted NFS export (nfs://, userspace client, no mount) — chain verify/init over NFS (any name), a full and a delta pack published into it at …/chain/packages/<m>, unpack and pkcm verify reading it, the… |
+| `testdata source` | integration | `pkgm:chain-init` (chain-init) | exit | chain verify (read-only, exit by state) and chain init (creates <path>/chain once) |
+| `testdata source` | integration | `pkgm:chain-one-source` (chain-one-source) | exit | pack source A into chain C (marked A) |
+| `testdata source` | integration | `pkgm:chain-smb-store` (chain-smb-store) | exit | a chain on an unmounted SMB share (smb://, userspace client, no mount) — chain verify/init over SMB, a full and a delta pack published into it, unpack and pkcm verify reading it, the share's directory the same chain at… |
+| `testdata source` | integration | `pkgm:chain-verify` (chain-verify) | exit | chain verify on every state — a chain (0, its name = its path within its filesystem), none yet (10), unmarked (11), a directory holding chains (12), a file or a directory of other content (13), a chain of another name (… |
+| `testdata source` | integration | `pkgm:copy-set` (copy-set) | exit | pack with two copies (both markers in all three chains + the central record) |
+| `testdata source` | integration | `pkgm:dedup-global` (dedup-global) | exit | --dedup global — two chains share one chunk store (data stored once), show/check/prune chunks, refusals for tape/stream targets and for copies on one store, copies with their own stores restore without the target's. |
+| `testdata source` | integration | `pkgm:diff` (diff) | exit | diff a delta's crawl against the chain head — the local form and the pull-lease form, every parameter written out |
+| `testdata source` | integration | `pkgm:finalize-checked` (finalize-checked) | exit | hold to dispatch, the record names the container |
+| `testdata source` | integration | `pkgm:finalize` (finalize) | exit | finalize an encrypted delta (every parameter written out) — the package id is reported, the chain stays bound to its source, and the head restores it. |
+| `testdata source` | integration | `pkgm:hold` (hold) | exit | hold the source (every parameter written out) — the freeze descriptor names the view |
+| `testdata source` | integration | `pkgm:pa-un-vf` (pa-un-vf) | exit | the round trip passes with its three steps (pack, unpack, verify) and the engine removes its scratch with the default chain and restore in it |
+| `testdata source` | integration | `pkgm:pack-empty-delta` (pack-empty-delta) | exit | a delta over an unchanged source writes an empty package |
+| `testdata source` | integration | `pkgm:pack-id-minted-once` (pack-id-minted-once) | exit | two packs leave exactly two packages, 1 and 2 — no stray folder |
+| `testdata source` | integration | `pkgm:pack-no-side-steps` (pack-no-side-steps) | exit | pack --dry-run true writes nothing (no chain, no store) |
+| `testdata source` | integration | `pkgm:pack-value-intact` (pack-value-intact) | exit | pack with an --by value holding |
+| `testdata source` | integration | `pkgm:pack` (pack) | exit | pack a source into a new chain — the command's own first duty |
+| `testdata source` | integration | `pkgm:package-meta` (package-meta) | exit | a package is its six entries (nothing locked, so no files-locked) with package-meta.msgpack written last |
+| `testdata source` | integration | `pkgm:plan` (plan) | exit | plan a delta (every parameter written out): two units, a 1 KiB container cap, the given package id, aes-256-gcm — the package built from it restores the source. |
+| `testdata source` | integration | `pkgm:policy-default` (policy-default) | exit | pack's default policy, named pack — seeded (a stored `default` converted), changed, used by every pack without naming it, named by --policy pack (default its alias), overridden by a flag (warned), under --policy P, not… |
+| `testdata source` | integration | `pkgm:policy-retention` (policy-retention) | exit | a policy's retention, enforced by pkcm cleanup — dry run first, then the expired prefix goes. |
+| `testdata source` | integration | `pkgm:policy` (policy) | exit | set a pack and an unpack parameter policy, get them, pack and unpack by them — the CLI wins, the package records it |
+| `testdata source` | integration | `pkgm:report` (report) | exit | report a delta by id (every parameter written out) — its counts, its base and the verified flag |
+| `testdata source` | integration | `pkgm:rest-serve` (rest-serve) | exit | aoex pkgm serve on a free port — list, describe, refuse (400), start init chain (202 + Location), follow the run to succeeded, the OpenAPI document |
+| `testdata source` | integration | `pkgm:results-delete-chain` (results-delete-chain) | exit | three packs register their chain as a run result with the deleter pkgm delete chain |
+| `testdata source` | integration | `pkgm:seal` (seal) | exit | pack, sign, seal — and a seal on an unsigned chain is refused. |
+| `testdata source` | integration | `pkgm:sign` (sign) | exit | pack, sign the head, and have the signature ladder pass on it. |
+| `testdata source` | integration | `pkgm:sy-un-vf` (sy-un-vf) | exit | synthesize, unpack the new full and its origin, compare the two restores — the head's view (three steps, the run's scratch removed, the restore of its own kept), then an older package's with every parameter written out. |
+| `testdata source` | integration | `pkgm:synthesize-needed` (synthesize-needed) | exit | a full-only chain is synthesizable |
+| `testdata source` | integration | `pkgm:synthesize` (synthesize) | exit | full, delta, then synthesize — a new full built from the chain alone |
+| `testdata source` | integration | `pkgm:unpack-needed` (unpack-needed) | exit | full, delta, the full removed — the delta's unpack is refused at check, naming the full, before the plan |
+| `testdata source` | integration | `pkgm:unpack` (unpack) | exit | pack a source, unpack it elsewhere — every file comes back |
+| `testdata source` | integration | `pkgm:verify` (verify) | exit | verify a good chain, then a damaged one — the verdict has to move |
 | `testdata source` | integration | `prot:ba-re-vf` (ba-re-vf) | exit | the backup round trip passes with its three steps (backup, restore, verify) and the engine removes its scratch with the default chain and restore in it |
 | `testdata source` | integration | `prot:backup-chain` (backup-chain) | exit | a chain written by backup (full + delta), audit runs/history/verify, the head restored |
 | `testdata source` | integration | `prot:backup-defaults-any-edition` (backup-defaults-any-edition) | exit | aoex prot backup with its defaults (musts only) writes its package and exits 0 in every edition — in the open edition the retention step keeps everything and says retention is the enterprise edition's |

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # testdata chain.sh — standalone shell form of ../../../specs/run/wf/atomic/testdata.chain.yaml.
-# Build a real pkmg chain from a fresh fixture source
+# Build a real pkgm chain from a fresh fixture source
 # 1 step(s).
 # Required (export as environment variables): SOURCE, TARGET
 # Optional (--flag, or environment variable): --workflow, --workload,
