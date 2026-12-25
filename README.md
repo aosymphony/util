@@ -46,9 +46,9 @@ ships one binary, `aoex-<family>`). One form lives here:
   demo-pkgm-pa-sy-pa-un-vf); a demo step is the family command itself,
   which the workflow engine records as a CHILD RUN of the demo's run, and
   the report is `aoex wfen report history RUN_ID` (the checks: `aoex util
-  check testdata`, `aoex pkmg verify --reference`, `aoex pkmg check chain
-  --head-from`); a chain's directory on disk is `aoex pkmg locate chain`; a
-  signing key is `aoex pkmg keygen`. Utility commands are not test-only — an
+  check testdata`, `aoex pkgm verify --reference`, `aoex pkgm check chain
+  --head-from`); a chain's directory on disk is `aoex pkgm locate chain`; a
+  signing key is `aoex pkgm keygen`. Utility commands are not test-only — an
   assertion is as at home in a verify step or any workflow as in a
   scenario.
   The STAND-INS for external programs are commands too: `aoex util
