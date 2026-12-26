@@ -39,20 +39,20 @@ liefert ein Binary, `aoex-<family>`). Eine Form liegt hier:
   FIXTURES der Szenarien sind ebenfalls Unterkommandos: `source --target D` (der
   deterministische Baum aus drei Dateien, mit dem jedes pack-Szenario beginnt), `chain
   --source D --target C [--work W]` (eine daraus gepackte Kette, vom kompilierten
-  `aoex pkmg pack --mode full --inline`) und `policy --target F --name N
+  `aoex pkgm pack --mode full --inline`) und `policy --target F --name N
   [--entry-source S] [--entry-target T]` (ein minimales prot-Richtliniendokument).
   Der Generator hinter `testdata` ist `scripts/make-testdata.py` (Python),
   vom Skriptschritt nach `$AO_HOME/util/scripts` installiert und von
   `aoex-util` ausgeführt — kein Kommando im PATH. Die Layouts der Demos sind
   Parameterrichtlinien von `testdata`, die die Demos setzen (`demo-source-1` für die
   5-GB-Demos, `-5`, und `demo-source-2` für ihre 1-GB-Voreinstellungen, `-1`: demo-ba-re-vf und
-  demo-ba-sy-ba-re-vf von prot, demo-pkmg-pa-un-vf und
-  demo-pkmg-pa-sy-pa-un-vf von pkmg); ein Demo-Schritt ist das Familienkommando selbst,
+  demo-ba-sy-ba-re-vf von prot, demo-pkgm-pa-un-vf und
+  demo-pkgm-pa-sy-pa-un-vf von pkgm); ein Demo-Schritt ist das Familienkommando selbst,
   das die Workflow-Engine als KINDLAUF des Demo-Laufs aufzeichnet, und
   der Bericht ist `aoex wfen report history RUN_ID` (die Prüfungen: `aoex util
-  check testdata`, `aoex pkmg verify --reference`, `aoex pkmg check chain
-  --head-from`); das Verzeichnis einer Kette auf der Platte ist `aoex pkmg locate chain`; ein
-  Signaturschlüssel ist `aoex pkmg keygen`. Utility-Kommandos sind nicht nur für Tests — eine
+  check testdata`, `aoex pkgm verify --reference`, `aoex pkgm check chain
+  --head-from`); das Verzeichnis einer Kette auf der Platte ist `aoex pkgm locate chain`; ein
+  Signaturschlüssel ist `aoex pkgm keygen`. Utility-Kommandos sind nicht nur für Tests — eine
   Zusicherung ist in einem Prüfschritt oder einem beliebigen Workflow ebenso zu Hause wie in einem
   Szenario.
   Die STELLVERTRETER für externe Programme sind ebenfalls Kommandos: `aoex util
@@ -63,7 +63,7 @@ liefert ein Binary, `aoex-<family>`). Eine Form liegt hier:
   und enden so, wie es die ao-prvd-*-Skripte taten (ihr Text ist in
   aoex-util kompiliert und wird von /bin/sh ausgeführt). Eine Einstellung, die ein externes
   Programm wählt, nimmt eine KOMMANDOZEILE, daher nennt sie den Stellvertreter als Kommando:
-  `PKMG_SBATCH_BIN='aoex util prvd-sbatch'` (`--workload slurm` von ctnr),
+  `PKGM_SBATCH_BIN='aoex util prvd-sbatch'` (`--workload slurm` von ctnr),
   `AOEX_SNAP_BIN='aoex util prvd-snap'` (der Snapshot-Mechanismus von frze). util
   liefert keine Shell-Kommandos (kein `bin/`).
 
