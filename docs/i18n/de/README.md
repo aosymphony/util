@@ -63,7 +63,7 @@ liefert ein Binary, `aoex-<family>`). Eine Form liegt hier:
   und enden so, wie es die ao-prvd-*-Skripte taten (ihr Text ist in
   aoex-util kompiliert und wird von /bin/sh ausgeführt). Eine Einstellung, die ein externes
   Programm wählt, nimmt eine KOMMANDOZEILE, daher nennt sie den Stellvertreter als Kommando:
-  `PKGM_SBATCH_BIN='aoex util prvd-sbatch'` (`--workload slurm` von ctnr),
+  `PKGM_SBATCH_BIN='aoex util prvd-sbatch'` (`--workload slurm` von pkct),
   `AOEX_SNAP_BIN='aoex util prvd-snap'` (der Snapshot-Mechanismus von frze). util
   liefert keine Shell-Kommandos (kein `bin/`).
 
