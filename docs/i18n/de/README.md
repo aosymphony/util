@@ -1,5 +1,5 @@
 ---
-translated_from: {source: ../README.md, sha256: de16f8a0f3803857830b78d5ed738c9927e0387d745225ca7e25be924083f599, lang: de}
+translated_from: {source: ../README.md, sha256: 8a3c8a9ae5bcf9f41c259068c3e3b5a7059e548ca7a589db90ce74ced4a77ec2, lang: de}
 ---
 
 # util — gemeinsame Utility-Kommandos
@@ -14,7 +14,7 @@ drei Orten aus genutzt werden kann, die es vorher nicht teilen konnten:
 Alles wird als `aoex util …` aufgerufen (jede Familie
 liefert ein Binary, `aoex-<family>`). Eine Form liegt hier:
 
-* **`aoex-util`** — die Rust-CLI der Familie (`aoex util <verb>`): `assert`
+* **`aoex-util`** — die Rust-CLI der Familie (`aoex util <command>`): `assert`
   (Feldzusicherungen über einem JSON-Dokument), `acquire port` (freie Ports für die
   eigenen Listener eines Tests, die Port 0 nicht nehmen können: unterhalb des ephemeren
   Bereichs des Kernels, als frei geprüft, für `--hold-secs` in `/tmp/ao-acquired-ports`
@@ -67,7 +67,7 @@ liefert ein Binary, `aoex-<family>`). Eine Form liegt hier:
   `AOEX_SNAP_BIN='aoex util prvd-snap'` (der Snapshot-Mechanismus von frze). util
   liefert keine Shell-Kommandos (kein `bin/`).
 
-> **Utility** — direkt von einer Person genutzt, von keiner anderen Familie zum Laufen gebraucht, nicht einzeln verkauft · Oberflächen: **Skripte** (`scripts/lib.sh`)
+> **Utility** — direkt von einer Person genutzt, von keiner anderen Familie zum Laufen gebraucht, nicht einzeln verkauft · Oberflächen: **CLI** (`aoex util`), **Skripte** (`scripts/lib.sh`)
 
 ## Die Kommandos für Dateien, Prüfungen, Warten und Abrufen
 
@@ -90,6 +90,9 @@ Diese Kommandos nutzen sie dort, wo eine Shell-Zeile `echo >`, `cp`, `rm`, `mkdi
 | `aoex util copy directory --source A --target B` | kopiert einen Baum mit Modi, Zeiten und Links als Links; B nicht da = die Kopie, B ein Verzeichnis = die Kopie geht als B/A hinein | `cp -r A B`, `cp -a A B` |
 | `aoex util delete directory --directory D [--dry-run true]` | entfernt den Baum (eine angegebene Datei oder ein Link: diese); nicht da ist kein Fehler; `/`, ein leerer Wert und das Home-Verzeichnis werden abgewiesen | `rm -rf D` |
 | `aoex util create token --bytes N [--format hex\|base64\|base64url] [--output-file F]` | N Zufallsbytes aus der Quelle des Systems, ausgegeben oder nach F geschrieben (Modus 0600) | `openssl rand -hex N`, `openssl rand -base64 N` |
+| `aoex util check output --file F --golden G [--update true] [--redact RE=TOKEN…] [--dry-run]` | die Ausgabe (`-` = die Pipe) ist Zeile für Zeile der Text der Golden-Datei; `[..]` in einer Golden-Zeile = beliebiger Text, eine Zeile `...` = beliebig viele Zeilen; `--redact` ersetzt zuerst, was sich von Lauf zu Lauf ändert; `--update true` (oder `AO_GOLDEN_UPDATE=1`) schreibt G, wo es abweicht oder fehlt, ein passendes G bleibt; ein Unterschied wird als Zeilen-Diff gezeigt | Snapshots von trycmd / snapbox, `diff -u expected actual` |
+| `aoex util create stand-in --program NAME --answers F --into DIR` | schreibt DIR/NAME, einen Stellvertreter für ein externes Programm, der aus der JSON-Tabelle F antwortet (`[{"args": RE, "stdout": T, "stderr": T, "exit": N}]`, der erste passende Eintrag; keiner: Exit 127) und jeden Aufruf aufzeichnet | ein Skript namens `ssh` vorn im PATH, `Mock` von ShellSpec, Stubs von bats |
+| `aoex util check stand-in --program NAME --into DIR [--calls N] [--args-contain T]` | der Stellvertreter wurde aufgerufen (genau N-mal; mit `--args-contain` nur die Aufrufe, deren Wörter T enthalten) | `grep -c` auf einem selbst geschriebenen Aufrufprotokoll |
 
 Jedes gibt eine Zeile aus, die sagt, was es getan hat (`show file` und `fetch url` geben den Inhalt aus); `--output json` liefert dasselbe als ein JSON-Objekt.
 Die Exit-Codes sind für alle gleich.
@@ -97,12 +100,15 @@ Die Exit-Codes sind für alle gleich.
 | Exit | Bedeutung |
 |---|---|
 | 0 | erledigt; eine Prüfung: sie trifft zu; `wait`: die Bedingung trifft zu |
-| 1 | nicht erledigt; eine Prüfung: sie trifft nicht zu, und `<verb> failed: <what>: expected … found …` auf stderr sagt, was abwich; `wait`: die Frist ist abgelaufen; eine Datei, die nicht gelesen oder geschrieben werden kann |
+| 1 | nicht erledigt; eine Prüfung: sie trifft nicht zu, und `<command> failed: <what>: expected … found …` auf stderr sagt, was abwich; `wait`: die Frist ist abgelaufen; eine Datei, die nicht gelesen oder geschrieben werden kann |
 | 2 | der Aufruf ist falsch: ein Parameter fehlt, zwei schließen einander aus, keine Prüfung genannt, ein Kommando, das kein aoex-Kommando ist |
 
 `check command` führt nur aoex-Kommandos aus: Ein Szenario bleibt eine Liste von aoex-Kommandos.
-`remove file` und `delete directory` haben ihren eigenen Probelauf; `write file`, `copy file`, `copy directory`, `create directory`, `create token` und `fetch url` werden über das `--dry-run` des Routers vorab gezeigt; die Prüfungen, `show file` und `wait` sind Lesezugriffe und laufen unter einem Probelauf.
-Ihre Szenarien sind `file-verbs`, `check-verbs`, `wait-fetch`, `tree-value-token` und `fetch-requests` (`specs/test/cli/wf`).
+Jede Prüfung — `check text`, `check file`, `check command`, `check output`, `check stand-in`, `assert` und `fetch url` — nimmt `--retry-timeout S [--retry-sleep S]`: Sie wird wiederholt (jede Sekunde, sofern nicht genannt), bis sie zutrifft oder die Zeit abgelaufen ist, und dann wird der letzte Befund mit der Zahl der Versuche gemeldet; was über die Pipe kommt, wird einmal gelesen und mit einer Wiederholung abgewiesen.
+`assert --path` nimmt neben dem Punktpfad eine Teilmenge von JSONPath: `[*]` und `*` wählen jedes Element, `[N]` eines, `[?(@.state=='ok')]` (auch `!=`, `[?(@.note)]`) die Elemente, deren Feld den Wert hat; jeder Vergleich gilt für jedes gewählte Feld, und `--count N` verlangt genau N davon.
+`fetch url --expect-json PATH=VALUE` prüft ein Feld des JSON-Bodys der Antwort (Exit 1 nennt es), `--capture NAME=PATH --capture-file F` schreibt Zeilen `NAME=value` für den nächsten Schritt.
+`remove file`, `delete directory` und `check output --update` haben ihren eigenen Probelauf; `create stand-in`, `write file`, `copy file`, `copy directory`, `create directory`, `create token` und `fetch url` werden über das `--dry-run` des Routers vorab gezeigt; die Prüfungen, `show file` und `wait` sind Lesezugriffe und laufen unter einem Probelauf.
+Ihre Szenarien sind `file-verbs`, `check-verbs`, `wait-fetch`, `tree-value-token`, `fetch-requests`, `assert`, `golden`, `retry` und `stand-in` (`specs/test/cli/wf`).
 
 ## Warum Kommandos und keine eingebundene Bibliothek
 
@@ -138,13 +144,13 @@ Abhängigen, also sind Abhängigkeiten Eingangsnachbarn und Abhängige Ausgangsn
 **Der Rust-Graph** — Repos (Familien), die die Crates der anderen über
 Git-Tag importieren:
 
-- **rust-dependencies:** `ao-clap` (`command-spec`, die gemeinsame
-  Router-/Spec-Schicht) — das eine Crate, das `aoex-util` braucht; der Generator ist
+- **rust-dependencies:** `clap` (`command-spec`, die gemeinsame
+  Router-/Spec-Schicht) und `fndn`; der Generator ist
   Python (stdlib; PIL, wenn installiert), die Stellvertreter sind sh.
 - **rust-dependents:** keine — kein nachgelagertes Repo (keine Familie) importiert ein
   `util`-Crate; Verbraucher rufen stattdessen `aoex util …` auf.
 
-Eine Karte hier: `testdata` (der Generator; Gruppe `prove`). Die
+Eine Basiskarte hier: `testdata` (der Generator; Gruppe `prove`). Die
 Demo-Beispielkarten und Szenarien anderer Familien rufen `aoex util testdata` auf
 (und seine Unterkommandos `source`, `chain`, `policy`, `edit`); der
 snapdiff-Nachweis von snap führt `aoex util prvd-snap` aus.

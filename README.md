@@ -10,7 +10,7 @@ from three places that could not share it before:
 Everything is called as `aoex util …` (every family
 ships one binary, `aoex-<family>`). One form lives here:
 
-* **`aoex-util`** — the family's Rust CLI (`aoex util <verb>`): `assert`
+* **`aoex-util`** — the family's Rust CLI (`aoex util <command>`): `assert`
   (field assertions on a JSON document), `acquire port` (free ports for a
   test's own listeners that cannot take port 0: below the kernel's ephemeral
   range, probed free, claimed for `--hold-secs` in `/tmp/ao-acquired-ports`
@@ -63,7 +63,7 @@ ships one binary, `aoex-<family>`). One form lives here:
   `AOEX_SNAP_BIN='aoex util prvd-snap'` (frze's snapshot mechanism). util
   ships no shell commands (no `bin/`).
 
-> **utility** — used directly by a person, needed by no other family to run, not sold on its own · surfaces: **scripts** (`scripts/lib.sh`)
+> **utility** — used directly by a person, needed by no other family to run, not sold on its own · surfaces: **CLI** (`aoex util`), **scripts** (`scripts/lib.sh`)
 
 ## The file, check, wait and fetch commands
 
@@ -96,7 +96,7 @@ The exit codes are the same for all of them.
 | exit | meaning |
 |---|---|
 | 0 | done; a check: it holds; `wait`: the condition holds |
-| 1 | not done; a check: it does not hold, and `<verb> failed: <what>: expected … found …` on stderr says what differed; `wait`: the timeout passed; a file that cannot be read or written |
+| 1 | not done; a check: it does not hold, and `<command> failed: <what>: expected … found …` on stderr says what differed; `wait`: the timeout passed; a file that cannot be read or written |
 | 2 | the call is wrong: a parameter missing, two that exclude each other, no check named, a command that is no aoex command |
 
 `check command` runs aoex commands only: a scenario stays a list of aoex commands.
@@ -140,13 +140,13 @@ dependencies are in-neighbours and dependents out-neighbours.
 **The Rust graph** — repos (families) importing each other's crates by
 git tag:
 
-- **rust-dependencies:** `ao-clap` (`command-spec`, the shared
-  router/spec layer) — the one crate `aoex-util` needs; the generator is
+- **rust-dependencies:** `clap` (`command-spec`, the shared
+  router/spec layer) and `fndn`; the generator is
   Python (stdlib; PIL when installed), the stand-ins are sh.
 - **rust-dependents:** none — no downstream repo (family) imports a
   `util` crate; consumers call `aoex util …` instead.
 
-One card here: `testdata` (the generator; group `prove`). The demo
+One base card here: `testdata` (the generator; group `prove`). The demo
 example cards and scenarios of other families call `aoex util testdata`
 (and its `source`, `chain`, `policy`, `edit` subcommands); snap's
 snapdiff proof runs `aoex util prvd-snap`.

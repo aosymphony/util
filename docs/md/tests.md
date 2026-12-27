@@ -418,6 +418,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | integration | `pkgm:report` (report) | exit | report a delta by id (every parameter written out) — its counts, its base and the verified flag |
 | `assert` | integration | `pkgm:seal` (seal) | exit | pack, sign, seal — and a seal on an unsigned chain is refused. |
 | `assert` | integration | `pkgm:sign` (sign) | exit | pack, sign the head, and have the signature ladder pass on it. |
+| `assert` | integration | `pkgm:special-files` (special-files) | exit | fifos and sockets are left out of a pack by name (log, JSON, package), with --dedup chain and global |
 | `assert` | integration | `pkgm:synthesize` (synthesize) | exit | full, delta, then synthesize — a new full built from the chain alone |
 | `assert` | integration | `pkgm:unpack-needed` (unpack-needed) | exit | full, delta, the full removed — the delta's unpack is refused at check, naming the full, before the plan |
 | `assert` | integration | `pkgm:unpack` (unpack) | exit | pack a source, unpack it elsewhere — every file comes back |
