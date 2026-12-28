@@ -259,6 +259,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | integration | `disc:run-records` (run-records) | exit | run-record store — zero-not-error, enumeration + skip, agent/human get, 404/422/500 guards. |
 | `assert` | integration | `disc:run-start` (run-start) | exit | the scan backend — a plan runs, the record lands in the run store, history serves it, input guards hold. |
 | `assert` | integration | `disc:storage-objstor-data` (storage-objstor-data) | exit | aoex disc discover blk devices, facts, objstor rgw buckets and users and data db oracle against stand-ins and fixtures, their assets read back |
+| `assert` | integration | `dmsp:air-gapped` (air-gapped) | exit | aoex dmsp without any outbound connection — the document's whole life, search, export and the audit chain work with every proxy pointing at a closed port, no editor and no notifier. |
 | `assert` | integration | `dmsp:capture-scans` (capture-scans) | exit | capture a scan folder — OCR (a stand-in), rules, the files moved away, the recognised text searchable, a re-drop deduplicated. |
 | `assert` | integration | `dmsp:capture-share` (capture-share) | exit | capture a share through the crawler, classified by rules |
 | `assert` | integration | `dmsp:doc-lifecycle` (doc-lifecycle) | exit | define a library and a type, create a document, check it out and in, search it, get an old version back, verify the audit trail and catch a tampered one. |
