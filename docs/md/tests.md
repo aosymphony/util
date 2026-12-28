@@ -54,6 +54,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `acquire port` | cli | `hlth:report-scopes` (report-scopes) | asserted | hlth report — the ledger of published changes gives availability, failures and MTTR per scope (ao: per service |
 | `acquire port` | cli | `hlth:serve-agent` (serve-agent) | asserted | hlth serve — the agent answers /health/ready after its first pass, /health/live, /healthz, /health (health+json), /health/merged and /health/model |
 | `acquire port` | cli | `hlth:serve-concurrent` (serve-concurrent) | asserted | hlth serve under load — 400 parallel GETs across the five answers while passes run every second all answer with a status word |
+| `acquire port` | cli | `hlth:service-groups` (service-groups) | asserted | hlth list service-groups — two stand-in agents and a silent third node: primary and standby with its leader, all active, separate copies that say only on how many nodes they run, the silent node named with its reason an… |
 | `acquire port` | cli | `hlth:status-page` (status-page) | asserted | hlth serve — the status page: /status 404 while off (the default) |
 | `acquire port` | cli | `iclm:content-sites` (content-sites) | asserted | define two content sites, sync them — one over ssh —, find one behind after a promotion, and refuse to empty a site. |
 | `acquire port` | cli | `iclm:rollout-parallel` (rollout-parallel) | asserted | the rollout card patches four hosts (three over ssh to a private sshd, one local) in parallel under a limit of 2, placed by wlen |
@@ -99,6 +100,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `acquire port` | integration | `hlth:report-scopes` (report-scopes) | asserted | hlth report — the ledger of published changes gives availability, failures and MTTR per scope (ao: per service |
 | `acquire port` | integration | `hlth:serve-agent` (serve-agent) | asserted | hlth serve — the agent answers /health/ready after its first pass, /health/live, /healthz, /health (health+json), /health/merged and /health/model |
 | `acquire port` | integration | `hlth:serve-concurrent` (serve-concurrent) | asserted | hlth serve under load — 400 parallel GETs across the five answers while passes run every second all answer with a status word |
+| `acquire port` | integration | `hlth:service-groups` (service-groups) | asserted | hlth list service-groups — two stand-in agents and a silent third node: primary and standby with its leader, all active, separate copies that say only on how many nodes they run, the silent node named with its reason an… |
 | `acquire port` | integration | `hlth:status-page` (status-page) | asserted | hlth serve — the status page: /status 404 while off (the default) |
 | `acquire port` | integration | `iclm:content-sites` (content-sites) | asserted | define two content sites, sync them — one over ssh —, find one behind after a promotion, and refuse to empty a site. |
 | `acquire port` | integration | `iclm:rollout-parallel` (rollout-parallel) | asserted | the rollout card patches four hosts (three over ssh to a private sshd, one local) in parallel under a limit of 2, placed by wlen |
