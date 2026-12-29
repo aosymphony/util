@@ -54,6 +54,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `acquire port` | cli | `hlth:report-scopes` (report-scopes) | asserted | hlth report — the ledger of published changes gives availability, failures and MTTR per scope (ao: per service |
 | `acquire port` | cli | `hlth:serve-agent` (serve-agent) | asserted | hlth serve — the agent answers /health/ready after its first pass, /health/live, /healthz, /health (health+json), /health/merged and /health/model |
 | `acquire port` | cli | `hlth:serve-concurrent` (serve-concurrent) | asserted | hlth serve under load — 400 parallel GETs across the five answers while passes run every second all answer with a status word |
+| `acquire port` | cli | `hlth:service-acts` (service-acts) | asserted | hlth stop, start and restart service — a dry run and a stop without a reason change nothing |
 | `acquire port` | cli | `hlth:service-groups` (service-groups) | asserted | hlth list service-groups — two stand-in agents and a silent third node: primary and standby with its leader, all active, separate copies that say only on how many nodes they run, the silent node named with its reason an… |
 | `acquire port` | cli | `hlth:status-page` (status-page) | asserted | hlth serve — the status page: /status 404 while off (the default) |
 | `acquire port` | cli | `iclm:content-sites` (content-sites) | asserted | define two content sites, sync them — one over ssh —, find one behind after a promotion, and refuse to empty a site. |
@@ -100,6 +101,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `acquire port` | integration | `hlth:report-scopes` (report-scopes) | asserted | hlth report — the ledger of published changes gives availability, failures and MTTR per scope (ao: per service |
 | `acquire port` | integration | `hlth:serve-agent` (serve-agent) | asserted | hlth serve — the agent answers /health/ready after its first pass, /health/live, /healthz, /health (health+json), /health/merged and /health/model |
 | `acquire port` | integration | `hlth:serve-concurrent` (serve-concurrent) | asserted | hlth serve under load — 400 parallel GETs across the five answers while passes run every second all answer with a status word |
+| `acquire port` | integration | `hlth:service-acts` (service-acts) | asserted | hlth stop, start and restart service — a dry run and a stop without a reason change nothing |
 | `acquire port` | integration | `hlth:service-groups` (service-groups) | asserted | hlth list service-groups — two stand-in agents and a silent third node: primary and standby with its leader, all active, separate copies that say only on how many nodes they run, the silent node named with its reason an… |
 | `acquire port` | integration | `hlth:status-page` (status-page) | asserted | hlth serve — the status page: /status 404 while off (the default) |
 | `acquire port` | integration | `iclm:content-sites` (content-sites) | asserted | define two content sites, sync them — one over ssh —, find one behind after a promotion, and refuse to empty a site. |
@@ -573,6 +575,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | integration | `work:release-approvals` (release-approvals) | exit | a rule on one work area, the release refused, approved by another account, asked again after a change |
 | `assert` | integration | `work:report-links` (report-links) | exit | a report link, its form shut and then switched on while the server runs, two requests and the limit, one accepted as a corrective work order, one rejected, the link removed. |
 | `assert` | integration | `work:requested-run` (requested-run) | exit | order → release → run → admitted steps → actual load booked → close under four eyes |
+| `assert` | integration | `work:robot-connection` (robot-connection) | exit | a robot connection created, changed, shown, listed and deleted |
 | `assert` | integration | `work:serve-api` (serve-api) | exit | serve refuses a wrong --listen and, without accounts, an address off loopback |
 | `assert` | integration | `work:shift-log` (shift-log) | exit | a night shift writes two entries, hands over, the early shift acknowledges. |
 | `assert` | integration | `work:storerooms-and-buying` (storerooms-and-buying) | exit | storerooms, a transfer, an issue out of a room, a requisition under four eyes, a purchase order received in parts. |
@@ -1151,12 +1154,14 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `testdata` | integration | `pkgm:endpoints` (endpoints) | exit | file:// endpoints round-trip (pack → unpack → verify, 0 mismatches) |
 | `testdata` | integration | `pkgm:hard-links` (hard-links) | exit | hard-linked names are packed once and restored as links — a full pack, then a link added, removed, renamed and its count changed from outside the tree, each restored and verified against the source and the package |
 | `testdata` | integration | `pkgm:pack-parallel-stress` (pack-parallel-stress) | exit | eight packs at once into eight chains all succeed and verify |
+| `testdata` | integration | `pkgm:two-packs-of-one-run` (two-packs-of-one-run) | exit | two packs of one run into one chain, at once, are serialized by the pack lock (the second waits, two whole packages, no lock and no fragment left) |
 | `testdata` | integration | `prot:backup-chain-length` (backup-chain-1, backup-chain-2, backup-chain-3, … (10 cases)) | exit | a chain of N packages (N = 1…10) from the every-type tree, one generator step per delta backup |
 | `testdata` | integration | `prot:backup-file-types` (backup-file-types) | exit | the every-type tree backs up and restores with each type intact through prot's backup and restore. |
 | `testdata` | stress | `testdata-parallel-stress` | exit | six test data trees generated concurrently with --jobs 8 from one seed are identical to a --jobs 1 tree |
 | `testdata` | stress | `pkct:build-work-lease` (build-work-lease) | exit | two pkct build work lease workers at once over one plan's partition list — every partition built once, the barrier verified, the finalized package restores the source |
 | `testdata` | stress | `pkct:dispatch-stress` (dispatch-stress) | exit | pkct dispatch with 8 workers (2 compression threads each) over a plan of many partitions |
 | `testdata` | stress | `pkgm:pack-parallel-stress` (pack-parallel-stress) | exit | eight packs at once into eight chains all succeed and verify |
+| `testdata` | stress | `pkgm:two-packs-of-one-run` (two-packs-of-one-run) | exit | two packs of one run into one chain, at once, are serialized by the pack lock (the second waits, two whole packages, no lock and no fragment left) |
 | `testdata` | integration | `migr:fs-migration-acls-live` | live-unverified | a tree with an NFS version 4 access list migrated to an SMB share and back with OWNERS_AND_ACLS=true (AO_MIGR_TEST_NFS4_URI / _DIR, AO_MIGR_TEST_SMB_URI / _DIR), the verify step comparing owners and lists, the lists rea… |
 | `testdata` | integration | `migr:fs-migration-nfs4-live` | live-unverified | one fs migration out of an NFS version 4 export and one into it (AO_MIGR_TEST_NFS4_URI, mounted at AO_MIGR_TEST_NFS4_DIR), the phases initial, delta and cutover with every file read back |
 | `testdata` | integration | `migr:fs-migration-nodes-live` | live-unverified | one fs migration whose unpack is spread over AO_MIGR_TEST_NODES nodes of the workload engine (WORKLOAD_NODES), in a directory all of them see (AO_MIGR_TEST_SHARED_DIR): initial, delta and cutover with every file read ba… |
@@ -1258,10 +1263,14 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `testdata source` | integration | `pkgm:unpack` (unpack) | exit | pack a source, unpack it elsewhere — every file comes back |
 | `testdata source` | integration | `pkgm:verify` (verify) | exit | verify a good chain, then a damaged one — the verdict has to move |
 | `testdata source` | integration | `prot:ba-re-vf` (ba-re-vf) | exit | the backup round trip passes with its three steps (backup, restore, verify) and the engine removes its scratch with the default chain and restore in it |
+| `testdata source` | integration | `prot:backup-auto-record` (backup-auto-record) | exit | prot backup --mode auto runs to its end with the synthesize of its card in a run of its own |
 | `testdata source` | integration | `prot:backup-chain` (backup-chain) | exit | a chain written by backup (full + delta), audit runs/history/verify, the head restored |
 | `testdata source` | integration | `prot:backup-defaults-any-edition` (backup-defaults-any-edition) | exit | aoex prot backup with its defaults (musts only) writes its package and exits 0 in every edition — in the open edition the retention step keeps everything and says retention is the enterprise edition's |
 | `testdata source` | integration | `prot:backup-no-side-steps` (backup-no-side-steps) | exit | backup --mode auto (full, then delta), the new chain registered as a prot chain store, retention applied by the backup itself, a due synthetic full built under --mode auto, --dry-run writes nothing. |
+| `testdata source` | integration | `prot:backup-resumed` (backup-resumed) | exit | prot backup --mode auto fails in its retention |
 | `testdata source` | integration | `prot:dedup-global` (dedup-global) | exit | prot show dedup, verify dedup and housekeeping chunks over a target's chunk store that two --dedup global backups share. |
+| `testdata source` | integration | `prot:one-run-chains` (one-run-chains) | exit | three backups in one run, two of them at the same time into the same chain |
+| `testdata source` | integration | `prot:run-deletion` (run-deletion) | exit | a run with three backups |
 | `testdata source` | integration | `prot:sy-re-vf` (sy-re-vf) | exit | the synthetic full of a backup chain restores and verifies in three steps (synthesize, restore, verify), the run's scratch removed and the restore of its own kept, and it refuses a restore over the chain's source. |
 | `testdata steps` | cli | `testdata` | asserted | the test data command — generate, the five change steps in parallel, report, mark, a second round, reset |
 | `testdata steps` | unit | `ao-util-cli` `the_other_order_is_the_command` | test | the other order is the command |
