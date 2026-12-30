@@ -674,6 +674,10 @@ pub struct CheckCommand {
     /// text. Empty = not checked.
     #[arg(long, value_name = "CONTAINS", default_value = "")]
     pub contains: String,
+    /// Where the command runs: here (empty), `ssh:<host>`,
+    /// `container:<name>` (podman) or `pod:<namespace>/<name>` (kubectl).
+    #[arg(long, value_name = "CHECK_ON", default_value = "")]
+    pub on: String,
     /// text for a person, json for a program.
     #[arg(long, value_enum, value_name = "OUTPUT", default_value = "text")]
     pub output: Output,
@@ -687,6 +691,28 @@ pub struct CheckCommand {
     pub words: Vec<String>,
     #[command(flatten)]
     pub retry: crate::harness::Retry,
+}
+
+/// THE SAME COMMAND SOMEWHERE ELSE: the program and its words that run
+/// `words` at `on`, and the exit code with which that program says that it
+/// did not get there at all (no answer of the command).
+fn elsewhere(on: &str, words: &[String]) -> Result<(Vec<String>, i32), String> {
+    let (kind, at) = on.split_once(':').unwrap_or(("", ""));
+    let plain = |s: &str, more: &str| s.starts_with(|c: char| c.is_ascii_alphanumeric()) && s.chars().all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c) || more.contains(c));
+    let v = |w: &[&str]| w.iter().map(|x| x.to_string()).chain(words.iter().cloned()).collect::<Vec<_>>();
+    match kind {
+        "ssh" if plain(at, "@:") => {
+            // (the other side's shell reads the words again: each one quoted)
+            let line = shlex::try_join(words.iter().map(String::as_str)).map_err(|e| format!("the command cannot go through ssh: {e}"))?;
+            Ok((["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", at, &line].map(String::from).to_vec(), 255))
+        }
+        "container" if plain(at, "") => Ok((v(&["podman", "exec", at]), 125)),
+        "pod" => match at.split_once('/') {
+            Some((ns, pod)) if plain(ns, "") && plain(pod, "") => Ok((v(&["kubectl", "exec", "--namespace", ns, pod, "--"]), 125)),
+            _ => Err(format!("--on {on}: pod:<namespace>/<name>")),
+        },
+        _ => Err(format!("--on {on}: ssh:<host>, container:<name> or pod:<namespace>/<name>")),
+    }
 }
 
 /// `check command`: run the aoex command, compare how it ended. `aoex` is
@@ -712,9 +738,16 @@ fn check_command_once(a: &CheckCommand, aoex: &str) -> Res {
         return Err(usage(format!("`{first}` is no aoex command: check command runs `aoex <family> <command> …` only")));
     }
     let shown = words.join(" ");
-    let program = if first == "aoex" { aoex } else { first.as_str() };
+    let (line, not_there) = if a.on.trim().is_empty() {
+        let program = if first == "aoex" { aoex } else { first.as_str() };
+        ([program.to_string()].into_iter().chain(words[1..].iter().cloned()).collect::<Vec<_>>(), None)
+    } else {
+        let (l, c) = elsewhere(a.on.trim(), &words).map_err(usage)?;
+        (l, Some(c))
+    };
+    let program = &line[0];
     let out = std::process::Command::new(program)
-        .args(&words[1..])
+        .args(&line[1..])
         .stdin(std::process::Stdio::null())
         .output()
         .map_err(|e| Fail { code: 2, message: format!("run {program}: {e}"), json: None })?;
@@ -724,7 +757,10 @@ fn check_command_once(a: &CheckCommand, aoex: &str) -> Res {
     };
     let stdout = String::from_utf8_lossy(&out.stdout);
     let stderr = String::from_utf8_lossy(&out.stderr);
-    let j = json!({"ok": true, "command": words, "exit": got, "expected_exit": want,
+    if not_there == Some(got) {
+        return Err(Fail { code: 2, message: format!("{}: the command did not run there ({program} ended with {got}): {}", a.on, stderr.trim()), json: None });
+    }
+    let j = json!({"ok": true, "command": words, "on": a.on, "exit": got, "expected_exit": want,
                    "contains": a.contains, "stdout": stdout, "stderr": stderr});
     let printed = || {
         let mut s = String::new();
@@ -2301,7 +2337,23 @@ mod tests {
     }
 
     fn command_args(exit: i32, contains: &str, line: &[&str]) -> CheckCommand {
-        CheckCommand { exit, contains: contains.into(), output: Output::Text, command_line: String::new(), words: line.iter().map(|w| w.to_string()).collect(), retry: Default::default() }
+        CheckCommand { exit, contains: contains.into(), on: String::new(), output: Output::Text, command_line: String::new(), words: line.iter().map(|w| w.to_string()).collect(), retry: Default::default() }
+    }
+
+    // tests: check command
+    #[test]
+    fn the_same_check_runs_on_another_host_and_in_a_container() {
+        let w: Vec<String> = ["aoex", "say", "it's; id", "0"].map(String::from).to_vec();
+        let (l, code) = elsewhere("ssh:ao02", &w).unwrap();
+        assert_eq!((l[0].as_str(), l[5].as_str(), l.len(), code), ("ssh", "ao02", 7, 255));
+        assert_eq!(shlex::split(&l[6]).unwrap(), w, "the shell on the other side reads the same words");
+        assert_eq!(elsewhere("container:web", &w).unwrap().0[..4], ["podman", "exec", "web", "aoex"]);
+        assert_eq!(elsewhere("pod:shop/web-0", &w).unwrap().0[..7], ["kubectl", "exec", "--namespace", "shop", "web-0", "--", "aoex"]);
+        for bad in ["ao02", "ssh:", "ssh:-oProxyCommand=id", "container:a b", "pod:web-0", "vm:x"] {
+            assert!(elsewhere(bad, &w).is_err(), "{bad}");
+            let c = CheckCommand { on: bad.into(), ..command_args(0, "", &["aoex", "say", "x", "0"]) };
+            assert_eq!(check_command(&c, "/nowhere/aoex").unwrap_err().code, 2, "{bad}");
+        }
     }
 
     // tests: check command
