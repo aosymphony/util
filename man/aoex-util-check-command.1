@@ -4,7 +4,7 @@
 .SH NAME
 command \- Check how an aoex command ends: its exit code, and what it prints
 .SH SYNOPSIS
-\fBcommand\fR [\fB\-\-exit\fR] [\fB\-\-contains\fR] [\fB\-\-output\fR] [\fB\-\-command\-line\fR] [\fB\-\-retry\-timeout\fR] [\fB\-\-retry\-sleep\fR] [\fB\-h\fR|\fB\-\-help\fR] [\fICOMMAND_WORDS\fR] 
+\fBcommand\fR [\fB\-\-exit\fR] [\fB\-\-contains\fR] [\fB\-\-on\fR] [\fB\-\-output\fR] [\fB\-\-command\-line\fR] [\fB\-\-retry\-timeout\fR] [\fB\-\-retry\-sleep\fR] [\fB\-h\fR|\fB\-\-help\fR] [\fICOMMAND_WORDS\fR] 
 .SH DESCRIPTION
 Check how an aoex command ends: its exit code, and what it prints.
 .PP
@@ -16,6 +16,9 @@ The exit code the command must end with (0 = it must succeed; 2, 3 … = the ref
 .TP
 \fB\-\-contains\fR \fI<CONTAINS>\fR [default: ]
 What the command prints (stdout and stderr) must contain this text. Empty = not checked
+.TP
+\fB\-\-on\fR \fI<CHECK_ON>\fR [default: ]
+Where the command runs: here (empty), `ssh:<host>`, `container:<name>` (podman) or `pod:<namespace>/<name>` (kubectl)
 .TP
 \fB\-\-output\fR \fI<OUTPUT>\fR [default: text]
 text for a person, json for a program

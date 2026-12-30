@@ -7,7 +7,8 @@
 # effect read back by the check verbs: write file (a text with its newline,
 # --append, --from a file and from the pipe, --file-mode, the directories
 # made, --text with --from refused), copy file (to a name, into a directory,
-# the mode kept, a directory as source refused, a missing source), create
+# the mode kept, a directory as source refused, a missing source, the file
+# itself as target refused and its content kept), create
 # directory (made once, there the second time), show file (whole, --lines,
 # --tail, both refused) and remove file (--dry-run keeps the file, the
 # removal, not there the second time, a directory refused and kept).
@@ -65,6 +66,9 @@ tasks:
     -- aoex util copy file --source "${SCRATCH}"/not-there.txt --target "${SCRATCH}"/x.txt
     && aoex util check command --exit 1 --contains 'no such directory'
     -- aoex util copy file --source "${SCRATCH}"/from.txt --target "${SCRATCH}"/no-dir/
+    && aoex util check command --exit 2 --contains 'the same file'
+    -- aoex util copy file --source "${SCRATCH}"/deep/er/name.txt --target "${SCRATCH}"/deep/er/
+    && aoex util check file --file "${SCRATCH}"/deep/er/name.txt --same-as "${SCRATCH}"/from.txt
 - name: create-directory
   command: >-
     aoex util create directory --directory "${SCRATCH}"/srv/shop/archive --file-mode 750 > "${SCRATCH}"/mkdir.out

@@ -121,7 +121,17 @@ tasks:
     && aoex util assert --file "${SCRATCH}"/command.json --path expected_exit --eq 1
     && aoex util assert --file "${SCRATCH}"/command.json --path stderr --contains 'check file failed'
     && aoex util assert --file "${SCRATCH}"/command.json --path command.3 --eq file
+- name: check-command-somewhere-else
+  # tests: check command
+  command: >-
+    mkdir -p "${SCRATCH}"/there
+    && printf '%s\n' '#!/bin/sh' '[ "$5" != gone ] || { echo "no route" >&2; exit 255; }' 'exec sh -c "$6"' > "${SCRATCH}"/there/ssh && chmod 755 "${SCRATCH}"/there/ssh
+    && PATH="${SCRATCH}/there:$PATH" aoex util check command --on ssh:web1 --exit 1 --contains 'not-there.txt' -- aoex util check file --file "${SCRATCH}/not there/not-there.txt" --exists true
+    && PATH="${SCRATCH}/there:$PATH" aoex util check command --exit 2 --contains 'did not run there' -- aoex util check command --on ssh:gone -- aoex util check value --value 1 --eq 1
+    && aoex util check command --exit 2 --contains 'ssh:<host>' -- aoex util check command --on web1 -- aoex util check value --value 1 --eq 1
 edges:
+- from: check-command
+  to: check-command-somewhere-else
 - from: fixture
   to: check-text-holds
 - from: check-text-holds
