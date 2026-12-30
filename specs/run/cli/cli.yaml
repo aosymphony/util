@@ -242,6 +242,14 @@ commands:
             type: string
             value: CONTAINS
             default: ''
+          on:
+            help: |-
+              Where the command runs: here (empty), `ssh:<host>`,
+              `container:<name>` (podman) or `pod:<namespace>/<name>`
+              (kubectl)
+            type: string
+            value: CHECK_ON
+            default: ''
           output:
             help: |-
               text for a person, json for a program
@@ -1647,6 +1655,7 @@ commands:
             parameters:
             - exit
             - contains
+            - on
             - output
             - command-line
             - retry-timeout
