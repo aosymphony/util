@@ -5,6 +5,7 @@
 name: report testdata
 kind: atomic
 group: execute
+after_loss: repeatable
 description: |-
   Report the changes a crawl diff must find in the tree now
 runner: shell

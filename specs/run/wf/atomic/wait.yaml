@@ -5,6 +5,7 @@
 name: wait
 kind: atomic
 group: execute
+after_loss: repeatable
 description: |-
   Wait until a file is there, a port takes a connection or a URL answers
 runner: shell

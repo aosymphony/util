@@ -5,6 +5,7 @@
 name: check output
 kind: atomic
 group: execute
+after_loss: repeatable
 description: |-
   Check an output against a golden file: the same, or the difference
 runner: shell

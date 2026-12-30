@@ -5,6 +5,7 @@
 name: check stand-in
 kind: atomic
 group: execute
+after_loss: repeatable
 description: |-
   Check the calls a stand-in recorded: how many, with which words
 runner: shell

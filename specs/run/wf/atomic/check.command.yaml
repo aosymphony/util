@@ -5,6 +5,7 @@
 name: check command
 kind: atomic
 group: execute
+after_loss: repeatable
 description: |-
   Check how an aoex command ends: its exit code, and what it prints
 runner: shell

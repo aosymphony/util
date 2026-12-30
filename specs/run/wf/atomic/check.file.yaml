@@ -5,6 +5,7 @@
 name: check file
 kind: atomic
 group: execute
+after_loss: repeatable
 description: |-
   Check a file: it is there, its size, mode, content or SHA-256
 runner: shell

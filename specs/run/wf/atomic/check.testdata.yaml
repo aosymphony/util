@@ -5,6 +5,7 @@
 name: check testdata
 kind: atomic
 group: execute
+after_loss: repeatable
 description: |-
   Check that a package found exactly the changes made to the tree
 runner: shell

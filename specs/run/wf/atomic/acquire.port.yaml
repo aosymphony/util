@@ -5,6 +5,7 @@
 name: acquire port
 kind: atomic
 group: execute
+after_loss: repeatable
 description: |-
   Acquire free ports below the kernel's ephemeral range, held for a while
 runner: shell

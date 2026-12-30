@@ -5,6 +5,7 @@
 name: check value
 kind: atomic
 group: execute
+after_loss: repeatable
 description: |-
   Check a value: equal to, other than, above or below, empty or not
 runner: shell

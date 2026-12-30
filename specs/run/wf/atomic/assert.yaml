@@ -5,6 +5,7 @@
 name: assert
 kind: atomic
 group: execute
+after_loss: repeatable
 description: |-
   Assert on a field of a JSON document
 runner: shell
