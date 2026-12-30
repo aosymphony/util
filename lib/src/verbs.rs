@@ -148,6 +148,12 @@ fn set_mode(path: &Path, mode: u32) -> std::io::Result<()> {
     std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode))
 }
 
+/// Is the file at `path` the one `md` is of?
+fn same_file(path: &Path, md: &std::fs::Metadata) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    std::fs::metadata(path).is_ok_and(|p| (p.dev(), p.ino()) == (md.dev(), md.ino()))
+}
+
 fn make_parent(path: &Path) -> Result<(), Fail> {
     match path.parent().filter(|d| !d.as_os_str().is_empty()) {
         Some(d) => std::fs::create_dir_all(d).map_err(|e| failed(format!("create {}: {e}", d.display()))),
@@ -183,6 +189,23 @@ pub struct WriteFile {
     pub output: Output,
 }
 
+/// The file opened for its content, with the asked mode BEFORE the first
+/// byte: a new one is made with it, one that was there gets it (the owner may
+/// still write until the content is in).
+fn open_to_write(path: &Path, append: bool, mode: Option<u32>) -> std::io::Result<std::fs::File> {
+    use std::os::unix::fs::OpenOptionsExt;
+    let mut o = std::fs::OpenOptions::new();
+    o.write(true).create(true).append(append).truncate(!append);
+    if let Some(m) = mode {
+        o.mode(m);
+    }
+    let f = o.open(path)?;
+    if let Some(m) = mode {
+        set_mode(path, m | 0o200)?;
+    }
+    Ok(f)
+}
+
 pub fn write_file(a: &WriteFile) -> Res {
     if a.file.is_empty() {
         return Err(usage("--file is needed: the file to write"));
@@ -206,13 +229,7 @@ pub fn write_file(a: &WriteFile) -> Res {
     };
     let path = Path::new(&a.file);
     make_parent(path)?;
-    let mut f = std::fs::OpenOptions::new()
-        .write(true)
-        .create(true)
-        .append(a.append)
-        .truncate(!a.append)
-        .open(path)
-        .map_err(|e| failed(format!("open {}: {e}", a.file)))?;
+    let mut f = open_to_write(path, a.append, mode).map_err(|e| failed(format!("open {}: {e}", a.file)))?;
     f.write_all(&content).map_err(|e| failed(format!("write {}: {e}", a.file)))?;
     drop(f);
     if let Some(m) = mode {
@@ -261,6 +278,11 @@ pub fn copy_file(a: &CopyFile) -> Res {
         dst = dst.join(src.file_name().ok_or_else(|| usage(format!("{}: no file name", a.source)))?);
     } else {
         make_parent(&dst)?;
+    }
+    // the file itself, by whatever name (its directory, a link, another
+    // spelling): opening the target would empty the source
+    if same_file(&dst, &md) {
+        return Err(usage(format!("{} and {} are the same file: nothing was copied", a.source, dst.display())));
     }
     // (std::fs::copy keeps the source's mode)
     let n = std::fs::copy(src, &dst).map_err(|e| failed(format!("copy {} to {}: {e}", a.source, dst.display())))?;
@@ -1868,6 +1890,9 @@ fn copy_tree(src: &Path, dst: &Path, t: &mut Tally, skipped: &mut Vec<String>) -
             if std::fs::symlink_metadata(&to).is_ok_and(|m| m.file_type().is_symlink()) {
                 std::fs::remove_file(&to)?;
             }
+            if same_file(&to, &fmd) {
+                return Err(std::io::Error::other(format!("{} and {} are the same file", from.display(), to.display())));
+            }
             t.bytes += std::fs::copy(&from, &to)?;
             set_times(&to, &fmd)?;
             t.files += 1;
@@ -2089,6 +2114,41 @@ mod tests {
         assert_eq!(copy_file(&CopyFile { source: s(&src), target: format!("{}/", s(&d.join("nodir"))), output: Output::Text }).unwrap_err().code, 1);
         assert_eq!(copy_file(&CopyFile { source: s(&d.join("work")), target: s(&d.join("w2")), output: Output::Text }).unwrap_err().code, 2);
         assert_eq!(copy_file(&CopyFile { source: s(&d.join("none")), target: s(&d.join("w2")), output: Output::Text }).unwrap_err().code, 1);
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// THE FILE ITSELF AS TARGET, by each of its names: refused, not emptied.
+    #[test]
+    fn copy_file_onto_itself_is_refused_and_keeps_the_content() {
+        let d = scratch("copy-self");
+        let src = d.join("prices.csv");
+        std::fs::write(&src, "a;1\n").unwrap();
+        std::fs::hard_link(&src, d.join("hard")).unwrap();
+        std::os::unix::fs::symlink("prices.csv", d.join("soft")).unwrap();
+        for target in [s(&d), format!("{}/", s(&d)), s(&src), s(&d.join("hard")), s(&d.join("soft")), s(&d.join(".").join("prices.csv"))] {
+            let e = copy_file(&CopyFile { source: s(&src), target: target.clone(), output: Output::Text }).unwrap_err();
+            assert_eq!(e.code, 2, "{target}");
+            assert!(e.message.contains("the same file"), "{}", e.message);
+            assert_eq!(std::fs::read_to_string(&src).unwrap(), "a;1\n", "{target}");
+        }
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// The mode is there before the content, on a new file and on one that was
+    /// there with a wider one.
+    #[test]
+    fn write_file_sets_the_mode_before_the_content() {
+        let d = scratch("write-mode");
+        let mode = |p: &Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o7777;
+        let (new, old) = (d.join("new"), d.join("old"));
+        std::fs::write(&old, "x").unwrap();
+        std::fs::set_permissions(&old, std::fs::Permissions::from_mode(0o644)).unwrap();
+        for f in [&new, &old] {
+            let _open = open_to_write(f, false, Some(0o600)).unwrap();
+            assert_eq!(mode(f), 0o600, "{}", f.display());
+        }
+        write_file(&WriteFile { text: "new".into(), file_mode: "0400".into(), ..write_args(&old) }).unwrap();
+        assert_eq!((mode(&old), std::fs::read_to_string(&old).unwrap().as_str()), (0o400, "new\n"));
         let _ = std::fs::remove_dir_all(&d);
     }
 
