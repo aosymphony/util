@@ -3,8 +3,8 @@
 # Check how an aoex command ends: its exit code, and what it prints
 # 1 step(s).
 # Optional (--flag, or environment variable): --workflow, --workload,
-# --words, --exit-code, --contains, --output, --command-line, --retry-
-# timeout, --retry-sleep, --time-limit, --memory-limit
+# --words, --exit-code, --contains, --check-on, --output, --command-
+# line, --retry-timeout, --retry-sleep, --time-limit, --memory-limit
 # Generated from the wfen workflow by ao/gen-wf-scripts.py — edit the yaml.
 
 set -euo pipefail
@@ -14,6 +14,7 @@ WORKLOAD="${WORKLOAD:-wlen}"
 WORDS="${WORDS:-}"
 EXIT_CODE="${EXIT_CODE:-0}"
 CONTAINS="${CONTAINS:-}"
+CHECK_ON="${CHECK_ON:-}"
 OUTPUT="${OUTPUT:-text}"
 COMMAND_LINE="${COMMAND_LINE:-}"
 RETRY_TIMEOUT="${RETRY_TIMEOUT:-}"
@@ -28,6 +29,7 @@ while [ $# -gt 0 ]; do
     --words) WORDS="$2"; shift 2 ;;
     --exit-code) EXIT_CODE="$2"; shift 2 ;;
     --contains) CONTAINS="$2"; shift 2 ;;
+    --check-on) CHECK_ON="$2"; shift 2 ;;
     --output) OUTPUT="$2"; shift 2 ;;
     --command-line) COMMAND_LINE="$2"; shift 2 ;;
     --retry-timeout) RETRY_TIMEOUT="$2"; shift 2 ;;
@@ -42,6 +44,6 @@ done
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
 log "Step 1/1: command"
-${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex util check command ${WORDS} --exit "${EXIT_CODE}" --contains "${CONTAINS}" --output "${OUTPUT}" --command-line "${COMMAND_LINE}" --retry-timeout "${RETRY_TIMEOUT}" --retry-sleep "${RETRY_SLEEP}"
+${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex util check command ${WORDS} --exit "${EXIT_CODE}" --contains "${CONTAINS}" --on "${CHECK_ON}" --output "${OUTPUT}" --command-line "${COMMAND_LINE}" --retry-timeout "${RETRY_TIMEOUT}" --retry-sleep "${RETRY_SLEEP}"
 
 log "check command complete."
