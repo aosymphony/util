@@ -363,6 +363,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | integration | `mntc:due-plans` (due-plans) | exit | time plans overdue and upcoming and a meter plan listed until a day, an open order said, a plan deleted, the refusals. |
 | `assert` | integration | `mntc:failure-analyses` (failure-analyses) | exit | two failure analyses ranked by risk, one carried by a plan, the refusals, and a code mapping from a file. |
 | `assert` | integration | `mntc:failure-catalogue` (failure-catalogue) | exit | the shipped failure modes and causes listed by equipment class and kind, a site's own code for a class, a shipped code replaced and given back, delete code and its refusals. |
+| `assert` | integration | `mntc:failure-predictions` (failure-predictions) | exit | two assets — one with readings, one with failures — each predicted with its data, period and uncertainty |
 | `assert` | integration | `mntc:historian-import` (historian-import) | exit | a historian's file taken in as the readings of a measurement point, in the point's unit, one an hour |
 | `assert` | integration | `mntc:meter-plans` (meter-plans) | exit | a meter defined, read and refused, a meter plan due by its readings, its orders raised in work, the meter replaced, a cancelled order, the plan and the meter deleted. |
 | `assert` | integration | `mntc:preventive-maintenance` (preventive-maintenance) | exit | a maintenance plan on a plnt position raises its orders in work when due — anchor, interval, open order, dry run, meter — and the four eyes close in work between them. |
@@ -582,6 +583,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | integration | `work:report-links` (report-links) | exit | a report link, its form shut and then switched on while the server runs, two requests and the limit, one accepted as a corrective work order, one rejected, the link removed. |
 | `assert` | integration | `work:requested-run` (requested-run) | exit | order → release → run → admitted steps → actual load booked → close under four eyes |
 | `assert` | integration | `work:robot-connection` (robot-connection) | exit | a robot connection created, changed, shown, listed and deleted |
+| `assert` | integration | `work:sap-objects` (sap-objects) | exit | functional locations, equipment, a maintenance plan, an order and a notification of a small SAP plant from exported lists |
 | `assert` | integration | `work:serve-api` (serve-api) | exit | serve refuses a wrong --listen and, without accounts, an address off loopback |
 | `assert` | integration | `work:shift-log` (shift-log) | exit | a night shift writes two entries, hands over, the early shift acknowledges. |
 | `assert` | integration | `work:storerooms-and-buying` (storerooms-and-buying) | exit | storerooms, a transfer, an issue out of a room, a requisition under four eyes, a purchase order received in parts. |
@@ -601,6 +603,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `assert` | failure | `migr:cutover-metric-refused` (cutover-metric-refused) | exit | aoex migr run --kind wf --phase cutover with the metric gate — refused before the switch when the PromQL condition never holds, unchanged without CHECK_QUERY, proceeds when it holds, a bad gate setting refused before th… |
 | `assert` | failure | `mntc:failure-analyses` (failure-analyses) | exit | two failure analyses ranked by risk, one carried by a plan, the refusals, and a code mapping from a file. |
 | `assert` | failure | `mntc:failure-catalogue` (failure-catalogue) | exit | the shipped failure modes and causes listed by equipment class and kind, a site's own code for a class, a shipped code replaced and given back, delete code and its refusals. |
+| `assert` | failure | `mntc:failure-predictions` (failure-predictions) | exit | two assets — one with readings, one with failures — each predicted with its data, period and uncertainty |
 | `assert` | failure | `obsv:forward-otlp` (forward-otlp) | exit | Scenario (a stand-in for GreptimeDB, a second and third obsv as the other backend |
 | `assert` | failure | `obsv:ingest-tls` (ingest-tls) | exit | ingest serve --tls-listen takes a sender with a certificate of the client CA (collect --to https://… --tls-cert) and no other, has no read route, writes a tenant only for a certificate senders: of the access file gives… |
 | `assert` | failure | `obsv:ingest-wec-standin` (ingest-wec-standin) | exit | Scenario (stand-in Windows forwarder): ingest serve --wec-listen answers a source-initiated subscription (Enumerate) with its subscriptions and the issuer thumbprint, prints the Group Policy value, takes the event batch… |
