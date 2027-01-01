@@ -475,10 +475,10 @@ Shows: `--le`. Tested in [`assert`](../../specs/test/cli/wf/assert.yaml).
 **Wait until a file is there, a port takes a connection or a URL answers**
 
 ```sh
-aoex util wait
+aoex util wait --timeout 1s
 ```
 
-Result: Prints `<kind> <what>: there after <seconds>s`. Checked against the command's parameters.
+Shows: `--timeout`. Result: Prints `<kind> <what>: there after <seconds>s`. Tested in [`wait-fetch`](../../specs/test/cli/wf/wait-fetch.yaml).
 
 **The answer as JSON, for a script; take the definition from a file**
 
@@ -488,13 +488,13 @@ aoex util wait --file /srv/demo/ready --output json
 
 Shows: `--file`, `--output json`. Result: JSON with `ok` = `true`, `kind` = `file`. Tested in [`wait-fetch`](../../specs/test/cli/wf/wait-fetch.yaml).
 
-**Wait until this TCP port takes a connection; wait no longer than this**
+**Wait until this TCP port takes a connection**
 
 ```sh
 aoex util wait --port 8443 --timeout 30s
 ```
 
-Shows: `--port`, `--timeout`. Result: JSON; its fields include `ok`. Tested in [`fetch-requests`](../../specs/test/cli/wf/fetch-requests.yaml).
+Shows: `--port`. Result: JSON; its fields include `ok`. Tested in [`fetch-requests`](../../specs/test/cli/wf/fetch-requests.yaml).
 
 **Wait until a GET of this URL is answered with a status below 400**
 

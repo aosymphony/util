@@ -524,19 +524,20 @@ commands:
     scenario: testdata
   wait:
   - title: 'Wait until a file is there, a port takes a connection or a URL answers'
-    call: 'aoex util wait'
-    shows: 'the shortest call'
+    call: 'aoex util wait --timeout 1s'
+    shows: '`--timeout`'
     result: 'Prints `<kind> <what>: there after <seconds>s`'
-    proof: parsed
+    proof: run
+    scenario: wait-fetch
   - title: 'The answer as JSON, for a script; take the definition from a file'
     call: 'aoex util wait --file /srv/demo/ready --output json'
     shows: '`--file`, `--output json`'
     result: 'JSON with `ok` = `true`, `kind` = `file`'
     proof: run
     scenario: wait-fetch
-  - title: 'Wait until this TCP port takes a connection; wait no longer than this'
+  - title: 'Wait until this TCP port takes a connection'
     call: 'aoex util wait --port 8443 --timeout 30s'
-    shows: '`--port`, `--timeout`'
+    shows: '`--port`'
     result: 'JSON; its fields include `ok`'
     proof: run
     scenario: fetch-requests
