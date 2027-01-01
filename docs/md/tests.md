@@ -1178,7 +1178,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `testdata` | unit | `ao-util-cli` `testdata_subcommands_parse_without_the_layout` | test | testdata subcommands parse without the layout |
 | `testdata` | unit | `ao-util-cli` `testdata_scale_is_the_every_type_tree` | test | testdata scale is the every type tree |
 | `testdata` | integration | `chain-check` | exit | testdata chain packs the fixture tree as a chain (pkgm reports its full package) |
-| `testdata` | integration | `crwl:bounded-crawl` (bounded-crawl) | exit | pack's crawl spilling 1 000-row runs writes the same files-meta and rows as one held run, the crawl store too |
+| `testdata` | integration | `crwl:bounded-crawl` (bounded-crawl) | exit | pack's crawl spilling 1 000-row runs writes the same files-meta and rows as one held run, the crawl store too ([example](command-examples.md#util-testdata)) |
 | `testdata` | integration | `migr:fs-migration` (fs-migration) | exit | initial, delta and cutover of one fs migration (pack → unpack → verify through its chain), deletions and renames reaching the target |
 | `testdata` | integration | `pkct:build-work-lease` (build-work-lease) | exit | two pkct build work lease workers at once over one plan's partition list — every partition built once, the barrier verified, the finalized package restores the source |
 | `testdata` | integration | `pkct:dispatch-one-node` (dispatch-one-node) | exit | pkct dispatch alone on one node with no worklist named — every partition built and verified at the barrier |

@@ -16,7 +16,7 @@ commands:
     shows: '`--count`'
     proof: run
     scenario: acquire-port
-  - title: 'The protocol the ports are probed free for'
+  - title: 'Set the protocol'
     call: 'aoex util acquire port --protocol udp'
     shows: '`--protocol udp`'
     proof: run
@@ -26,7 +26,7 @@ commands:
     call: 'aoex util assert --file /srv/demo/input.yaml'
     shows: 'the shortest call'
     proof: parsed
-  - title: 'Dotted path to the field; The field must equal this, compared as text so `--eq true` and `--eq 3` read naturally'
+  - title: 'Dotted path to the field; the field must equal this, compared as text so `--eq true` and `--eq 3` read naturally'
     call: 'aoex util assert --file /srv/demo/late.json --path state --eq gone --retry-timeout 500ms --retry-sleep 100ms'
     shows: '`--path`, `--eq`, `--retry-timeout`, `--retry-sleep`'
     proof: run
@@ -52,7 +52,7 @@ commands:
     shows: 'the shortest call'
     result: 'Prints the step''s report (JSON)'
     proof: parsed
-  - title: 'For data step `add`: a new directory of files; The round of change steps'
+  - title: 'For data step `add`: a new directory of files; with the round of change steps'
     call: 'aoex util change testdata --target /srv/demo/src --data-step add --round 2'
     shows: '`--data-step add`, `--round`'
     proof: run
@@ -76,10 +76,10 @@ commands:
   - title: 'Check how an aoex command ends'
     call: 'aoex util check command -- ls /'
     shows: 'the shortest call'
-    result: 'Check how an aoex command ends: its exit code, and what it prints'
+    result: 'Exit 0 the check holds, 1 it does not — the message names both exit codes and shows what the command printed —, 2 the call is wrong (no command, no aoex command) or the command could not be started'
     proof: run
     scenario: check-verbs
-  - title: 'The exit code the command must end with'
+  - title: 'Set the exit'
     call: 'aoex util check command --exit 0'
     shows: '`--exit`'
     proof: run
@@ -101,7 +101,7 @@ commands:
     result: 'Prints `<file>: is there, 6 byte(s), mode 0640`'
     proof: run
     scenario: check-verbs
-  - title: 'The answer as JSON, for a script; It must be at least this many bytes long'
+  - title: 'The answer as JSON, for a script; with it must be at least this many bytes long'
     call: 'aoex util check file --file /srv/demo/late.json --min-bytes 1 --retry-timeout 5s --output json'
     shows: '`--min-bytes`, `--retry-timeout`, `--output json`'
     result: 'JSON with `tries` = `1`'
@@ -113,7 +113,7 @@ commands:
     result: 'JSON with `ok` = `true`, `exit` = `1`, `expected_exit` = `1`'
     proof: run
     scenario: check-verbs
-  - title: 'It must be exactly this many bytes long; Its permission bits must be exactly these'
+  - title: 'With it must be exactly this many bytes long; with its permission bits must be exactly these'
     call: 'aoex util check file --file /srv/demo/new.txt --exists true --bytes 4 --min-bytes 1 --file-mode 640 --same-as /srv/demo/same.txt --sha256 7aa7a5359173d05b63cfd682e3c38487f3cb4f7f1d60659fe59fab1505977d4c'
     shows: '`--bytes`, `--file-mode`, `--same-as`, `--sha256`'
     result: 'JSON; its fields include `ok`, `file_mode`, `exit`, `expected_exit`'
@@ -198,13 +198,13 @@ commands:
     result: 'Prints `<file>: <n> line(s) containing `<text>``'
     proof: run
     scenario: check-verbs
-  - title: 'The answer as JSON, for a script; Exactly this many lines must contain the text or match the expression'
+  - title: 'The answer as JSON, for a script; exactly this many lines must contain the text or match the expression'
     call: 'aoex util check text --file /srv/demo/log.txt --count 4 --output json'
     shows: '`--count`, `--output json`'
     result: 'JSON with `ok` = `true`, `lines` = `4`'
     proof: run
     scenario: check-verbs
-  - title: 'A line must contain this text, as it is typed; Try the check again until it holds or this long has passed'
+  - title: 'A line must contain this text, as it is typed; try the check again until it holds or this long has passed'
     call: 'aoex util check text --file - --contains ready --retry-timeout 1s'
     shows: '`--contains`, `--retry-timeout`'
     result: 'JSON; its fields include `ok`'
@@ -223,19 +223,19 @@ commands:
     result: 'Prints `value "<v>": = "b", greater than 0, as expected`'
     proof: run
     scenario: tree-value-token
-  - title: 'The answer as JSON, for a script; It must be a number greater than this'
+  - title: 'The answer as JSON, for a script; with it must be a number greater than this'
     call: 'aoex util check value --value 3 --gt 0 --output json'
     shows: '`--gt`, `--output json`'
     result: 'JSON with `ok` = `true`, `held.0` = `greater`'
     proof: run
     scenario: tree-value-token
-  - title: 'It must equal this'
+  - title: 'With it must equal this'
     call: 'aoex util check value --value 1 --eq 1'
     shows: '`--eq`'
     result: 'JSON; its fields include `ok`, `held.0`'
     proof: run
     scenario: check-verbs
-  - title: 'It must not equal this'
+  - title: 'With it must not equal this'
     call: 'aoex util check value --value 1 --ne 0'
     shows: '`--ne`'
     result: 'JSON; its fields include `ok`, `held.0`'
@@ -286,7 +286,7 @@ commands:
     result: 'JSON with `created` = `false`'
     proof: run
     scenario: file-verbs
-  - title: 'The directory''s mode'
+  - title: 'With the directory''s mode'
     call: 'aoex util create directory --directory /srv/demo/archive --file-mode 750'
     shows: '`--file-mode`'
     result: 'JSON; its fields include `created`'
@@ -348,7 +348,7 @@ commands:
     result: 'The text `step 3 (move)`'
     proof: run
     scenario: testdata
-  - title: 'The seed the step draws from'
+  - title: 'Set the seed'
     call: 'aoex util edit testdata --target /srv/demo/target --edit-step 1 --seed 7'
     shows: '`--seed`'
     proof: parsed
@@ -356,36 +356,36 @@ commands:
   - title: 'Send one HTTP request and print the answer''s body, its status or its headers'
     call: 'aoex util fetch url --url https://server01.example.com'
     shows: 'the shortest call'
-    result: 'Send one HTTP request and print the answer''s body, its status or its headers'
+    result: 'JSON; its fields include `method`, `body`, `headers.authorization`, `path`'
     proof: run
     scenario: fetch-requests
-  - title: 'The request''s method; A file of request headers, one'
+  - title: 'With the request''s method; with a file of request headers, one'
     call: 'aoex util fetch url --url /srv/demo/secret --method GET --header-file /srv/demo/token.hdr --user alice:pw'
     shows: '`--method`, `--header-file`, `--user`'
     result: 'JSON with `headers.x-vault-token` = `s.stand-in`, `headers.authorization` = `Basic`'
     proof: run
     scenario: fetch-requests
-  - title: 'The request''s body, as it is typed; header: a request header'
+  - title: 'With the request''s body, as it is typed; header: a request header'
     call: 'aoex util fetch url --url /srv/demo/orders --data ''{"id":2301}'' --header ''Content-Type: application/json'' --header ''X-One: 1'''
     shows: '`--data`, `--header`'
     result: 'JSON with `method` = `POST`, `body` = `{id:2301}`, `headers.content-type` = `application/json`'
     proof: run
     scenario: fetch-requests
-  - title: 'A query parameter `NAME=VALUE`, its value URL-encoded and added to the URL'
+  - title: 'With the request''s body from this file, byte for byte'
+    call: 'aoex util fetch url --url /srv/demo/p --method PATCH --data-file -'
+    shows: '`--data-file`'
+    result: 'JSON with `method` = `PATCH`'
+    proof: run
+    scenario: fetch-requests
+  - title: 'With a query parameter `NAME=VALUE`, its value URL-encoded and added to the URL'
     call: 'aoex util fetch url --url /srv/demo/search --query ''q=a b&c'' --query n=1'
     shows: '`--query`'
     result: 'JSON with `path` = `/search?q=a%20b%26c`'
     proof: run
     scenario: fetch-requests
-  - title: 'A form field `NAME=VALUE`, or `NAME@FILE`'
-    call: 'aoex util fetch url --url /srv/demo/login --form user=alice --form username=anna'
-    shows: '`--form`'
-    result: 'JSON with `body` = `user=alice`, `headers.content-type` = `application/x-www-form-urlencoded`'
-    proof: run
-    scenario: fetch-requests
-  - title: 'A call that is refused'
+  - title: 'A call that ends with an error'
     call: 'aoex util fetch url --url https://server01.example.com --output-file /srv/demo/plain.html'
-    shows: 'a call the command does not accept'
+    shows: 'a call that fails'
     result: 'The text `found status 400`'
     proof: run
     scenario: idpr:live-keycloak-saml-encrypted
@@ -401,7 +401,7 @@ commands:
   - title: 'A Slurm `sbatch` stand-in'
     call: 'aoex util prvd-sbatch'
     shows: 'the shortest call'
-    result: 'A Slurm `sbatch` stand-in: runs the batch script locally, prints a job id'
+    result: 'Exit 1 when a task fails'
     proof: parsed
   prvd-snap:
   - title: 'A snapshot-provider stand-in'
@@ -452,10 +452,10 @@ commands:
   - title: 'Print a file, or its first or last lines'
     call: 'aoex util show file --file /srv/demo/log.txt'
     shows: 'the shortest call'
-    result: 'Print a file, or its first or last lines'
+    result: 'Exit 0 printed, 1 the file cannot be read, 2 the call is wrong'
     proof: run
     scenario: check-verbs
-  - title: 'Only the first this many lines; Only the last this many lines'
+  - title: 'Only the first this many lines; only the last this many lines'
     call: 'aoex util show file --file /srv/demo/order-2301.txt --lines 1 --tail 1'
     shows: '`--lines`, `--tail`'
     proof: run
@@ -465,12 +465,12 @@ commands:
     call: 'aoex util testdata --target /srv/demo/target'
     shows: 'the shortest call'
     proof: parsed
-  - title: 'How large the tree is; The seed: the same seed and parameters, the same tree'
+  - title: 'How large the tree is; with the seed: the same seed and parameters, the same tree'
     call: 'aoex util testdata --target /srv/demo/one --size 30MB --seed 23 --jobs 1'
     shows: '`--size`, `--seed`, `--jobs`'
     proof: run
     scenario: testdata-parallel-stress
-  - title: 'The every-type tree alone, at this scale; empty the target first'
+  - title: 'With the every-type tree alone, at this scale; empty the target first'
     call: 'aoex util testdata --target /srv/demo/tiny --scale tiny --seed 7 --clean true'
     shows: '`--scale`, `--clean`'
     proof: run
@@ -481,9 +481,10 @@ commands:
     proof: run
     scenario: testdata
   - title: 'Exactly this many small files'
-    call: 'aoex util testdata --target /srv/demo/target --small-files 3000'
+    call: 'aoex util testdata --target /srv/demo/target --size 20MB --small-files 3000 --jobs 2'
     shows: '`--small-files`'
-    proof: parsed
+    proof: run
+    scenario: crwl:bounded-crawl
   testdata chain:
   - title: 'Build a real pkgm chain from a fresh fixture source'
     call: 'aoex util testdata chain --source /srv/demo/fx --target /srv/demo/fx-chain'
@@ -491,9 +492,9 @@ commands:
     result: 'Exit 2 when no `aoex` is on PATH'
     proof: run
     scenario: chain-check
-  - title: 'A call that is refused'
+  - title: 'A call that ends with an error'
     call: 'aoex util testdata chain --source '''' --target /srv/demo/none'
-    shows: 'a call the command does not accept'
+    shows: 'a call that fails'
     result: 'The text `--source is a must`'
     proof: run
     scenario: chain-check
@@ -504,7 +505,7 @@ commands:
     shows: 'the shortest call'
     proof: run
     scenario: fixtures
-  - title: 'The entry''s source; The entry''s chain'
+  - title: 'With the entry''s source; with the entry''s chain'
     call: 'aoex util testdata policy --target /srv/demo/fs-daily.yaml --name fs-daily --entry-source /data/home --entry-target /srv/demo/home'
     shows: '`--entry-source`, `--entry-target`'
     proof: run
@@ -519,7 +520,6 @@ commands:
   - title: 'List the edit steps of a scale tree'
     call: 'aoex util testdata steps'
     shows: 'the shortest call'
-    result: 'The edit steps `edit testdata` applies, one per line: the number, the kind of change and what it does to the tree'
     proof: run
     scenario: testdata
   wait:
@@ -560,13 +560,13 @@ commands:
     result: 'JSON with `appended` = `true`, `bytes` = `7`'
     proof: run
     scenario: file-verbs
-  - title: 'From a day on'
+  - title: 'Set the from'
     call: 'aoex util write file --file /srv/demo/no.txt --from /srv/demo/not-there.txt'
     shows: '`--from`'
     result: 'JSON; its fields include `bytes`'
     proof: run
     scenario: file-verbs
-  - title: 'The file''s mode after the write'
+  - title: 'With the file''s mode after the write'
     call: 'aoex util write file --file /srv/demo/no.txt --text ''checked and agreed'' --file-mode rw'
     shows: '`--file-mode`'
     result: 'JSON; its fields include `bytes`'

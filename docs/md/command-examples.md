@@ -95,9 +95,9 @@ Every parameter of a command: `aoex util <command> --help`. The tests: [`tests.m
 aoex util show file --file /srv/demo/log.txt
 ```
 
-Result: Print a file, or its first or last lines. Tested in [`check-verbs`](../../specs/test/cli/wf/check-verbs.yaml).
+Result: Exit 0 printed, 1 the file cannot be read, 2 the call is wrong. Tested in [`check-verbs`](../../specs/test/cli/wf/check-verbs.yaml).
 
-**Only the first this many lines; Only the last this many lines**
+**Only the first this many lines; only the last this many lines**
 
 ```sh
 aoex util show file --file /srv/demo/order-2301.txt --lines 1 --tail 1
@@ -131,7 +131,7 @@ Shows: `--mark`. Result: JSON with `since` = `round-1`. Tested in [`testdata`](.
 aoex util testdata steps
 ```
 
-Result: The edit steps `edit testdata` applies, one per line: the number, the kind of change and what it does to the tree. Tested in [`testdata`](../../specs/test/cli/wf/testdata.yaml).
+Tested in [`testdata`](../../specs/test/cli/wf/testdata.yaml).
 
 ### util prvd-sbatch
 
@@ -141,7 +141,7 @@ Result: The edit steps `edit testdata` applies, one per line: the number, the ki
 aoex util prvd-sbatch
 ```
 
-Result: A Slurm `sbatch` stand-in: runs the batch script locally, prints a job id. Checked against the command's parameters.
+Result: Exit 1 when a task fails. Checked against the command's parameters.
 
 ### util prvd-snap
 
@@ -163,9 +163,9 @@ Tested in [`standins`](../../specs/test/cli/wf/standins.yaml).
 aoex util check command -- ls /
 ```
 
-Result: Check how an aoex command ends: its exit code, and what it prints. Tested in [`check-verbs`](../../specs/test/cli/wf/check-verbs.yaml).
+Result: Exit 0 the check holds, 1 it does not — the message names both exit codes and shows what the command printed —, 2 the call is wrong (no command, no aoex command) or the command could not be started. Tested in [`check-verbs`](../../specs/test/cli/wf/check-verbs.yaml).
 
-**The exit code the command must end with**
+**Set the exit**
 
 ```sh
 aoex util check command --exit 0
@@ -199,7 +199,7 @@ aoex util check file --file /srv/demo/new.txt
 
 Result: Prints `<file>: is there, 6 byte(s), mode 0640`. Tested in [`check-verbs`](../../specs/test/cli/wf/check-verbs.yaml).
 
-**The answer as JSON, for a script; It must be at least this many bytes long**
+**The answer as JSON, for a script; with it must be at least this many bytes long**
 
 ```sh
 aoex util check file --file /srv/demo/late.json --min-bytes 1 --retry-timeout 5s --output json
@@ -215,7 +215,7 @@ aoex util check file --file /srv/demo/not-there.txt --exists true
 
 Shows: `--exists true`. Result: JSON with `ok` = `true`, `exit` = `1`, `expected_exit` = `1`. Tested in [`check-verbs`](../../specs/test/cli/wf/check-verbs.yaml).
 
-**It must be exactly this many bytes long; Its permission bits must be exactly these**
+**With it must be exactly this many bytes long; with its permission bits must be exactly these**
 
 ```sh
 aoex util check file \
@@ -355,7 +355,7 @@ aoex util check text --file /srv/demo/log.txt
 
 Result: Prints `<file>: <n> line(s) containing `<text>``. Tested in [`check-verbs`](../../specs/test/cli/wf/check-verbs.yaml).
 
-**The answer as JSON, for a script; Exactly this many lines must contain the text or match the expression**
+**The answer as JSON, for a script; exactly this many lines must contain the text or match the expression**
 
 ```sh
 aoex util check text --file /srv/demo/log.txt --count 4 --output json
@@ -363,7 +363,7 @@ aoex util check text --file /srv/demo/log.txt --count 4 --output json
 
 Shows: `--count`, `--output json`. Result: JSON with `ok` = `true`, `lines` = `4`. Tested in [`check-verbs`](../../specs/test/cli/wf/check-verbs.yaml).
 
-**A line must contain this text, as it is typed; Try the check again until it holds or this long has passed**
+**A line must contain this text, as it is typed; try the check again until it holds or this long has passed**
 
 ```sh
 aoex util check text --file - --contains ready --retry-timeout 1s
@@ -389,7 +389,7 @@ aoex util check value --value x
 
 Result: Prints `value "<v>": = "b", greater than 0, as expected`. Tested in [`tree-value-token`](../../specs/test/cli/wf/tree-value-token.yaml).
 
-**The answer as JSON, for a script; It must be a number greater than this**
+**The answer as JSON, for a script; with it must be a number greater than this**
 
 ```sh
 aoex util check value --value 3 --gt 0 --output json
@@ -397,7 +397,7 @@ aoex util check value --value 3 --gt 0 --output json
 
 Shows: `--gt`, `--output json`. Result: JSON with `ok` = `true`, `held.0` = `greater`. Tested in [`tree-value-token`](../../specs/test/cli/wf/tree-value-token.yaml).
 
-**It must equal this**
+**With it must equal this**
 
 ```sh
 aoex util check value --value 1 --eq 1
@@ -405,7 +405,7 @@ aoex util check value --value 1 --eq 1
 
 Shows: `--eq`. Result: JSON; its fields include `ok`, `held.0`. Tested in [`check-verbs`](../../specs/test/cli/wf/check-verbs.yaml).
 
-**It must not equal this**
+**With it must not equal this**
 
 ```sh
 aoex util check value --value 1 --ne 0
@@ -431,7 +431,7 @@ aoex util assert --file /srv/demo/input.yaml
 
 Checked against the command's parameters.
 
-**Dotted path to the field; The field must equal this, compared as text so `--eq true` and `--eq 3` read naturally**
+**Dotted path to the field; the field must equal this, compared as text so `--eq true` and `--eq 3` read naturally**
 
 ```sh
 aoex util assert \
@@ -524,7 +524,7 @@ aoex util create directory --directory /srv/demo/archive --output json
 
 Shows: `--output json`. Result: JSON with `created` = `false`. Tested in [`file-verbs`](../../specs/test/cli/wf/file-verbs.yaml).
 
-**The directory's mode**
+**With the directory's mode**
 
 ```sh
 aoex util create directory --directory /srv/demo/archive --file-mode 750
@@ -626,7 +626,7 @@ aoex util testdata --target /srv/demo/target
 
 Checked against the command's parameters.
 
-**How large the tree is; The seed: the same seed and parameters, the same tree**
+**How large the tree is; with the seed: the same seed and parameters, the same tree**
 
 ```sh
 aoex util testdata --target /srv/demo/one --size 30MB --seed 23 --jobs 1
@@ -634,7 +634,7 @@ aoex util testdata --target /srv/demo/one --size 30MB --seed 23 --jobs 1
 
 Shows: `--size`, `--seed`, `--jobs`. Tested in [`testdata-parallel-stress`](../../specs/test/cli/wf/testdata-parallel-stress.yaml).
 
-**The every-type tree alone, at this scale; empty the target first**
+**With the every-type tree alone, at this scale; empty the target first**
 
 ```sh
 aoex util testdata --target /srv/demo/tiny --scale tiny --seed 7 --clean true
@@ -653,10 +653,10 @@ Shows: `--keep`. Tested in [`testdata`](../../specs/test/cli/wf/testdata.yaml).
 **Exactly this many small files**
 
 ```sh
-aoex util testdata --target /srv/demo/target --small-files 3000
+aoex util testdata --target /srv/demo/target --size 20MB --small-files 3000 --jobs 2
 ```
 
-Shows: `--small-files`. Checked against the command's parameters.
+Shows: `--small-files`. Tested in `crwl:bounded-crawl`.
 
 ### util testdata chain
 
@@ -668,13 +668,13 @@ aoex util testdata chain --source /srv/demo/fx --target /srv/demo/fx-chain
 
 Result: Exit 2 when no `aoex` is on PATH. Tested in [`chain-check`](../../specs/test/cli/wf/chain-check.yaml).
 
-**A call that is refused**
+**A call that ends with an error**
 
 ```sh
 aoex util testdata chain --source '' --target /srv/demo/none
 ```
 
-Shows: a call the command does not accept. Result: The text `--source is a must`. Tested in [`chain-check`](../../specs/test/cli/wf/chain-check.yaml).
+Shows: a call that fails. Result: The text `--source is a must`. Tested in [`chain-check`](../../specs/test/cli/wf/chain-check.yaml).
 
 ### util testdata policy
 
@@ -686,7 +686,7 @@ aoex util testdata policy --target /srv/demo/policy.yaml --name 3-2-1-1-0
 
 Tested in [`fixtures`](../../specs/test/cli/wf/fixtures.yaml).
 
-**The entry's source; The entry's chain**
+**With the entry's source; with the entry's chain**
 
 ```sh
 aoex util testdata policy \
@@ -780,7 +780,7 @@ aoex util acquire port --count 3
 
 Shows: `--count`. Tested in [`acquire-port`](../../specs/test/cli/wf/acquire-port.yaml).
 
-**The protocol the ports are probed free for**
+**Set the protocol**
 
 ```sh
 aoex util acquire port --protocol udp
@@ -800,7 +800,7 @@ aoex util edit testdata --target /srv/demo/tiny --edit-step 3
 
 Result: The text `step 3 (move)`. Tested in [`testdata`](../../specs/test/cli/wf/testdata.yaml).
 
-**The seed the step draws from**
+**Set the seed**
 
 ```sh
 aoex util edit testdata --target /srv/demo/target --edit-step 1 --seed 7
@@ -818,7 +818,7 @@ aoex util change testdata --target /srv/demo/target --data-step modify
 
 Result: Prints the step's report (JSON). Checked against the command's parameters.
 
-**For data step `add`: a new directory of files; The round of change steps**
+**For data step `add`: a new directory of files; with the round of change steps**
 
 ```sh
 aoex util change testdata --target /srv/demo/src --data-step add --round 2
@@ -894,7 +894,7 @@ aoex util write file \
 
 Shows: `--text`, `--append true`, `--output json`. Result: JSON with `appended` = `true`, `bytes` = `7`. Tested in [`file-verbs`](../../specs/test/cli/wf/file-verbs.yaml).
 
-**From a day on**
+**Set the from**
 
 ```sh
 aoex util write file --file /srv/demo/no.txt --from /srv/demo/not-there.txt
@@ -902,7 +902,7 @@ aoex util write file --file /srv/demo/no.txt --from /srv/demo/not-there.txt
 
 Shows: `--from`. Result: JSON; its fields include `bytes`. Tested in [`file-verbs`](../../specs/test/cli/wf/file-verbs.yaml).
 
-**The file's mode after the write**
+**With the file's mode after the write**
 
 ```sh
 aoex util write file --file /srv/demo/no.txt --text 'checked and agreed' --file-mode rw
@@ -918,9 +918,9 @@ Shows: `--file-mode`. Result: JSON; its fields include `bytes`. Tested in [`file
 aoex util fetch url --url https://server01.example.com
 ```
 
-Result: Send one HTTP request and print the answer's body, its status or its headers. Tested in [`fetch-requests`](../../specs/test/cli/wf/fetch-requests.yaml).
+Result: JSON; its fields include `method`, `body`, `headers.authorization`, `path`. Tested in [`fetch-requests`](../../specs/test/cli/wf/fetch-requests.yaml).
 
-**The request's method; A file of request headers, one**
+**With the request's method; with a file of request headers, one**
 
 ```sh
 aoex util fetch url \
@@ -932,7 +932,7 @@ aoex util fetch url \
 
 Shows: `--method`, `--header-file`, `--user`. Result: JSON with `headers.x-vault-token` = `s.stand-in`, `headers.authorization` = `Basic`. Tested in [`fetch-requests`](../../specs/test/cli/wf/fetch-requests.yaml).
 
-**The request's body, as it is typed; header: a request header**
+**With the request's body, as it is typed; header: a request header**
 
 ```sh
 aoex util fetch url \
@@ -944,7 +944,15 @@ aoex util fetch url \
 
 Shows: `--data`, `--header`. Result: JSON with `method` = `POST`, `body` = `{id:2301}`, `headers.content-type` = `application/json`. Tested in [`fetch-requests`](../../specs/test/cli/wf/fetch-requests.yaml).
 
-**A query parameter `NAME=VALUE`, its value URL-encoded and added to the URL**
+**With the request's body from this file, byte for byte**
+
+```sh
+aoex util fetch url --url /srv/demo/p --method PATCH --data-file -
+```
+
+Shows: `--data-file`. Result: JSON with `method` = `PATCH`. Tested in [`fetch-requests`](../../specs/test/cli/wf/fetch-requests.yaml).
+
+**With a query parameter `NAME=VALUE`, its value URL-encoded and added to the URL**
 
 ```sh
 aoex util fetch url --url /srv/demo/search --query 'q=a b&c' --query n=1
@@ -952,21 +960,13 @@ aoex util fetch url --url /srv/demo/search --query 'q=a b&c' --query n=1
 
 Shows: `--query`. Result: JSON with `path` = `/search?q=a%20b%26c`. Tested in [`fetch-requests`](../../specs/test/cli/wf/fetch-requests.yaml).
 
-**A form field `NAME=VALUE`, or `NAME@FILE`**
-
-```sh
-aoex util fetch url --url /srv/demo/login --form user=alice --form username=anna
-```
-
-Shows: `--form`. Result: JSON with `body` = `user=alice`, `headers.content-type` = `application/x-www-form-urlencoded`. Tested in [`fetch-requests`](../../specs/test/cli/wf/fetch-requests.yaml).
-
-**A call that is refused**
+**A call that ends with an error**
 
 ```sh
 aoex util fetch url --url https://server01.example.com --output-file /srv/demo/plain.html
 ```
 
-Shows: a call the command does not accept. Result: The text `found status 400`. Tested in `idpr:live-keycloak-saml-encrypted` (needs the real system).
+Shows: a call that fails. Result: The text `found status 400`. Tested in `idpr:live-keycloak-saml-encrypted` (needs the real system).
 
 ## Without an example
 
